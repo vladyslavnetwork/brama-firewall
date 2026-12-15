@@ -5,9 +5,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: brama-firewall\n"
-"Report-Msgid-Bugs-To: https://github.com/vladyslavnetwork/brama-firewall/"
-"issues\n"
-"POT-Creation-Date: 2026-12-15 10:59+0200\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 11:28+0000\n"
 "PO-Revision-Date: 2026-12-15 11:00+0200\n"
 "Last-Translator: vladyslavnetwork\n"
 "Language-Team: Ukrainian\n"
@@ -20,7 +19,7 @@ msgstr ""
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.desktop.in:2
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:6
-#: data/ui/window.blp:6 data/ui/window.blp:22 src/main.rs:38
+#: data/ui/window.blp:6 data/ui/window.blp:23 src/main.rs:50
 msgid "Brama Firewall"
 msgstr "Брама"
 
@@ -32,15 +31,13 @@ msgstr "Що видно ззовні — і керування брандмау�
 #. Translators: Search terms to find this application. Do NOT translate or localize the semicolons. The list MUST also end with a semicolon.
 #: data/io.github.vladyslavnetwork.BramaFirewall.desktop.in:10
 msgid "firewall;firewalld;network;port;security;zone;"
-msgstr ""
-"firewall;firewalld;network;port;security;zone;брандмауер;мережа;порт;безпека;"
-"зона;брама;"
+msgstr "firewall;firewalld;network;port;security;zone;брандмауер;мережа;порт;безпека;зона;брама;"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:5
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:6
 msgid "Interface language"
 msgstr "Мова інтерфейсу"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:6
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:7
 msgid ""
 "Language code of the interface (for example “uk” or “de”). An empty value "
 "follows the system language. Applied on the next start."
@@ -48,11 +45,11 @@ msgstr ""
 "Код мови інтерфейсу (наприклад, «uk» або «de»). Порожнє значення — мова "
 "системи. Застосовується під час наступного запуску."
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:10
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:11
 msgid "Run in the background"
 msgstr "Працювати у фоні"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:11
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:12
 msgid ""
 "Start at login without a window, watch for new networks and keep running "
 "when the window is closed."
@@ -73,35 +70,198 @@ msgstr ""
 msgid "Project skeleton."
 msgstr "Каркас проєкту."
 
-#: data/ui/window.blp:47 data/ui/window.blp:130 data/ui/window.blp:136
-#: data/ui/window.blp:139
+#: data/ui/overview.blp:27
+msgid "Current Network"
+msgstr "Поточна мережа"
+
+#: data/ui/overview.blp:46
+msgid "No Network"
+msgstr "Немає мережі"
+
+#: data/ui/overview.blp:47
+msgid "This computer is not connected to a network."
+msgstr "Цей комп'ютер не під'єднано до мережі."
+
+#: data/ui/overview.blp:55
+msgid "Other Connections"
+msgstr "Інші з'єднання"
+
+#: data/ui/overview.blp:60
+msgid "Status"
+msgstr "Стан"
+
+#: data/ui/overview.blp:63
+msgid "Services allowed in this zone"
+msgstr "Дозволено сервісів у цій зоні"
+
+#: data/ui/overview.blp:71
+msgid "Hidden by the system policy. Unlock to see it."
+msgstr "Приховано політикою системи. Розблокуйте, щоб побачити."
+
+#: data/ui/overview.blp:86 src/overview_page.rs:516
+msgid "Block Everything"
+msgstr "Заблокувати все"
+
+#: data/ui/window.blp:51 data/ui/window.blp:113 data/ui/window.blp:125
 msgid "Overview"
 msgstr "Огляд"
 
-#: data/ui/window.blp:63 data/ui/window.blp:145 data/ui/window.blp:149
+#: data/ui/window.blp:68 data/ui/window.blp:132 data/ui/window.blp:136
 msgid "Zones"
 msgstr "Зони"
 
-#: data/ui/window.blp:79 data/ui/window.blp:156 data/ui/window.blp:160
+#: data/ui/window.blp:85 data/ui/window.blp:143 data/ui/window.blp:147
 msgid "Listeners"
 msgstr "Слухачі"
 
-#: data/ui/window.blp:95 data/ui/window.blp:167 data/ui/window.blp:171
+#: data/ui/window.blp:102 data/ui/window.blp:154 data/ui/window.blp:158
 msgid "Log"
 msgstr "Журнал"
 
-#: data/ui/window.blp:140
-msgid "What is visible from outside and who is knocking"
-msgstr "Що видно ззовні і хто стукає"
-
-#: data/ui/window.blp:150
+#: data/ui/window.blp:137
 msgid "Services and ports allowed in each zone"
 msgstr "Сервіси й порти, дозволені в кожній зоні"
 
-#: data/ui/window.blp:161
+#: data/ui/window.blp:148
 msgid "Programs waiting for incoming connections"
 msgstr "Програми, що чекають на вхідні з'єднання"
 
-#: data/ui/window.blp:172
+#: data/ui/window.blp:159
 msgid "Connections blocked by the firewall"
 msgstr "З'єднання, заблоковані брандмауером"
+
+#: src/labels.rs:9
+msgid "Home"
+msgstr "Дім"
+
+#: src/labels.rs:10
+msgid "Work"
+msgstr "Робота"
+
+#: src/labels.rs:11
+msgid "Public"
+msgstr "Публічна"
+
+#: src/labels.rs:26
+msgid "Wired"
+msgstr "Дротове"
+
+#: src/labels.rs:27
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/labels.rs:28
+msgid "VPN"
+msgstr "VPN"
+
+#: src/labels.rs:30
+msgid "Bridge"
+msgstr "Міст"
+
+#: src/labels.rs:31
+msgid "Loopback"
+msgstr "Локальна петля"
+
+#: src/overview_page.rs:261
+msgid "Could not read the network state: {error}"
+msgstr "Не вдалося прочитати стан мережі: {error}"
+
+#: src/overview_page.rs:280
+msgid "Panic mode: all network traffic is blocked"
+msgstr "Режим паніки: увесь мережевий трафік заблоковано"
+
+#: src/overview_page.rs:281
+msgid "Turn Off"
+msgstr "Вимкнути"
+
+#: src/overview_page.rs:286
+msgid ""
+"“{network}” is in the trusted zone: all incoming connections are allowed"
+msgstr "«{network}» у зоні trusted: усі вхідні з'єднання дозволені"
+
+#: src/overview_page.rs:293
+msgid "Rule details are hidden by the system policy"
+msgstr "Деталі правил приховані політикою системи"
+
+#: src/overview_page.rs:294
+msgid "Unlock"
+msgstr "Розблокувати"
+
+#: src/overview_page.rs:393
+msgid "Could not change the zone: {error}"
+msgstr "Не вдалося змінити зону: {error}"
+
+#: src/overview_page.rs:487
+msgid "Not unlocked"
+msgstr "Не розблоковано"
+
+#: src/overview_page.rs:495
+msgid "Could not turn off panic mode: {error}"
+msgstr "Не вдалося вимкнути режим паніки: {error}"
+
+#: src/overview_page.rs:508
+msgid "Block All Network Traffic?"
+msgstr "Заблокувати весь мережевий трафік?"
+
+#: src/overview_page.rs:511
+msgid ""
+"Every connection is cut at once, in both directions: VPN, SSH sessions, LXD "
+"containers and virtual machines, downloads and calls. Nothing gets in or out "
+"until panic mode is turned off.\n"
+"\n"
+"The block is temporary and ends with a reboot."
+msgstr ""
+"Усі з'єднання обірвуться одразу в обидва боки: VPN, сеанси SSH, контейнери й "
+"віртуальні машини LXD, завантаження і дзвінки. Нічого не пройде ні "
+"всередину, ні назовні, доки режим паніки не вимкнено.\n"
+"\n"
+"Блокування тимчасове і знімається після перезавантаження."
+
+#: src/overview_page.rs:515
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: src/overview_page.rs:542
+msgid "Could not turn on panic mode: {error}"
+msgstr "Не вдалося увімкнути режим паніки: {error}"
+
+#: src/overview_page.rs:569
+msgid "Zone: {zone}"
+msgstr "Зона: {zone}"
+
+#: src/overview_page.rs:570
+msgid "No zone"
+msgstr "Без зони"
+
+#: src/window.rs:77
+msgid "Could not connect to the system bus: {error}"
+msgstr "Не вдалося під'єднатися до системної шини: {error}"
+
+#: src/zone_switcher.rs:136
+msgid "Not chosen yet: the default zone “{zone}” applies."
+msgstr "Ще не вибрано: діє зона за замовчуванням «{zone}»."
+
+#: src/zone_switcher.rs:138
+msgid "Not chosen yet: the default zone applies."
+msgstr "Ще не вибрано: діє зона за замовчуванням."
+
+#: src/zone_switcher.rs:141
+msgid "This network is in the “{zone}” zone, which is none of these choices."
+msgstr "Ця мережа в зоні «{zone}», якої немає серед цих варіантів."
+
+#: src/zone_switcher.rs:148
+msgid ""
+"The firewall applies the “{effective}” zone to {interface}, not “{expected}”."
+msgstr ""
+"Брандмауер застосовує до {interface} зону «{effective}», а не «{expected}»."
+
+#: src/zone_switcher.rs:153
+msgid "The firewall applies no zone to {interface}."
+msgstr "Брандмауер не застосовує до {interface} жодної зони."
+
+#: src/zone_switcher.rs:156
+msgid "The firewall applies the “{effective}” zone to {interface}."
+msgstr "Брандмауер застосовує до {interface} зону «{effective}»."
+
+#~ msgid "What is visible from outside and who is knocking"
+#~ msgstr "Що видно ззовні і хто стукає"

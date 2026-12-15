@@ -1,0 +1,587 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The «Overview» page.
+//!
+//! State comes only from a full re-read ([`brama_dbus::load_overview`]) after
+//! a D-Bus signal; user actions never update the display themselves. Reading
+//! stays within the access level checked without interaction, so the page
+//! never brings up a password dialog on its own. Only «Unlock», «Turn Off»
+//! (panic) and «Block Everything» may, because the user asked for them.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::time::Duration;
+
+use adw::prelude::*;
+use adw::subclass::prelude::*;
+use brama_core::{AccessLevel, Banner, NetConnection, Overview, SwitcherState};
+use brama_dbus::{AuthorityBackend, FirewallBackend, NetworkBackend};
+use futures_util::StreamExt;
+use gettextrs::gettext;
+use gtk::glib;
+
+use crate::backends::Backends;
+use crate::labels;
+use crate::zone_switcher::{BramaZoneSwitcher, Mismatch};
+
+/// Signals often come in bursts (one zone change touches NetworkManager and
+/// firewalld); they are merged into one re-read.
+const RELOAD_DELAY: Duration = Duration::from_millis(150);
+/// While unlocked, the access level is re-checked this often, so the page
+/// locks itself quietly when polkit's retained authorization (5 minutes)
+/// expires. The check is non-interactive.
+const UNLOCKED_RECHECK: Duration = Duration::from_secs(10);
+
+/// What the banner button does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BannerAction {
+    None,
+    DisablePanic,
+    Unlock,
+}
+
+mod imp {
+    use super::*;
+
+    #[derive(Debug, Default, gtk::CompositeTemplate)]
+    #[template(resource = "/io/github/vladyslavnetwork/BramaFirewall/ui/overview.ui")]
+    pub struct BramaOverviewPage {
+        #[template_child]
+        pub banner: TemplateChild<adw::Banner>,
+        #[template_child]
+        pub current_group: TemplateChild<adw::PreferencesGroup>,
+        #[template_child]
+        pub network_row: TemplateChild<adw::ActionRow>,
+        #[template_child]
+        pub primary_switcher: TemplateChild<BramaZoneSwitcher>,
+        #[template_child]
+        pub no_network_page: TemplateChild<adw::StatusPage>,
+        #[template_child]
+        pub others_group: TemplateChild<adw::PreferencesGroup>,
+        #[template_child]
+        pub services_lock: TemplateChild<gtk::Image>,
+        #[template_child]
+        pub services_value: TemplateChild<gtk::Label>,
+        #[template_child]
+        pub panic_button: TemplateChild<gtk::Button>,
+
+        pub backends: RefCell<Option<Rc<Backends>>>,
+        pub model: RefCell<Option<Overview>>,
+        pub other_rows: RefCell<Vec<adw::ActionRow>>,
+        pub(super) banner_action: Cell<Option<BannerAction>>,
+        /// Connection shown in the open zone dialog, with its switcher.
+        pub dialog: RefCell<Option<(String, adw::Dialog, BramaZoneSwitcher)>>,
+        pub reload_scheduled: Cell<bool>,
+        pub loading: Cell<bool>,
+        pub reload_again: Cell<bool>,
+    }
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for BramaOverviewPage {
+        const NAME: &'static str = "BramaOverviewPage";
+        type Type = super::BramaOverviewPage;
+        type ParentType = adw::Bin;
+
+        fn class_init(klass: &mut Self::Class) {
+            BramaZoneSwitcher::ensure_type();
+            klass.bind_template();
+        }
+
+        fn instance_init(obj: &glib::subclass::InitializingObject<Self>) {
+            obj.init_template();
+        }
+    }
+
+    impl ObjectImpl for BramaOverviewPage {
+        fn constructed(&self) {
+            self.parent_constructed();
+            let obj = self.obj();
+
+            self.primary_switcher.connect_zone_selected(glib::clone!(
+                #[weak]
+                obj,
+                move |switcher, zone| {
+                    let uuid = obj
+                        .imp()
+                        .model
+                        .borrow()
+                        .as_ref()
+                        .and_then(|m| m.primary.as_ref())
+                        .map(|c| c.uuid.clone());
+                    if let Some(uuid) = uuid {
+                        obj.set_zone(uuid, zone.to_owned(), switcher.clone());
+                    }
+                }
+            ));
+
+            self.banner.connect_button_clicked(glib::clone!(
+                #[weak]
+                obj,
+                move |_| obj.on_banner_button()
+            ));
+            self.panic_button.connect_clicked(glib::clone!(
+                #[weak]
+                obj,
+                move |_| obj.confirm_panic()
+            ));
+
+            glib::timeout_add_local(
+                UNLOCKED_RECHECK,
+                glib::clone!(
+                    #[weak]
+                    obj,
+                    #[upgrade_or]
+                    glib::ControlFlow::Break,
+                    move || {
+                        let unlocked = obj
+                            .imp()
+                            .model
+                            .borrow()
+                            .as_ref()
+                            .is_some_and(|m| m.access == AccessLevel::Unlocked);
+                        if unlocked {
+                            obj.schedule_reload();
+                        }
+                        glib::ControlFlow::Continue
+                    }
+                ),
+            );
+        }
+    }
+
+    impl WidgetImpl for BramaOverviewPage {}
+    impl BinImpl for BramaOverviewPage {}
+}
+
+glib::wrapper! {
+    pub struct BramaOverviewPage(ObjectSubclass<imp::BramaOverviewPage>)
+        @extends adw::Bin, gtk::Widget,
+        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+}
+
+impl BramaOverviewPage {
+    /// Starts reading and following the system state.
+    pub fn set_backends(&self, backends: Rc<Backends>) {
+        self.imp().backends.replace(Some(backends.clone()));
+        self.reload();
+
+        let page = self.downgrade();
+        glib::spawn_future_local(glib::clone!(
+            #[strong]
+            backends,
+            #[strong]
+            page,
+            async move {
+                match backends.firewall.events().await {
+                    Ok(mut events) => {
+                        while events.next().await.is_some() {
+                            let Some(page) = page.upgrade() else { break };
+                            page.schedule_reload();
+                        }
+                    }
+                    Err(err) => eprintln!("brama-firewall: firewalld signals: {err}"),
+                }
+            }
+        ));
+        glib::spawn_future_local(glib::clone!(
+            #[strong]
+            backends,
+            #[strong]
+            page,
+            async move {
+                match backends.network.events().await {
+                    Ok(mut events) => {
+                        while events.next().await.is_some() {
+                            let Some(page) = page.upgrade() else { break };
+                            page.schedule_reload();
+                        }
+                    }
+                    Err(err) => eprintln!("brama-firewall: NetworkManager signals: {err}"),
+                }
+            }
+        ));
+        glib::spawn_future_local(async move {
+            match backends.authority.changes().await {
+                Ok(mut changes) => {
+                    while changes.next().await.is_some() {
+                        let Some(page) = page.upgrade() else { break };
+                        page.schedule_reload();
+                    }
+                }
+                Err(err) => eprintln!("brama-firewall: polkit signals: {err}"),
+            }
+        });
+    }
+
+    fn backends(&self) -> Option<Rc<Backends>> {
+        self.imp().backends.borrow().clone()
+    }
+
+    fn schedule_reload(&self) {
+        let imp = self.imp();
+        if imp.reload_scheduled.replace(true) {
+            return;
+        }
+        glib::timeout_add_local_once(
+            RELOAD_DELAY,
+            glib::clone!(
+                #[weak(rename_to = page)]
+                self,
+                move || {
+                    page.imp().reload_scheduled.set(false);
+                    page.reload();
+                }
+            ),
+        );
+    }
+
+    fn reload(&self) {
+        let imp = self.imp();
+        let Some(backends) = self.backends() else {
+            return;
+        };
+        if imp.loading.replace(true) {
+            imp.reload_again.set(true);
+            return;
+        }
+        glib::spawn_future_local(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            async move {
+                let result = brama_dbus::load_overview(
+                    &backends.firewall,
+                    &backends.network,
+                    &backends.authority,
+                )
+                .await;
+                let imp = page.imp();
+                imp.loading.set(false);
+                match result {
+                    Ok(overview) => page.render(overview),
+                    Err(err) => page.toast(
+                        &gettext("Could not read the network state: {error}")
+                            .replace("{error}", &err.to_string()),
+                    ),
+                }
+                if imp.reload_again.replace(false) {
+                    page.reload();
+                }
+            }
+        ));
+    }
+
+    fn render(&self, overview: Overview) {
+        let imp = self.imp();
+        let default_zone = overview.default_zone.as_deref();
+
+        // Banner, by priority.
+        let (action, title, button, danger) = match overview.banner() {
+            Some(Banner::Panic) => (
+                BannerAction::DisablePanic,
+                gettext("Panic mode: all network traffic is blocked"),
+                Some(gettext("Turn Off")),
+                true,
+            ),
+            Some(Banner::Trusted { name }) => (
+                BannerAction::None,
+                gettext("“{network}” is in the trusted zone: all incoming connections are allowed")
+                    .replace("{network}", &name),
+                None,
+                true,
+            ),
+            Some(Banner::Locked) => (
+                BannerAction::Unlock,
+                gettext("Rule details are hidden by the system policy"),
+                Some(gettext("Unlock")),
+                false,
+            ),
+            None => (BannerAction::None, String::new(), None, false),
+        };
+        imp.banner_action.set(Some(action));
+        imp.banner.set_title(&title);
+        imp.banner.set_button_label(button.as_deref());
+        imp.banner.set_revealed(!title.is_empty());
+        if danger {
+            imp.banner.add_css_class("brama-danger");
+        } else {
+            imp.banner.remove_css_class("brama-danger");
+        }
+
+        // Current network.
+        match &overview.primary {
+            Some(primary) => {
+                imp.current_group.set_visible(true);
+                imp.no_network_page.set_visible(false);
+                imp.network_row.set_title(&primary.name);
+                imp.network_row.set_subtitle(&connection_subtitle(primary));
+                imp.primary_switcher.render(
+                    &SwitcherState::from_configured_zone(primary.configured_zone.as_deref()),
+                    default_zone,
+                    mismatch(primary, default_zone),
+                );
+            }
+            None => {
+                imp.current_group.set_visible(false);
+                imp.no_network_page.set_visible(true);
+            }
+        }
+
+        // Other active connections.
+        for row in imp.other_rows.take() {
+            imp.others_group.remove(&row);
+        }
+        for connection in &overview.others {
+            let row = adw::ActionRow::builder()
+                .title(&connection.name)
+                .subtitle(other_subtitle(connection))
+                .activatable(true)
+                .build();
+            row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+            let uuid = connection.uuid.clone();
+            row.connect_activated(glib::clone!(
+                #[weak(rename_to = page)]
+                self,
+                move |_| page.open_zone_dialog(&uuid)
+            ));
+            imp.others_group.add(&row);
+            imp.other_rows.borrow_mut().push(row);
+        }
+        imp.others_group.set_visible(!overview.others.is_empty());
+
+        // Allowed services.
+        match overview.allowed_services {
+            Some(count) => {
+                imp.services_value.set_label(&count.to_string());
+                imp.services_lock.set_visible(false);
+            }
+            None => {
+                imp.services_value.set_label("—");
+                imp.services_lock
+                    .set_visible(overview.access.hides_rule_details());
+            }
+        }
+
+        imp.panic_button.set_visible(!overview.panic);
+
+        // The open zone dialog follows its connection.
+        let dialog = imp.dialog.borrow().clone();
+        if let Some((uuid, dialog, switcher)) = dialog {
+            match overview.connection(&uuid) {
+                Some(connection) => switcher.render(
+                    &SwitcherState::from_configured_zone(connection.configured_zone.as_deref()),
+                    default_zone,
+                    mismatch(connection, default_zone),
+                ),
+                None => {
+                    dialog.close();
+                }
+            }
+        }
+
+        imp.model.replace(Some(overview));
+    }
+
+    fn set_zone(&self, uuid: String, zone: String, switcher: BramaZoneSwitcher) {
+        let Some(backends) = self.backends() else {
+            return;
+        };
+        glib::spawn_future_local(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            async move {
+                if let Err(err) = backends.network.set_zone(&uuid, &zone).await {
+                    page.toast(
+                        &gettext("Could not change the zone: {error}")
+                            .replace("{error}", &err.to_string()),
+                    );
+                    // Show the state as it still is.
+                    page.rerender_switcher(&uuid, &switcher);
+                }
+                // On success the display changes with the signal that follows.
+            }
+        ));
+    }
+
+    fn rerender_switcher(&self, uuid: &str, switcher: &BramaZoneSwitcher) {
+        let model = self.imp().model.borrow();
+        let Some(overview) = model.as_ref() else {
+            switcher.set_sensitive(true);
+            return;
+        };
+        match overview.connection(uuid) {
+            Some(connection) => switcher.render(
+                &SwitcherState::from_configured_zone(connection.configured_zone.as_deref()),
+                overview.default_zone.as_deref(),
+                mismatch(connection, overview.default_zone.as_deref()),
+            ),
+            None => switcher.set_sensitive(true),
+        }
+    }
+
+    fn open_zone_dialog(&self, uuid: &str) {
+        let imp = self.imp();
+        let Some(connection) = imp
+            .model
+            .borrow()
+            .as_ref()
+            .and_then(|m| m.connection(uuid).cloned())
+        else {
+            return;
+        };
+
+        let switcher = BramaZoneSwitcher::default();
+        switcher.set_margin_top(12);
+        switcher.set_margin_bottom(24);
+        switcher.set_margin_start(24);
+        switcher.set_margin_end(24);
+        let subtitle = gtk::Label::builder()
+            .label(connection_subtitle(&connection))
+            .css_classes(["dim-label"])
+            .build();
+        let content = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        content.append(&subtitle);
+        content.append(&switcher);
+        let toolbar = adw::ToolbarView::new();
+        toolbar.add_top_bar(&adw::HeaderBar::new());
+        toolbar.set_content(Some(&content));
+
+        let dialog = adw::Dialog::builder()
+            .title(&connection.name)
+            .content_width(420)
+            .child(&toolbar)
+            .build();
+
+        let uuid = uuid.to_owned();
+        switcher.connect_zone_selected(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            #[strong]
+            uuid,
+            move |switcher, zone| page.set_zone(uuid.clone(), zone.to_owned(), switcher.clone())
+        ));
+        dialog.connect_closed(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            move |_| {
+                page.imp().dialog.replace(None);
+            }
+        ));
+
+        imp.dialog
+            .replace(Some((uuid.clone(), dialog.clone(), switcher.clone())));
+        self.rerender_switcher(&uuid, &switcher);
+        dialog.present(Some(self));
+    }
+
+    fn on_banner_button(&self) {
+        let Some(backends) = self.backends() else {
+            return;
+        };
+        let action = self.imp().banner_action.get();
+        glib::spawn_future_local(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            async move {
+                match action {
+                    Some(BannerAction::Unlock) => {
+                        if backends.firewall.authorize_all().await.is_err() {
+                            page.toast(&gettext("Not unlocked"));
+                        }
+                        // The access level is re-read either way.
+                        page.schedule_reload();
+                    }
+                    Some(BannerAction::DisablePanic) => {
+                        if let Err(err) = backends.firewall.disable_panic().await {
+                            page.toast(
+                                &gettext("Could not turn off panic mode: {error}")
+                                    .replace("{error}", &err.to_string()),
+                            );
+                        }
+                    }
+                    Some(BannerAction::None) | None => {}
+                }
+            }
+        ));
+    }
+
+    fn confirm_panic(&self) {
+        let dialog = adw::AlertDialog::new(
+            Some(&gettext("Block All Network Traffic?")),
+            // One literal: xgettext must see exactly the string used at run time.
+            Some(&gettext(
+                "Every connection is cut at once, in both directions: VPN, SSH sessions, LXD containers and virtual machines, downloads and calls. Nothing gets in or out until panic mode is turned off.\n\nThe block is temporary and ends with a reboot.",
+            )),
+        );
+        dialog.add_responses(&[
+            ("cancel", &gettext("Cancel")),
+            ("block", &gettext("Block Everything")),
+        ]);
+        dialog.set_response_appearance("block", adw::ResponseAppearance::Destructive);
+        dialog.set_default_response(Some("cancel"));
+        dialog.set_close_response("cancel");
+        dialog.connect_response(
+            Some("block"),
+            glib::clone!(
+                #[weak(rename_to = page)]
+                self,
+                move |_, _| page.enable_panic()
+            ),
+        );
+        dialog.present(Some(self));
+    }
+
+    fn enable_panic(&self) {
+        let Some(backends) = self.backends() else {
+            return;
+        };
+        glib::spawn_future_local(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            async move {
+                if let Err(err) = backends.firewall.enable_panic().await {
+                    page.toast(
+                        &gettext("Could not turn on panic mode: {error}")
+                            .replace("{error}", &err.to_string()),
+                    );
+                }
+            }
+        ));
+    }
+
+    fn toast(&self, message: &str) {
+        if let Some(window) = self.root().and_downcast::<crate::window::BramaWindow>() {
+            window.add_toast(adw::Toast::new(message));
+        } else {
+            eprintln!("brama-firewall: {message}");
+        }
+    }
+}
+
+fn connection_subtitle(connection: &NetConnection) -> String {
+    let kind = labels::connection_kind(&connection.kind);
+    match &connection.interface {
+        Some(interface) => format!("{kind} · {interface}"),
+        None => kind,
+    }
+}
+
+fn other_subtitle(connection: &NetConnection) -> String {
+    let zone = match &connection.effective_zone {
+        Some(zone) => gettext("Zone: {zone}").replace("{zone}", &labels::zone(zone)),
+        None => gettext("No zone"),
+    };
+    format!("{} · {zone}", connection_subtitle(connection))
+}
+
+fn mismatch<'a>(
+    connection: &'a NetConnection,
+    default_zone: Option<&'a str>,
+) -> Option<Mismatch<'a>> {
+    if !connection.zone_mismatch(default_zone) {
+        return None;
+    }
+    Some(Mismatch {
+        interface: connection.interface.as_deref()?,
+        expected: connection.expected_zone(default_zone),
+        effective: connection.effective_zone.as_deref(),
+    })
+}

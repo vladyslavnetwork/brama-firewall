@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod backends;
 mod config;
+mod labels;
+mod overview_page;
 mod window;
+mod zone_switcher;
 
 use adw::prelude::*;
 use gettextrs::gettext;

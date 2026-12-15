@@ -16,6 +16,7 @@ for xml in "$root"/dbus/*.xml; do
         -e 's/^org\.fedoraproject\.FirewallD1/firewalld/' \
         -e 's/^org\.freedesktop\.NetworkManager/nm/' \
         -e 's/^org\.freedesktop\.systemd1/systemd/' \
+        -e 's/^org\.freedesktop\.PolicyKit1/polkit/' \
         -e 's/\./_/g' | tr 'A-Z' 'a-z')
     zbus-xmlgen file "$xml" -o "$out/$module.rs"
     modules="$modules $module"

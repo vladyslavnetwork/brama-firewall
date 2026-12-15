@@ -1,6 +1,6 @@
 [package]
 name = "brama-dbus"
-description = "D-Bus proxies and backends for firewalld, NetworkManager and systemd"
+description = "D-Bus proxies and backends for firewalld, NetworkManager, polkit and systemd"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,8 +8,20 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+# In-memory backends for tests of code that uses the traits.
+mock = ["dep:futures-channel"]
+
 [dependencies]
+brama-core.workspace = true
+futures-channel = { workspace = true, optional = true }
+futures-util.workspace = true
+thiserror.workspace = true
 zbus.workspace = true
+
+[dev-dependencies]
+futures-channel.workspace = true
+futures-executor.workspace = true
 
 [lints]
 workspace = true

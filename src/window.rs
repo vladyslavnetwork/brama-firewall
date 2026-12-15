@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::rc::Rc;
+
 use adw::prelude::*;
 use adw::subclass::prelude::*;
+use gettextrs::gettext;
 use gtk::{gio, glib};
+
+use crate::backends::Backends;
+use crate::overview_page::BramaOverviewPage;
 
 mod imp {
     use super::*;
@@ -10,6 +16,10 @@ mod imp {
     #[derive(Debug, Default, gtk::CompositeTemplate)]
     #[template(resource = "/io/github/vladyslavnetwork/BramaFirewall/ui/window.ui")]
     pub struct BramaWindow {
+        #[template_child]
+        pub toast_overlay: TemplateChild<adw::ToastOverlay>,
+        #[template_child]
+        pub overview_page: TemplateChild<BramaOverviewPage>,
         #[template_child]
         pub split_view: TemplateChild<adw::NavigationSplitView>,
         #[template_child]
@@ -27,6 +37,7 @@ mod imp {
         type ParentType = adw::ApplicationWindow;
 
         fn class_init(klass: &mut Self::Class) {
+            BramaOverviewPage::ensure_type();
             klass.bind_template();
         }
 
@@ -54,6 +65,21 @@ mod imp {
                 self.sidebar_list.select_row(Some(&first));
             }
             self.split_view.set_show_content(false);
+
+            let obj = self.obj();
+            glib::spawn_future_local(glib::clone!(
+                #[weak]
+                obj,
+                async move {
+                    match Backends::connect().await {
+                        Ok(backends) => obj.imp().overview_page.set_backends(Rc::new(backends)),
+                        Err(err) => obj.add_toast(adw::Toast::new(
+                            &gettext("Could not connect to the system bus: {error}")
+                                .replace("{error}", &err.to_string()),
+                        )),
+                    }
+                }
+            ));
         }
     }
 
@@ -87,5 +113,9 @@ glib::wrapper! {
 impl BramaWindow {
     pub fn new(app: &adw::Application) -> Self {
         glib::Object::builder().property("application", app).build()
+    }
+
+    pub fn add_toast(&self, toast: adw::Toast) {
+        self.imp().toast_overlay.add_toast(toast);
     }
 }

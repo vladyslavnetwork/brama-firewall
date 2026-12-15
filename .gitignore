@@ -4,3 +4,4 @@
 *.ui~
 *.blp~
 /po/*.pot
+__pycache__/

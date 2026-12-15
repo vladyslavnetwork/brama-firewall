@@ -1,0 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+/* Banner for states that leave the computer open or cut off. */
+banner.brama-danger > revealer > widget {
+  background-color: var(--error-bg-color);
+  color: var(--error-fg-color);
+}

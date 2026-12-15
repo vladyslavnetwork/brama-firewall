@@ -382,3 +382,109 @@ runtime≠permanent; «Зони»; розрахунок експозиції в 
   лишається за `config`.
 - (в) Повідомити upstream firewalld / Ubuntu про `default_polkit_auth_required = PK_ACTION_CONFIG` для
   getter-ів permanent-об'єктів.
+
+## 8. Механізм «Розблокувати» (завдання 02, п. 0)
+
+Скрипт `tests/vm/recon/unlock-check.py` запускається в сесії (`$S python3 …`). Він реєструє для себе
+`pkttyagent --process <свій pid>`: діалогом GNOME Shell зі скрипта не покеруєш. Агент відповідає
+тестовим паролем із `tests/vm/user-data.yaml` і **рахує кожен запит пароля**, тож «без нового діалогу»
+виміряно, а не припущено. Перевірки доступу — `PolicyKit1.Authority.CheckAuthorization` з
+`flags = 0`, суб'єкт `("system-bus-name", {"name": <власне унікальне ім'я>})`.
+
+### 8.1 `authorizeAll()` відкриває `config.info` і `config`
+
+Так. У політиці дія `all` має анотацію
+`org.freedesktop.policykit.imply = info config config.info direct direct.info policies policies.info`.
+Сам `authorizeAll()` у firewalld порожній (`pass`), уся робота — у polkit. Server-політика:
+
+```
+[    0.0s] unique name :1.154, pid 3938
+[    0.0s] before CheckAuthorization(flags=0) info         authorized=True  challenge=False {} (5 ms)
+[    0.0s] before CheckAuthorization(flags=0) config.info  authorized=False challenge=True  {'polkit.retains_authorization_after_challenge': '1', 'polkit.result': 'auth_admin_keep'} (11 ms)
+[    0.0s] before CheckAuthorization(flags=0) config       authorized=False challenge=True  {... 'polkit.result': 'auth_admin_keep'} (6 ms)
+[    0.0s] before CheckAuthorization(flags=0) all          authorized=False challenge=True  {... 'polkit.result': 'auth_admin_keep'} (4 ms)
+[    1.6s] agent: password prompt #1
+[    1.7s] .authorizeAll: () (0.15 s)
+[    1.7s] after  CheckAuthorization(flags=0) config.info  authorized=True  challenge=False {'polkit.temporary_authorization_id': 'tmpauthz0'} (7 ms)
+[    1.7s] after  CheckAuthorization(flags=0) config       authorized=True  challenge=False {'polkit.temporary_authorization_id': 'tmpauthz0'} (6 ms)
+[    1.7s] after  CheckAuthorization(flags=0) all          authorized=True  challenge=False {'polkit.temporary_authorization_id': 'tmpauthz0'} (4 ms)
+[    1.7s] .zone.getZoneSettings2: ({'short': <'Public'>, 'description': <'For use in public areas. ... (0.01 s)
+[    1.7s] .config.getZoneNames: (['block', 'dmz', 'drop', 'external', 'home', 'internal', 'nm-shared', 'public', 'trusted' (0.01 s)
+[    1.7s] .getLogDenied: ('off',) (0.01 s)
+[    1.7s] .enablePanicMode: () (0.01 s)
+[    1.7s] .queryPanicMode: (true,) (0.00 s)
+[    1.7s] .disablePanicMode: () (0.01 s)
+[    1.7s] .queryPanicMode: (false,) (0.00 s)
+[    1.7s] new prompts during the calls above: 0
+```
+
+Один пароль на `authorizeAll()` — і `getZoneSettings2` (`config.info`), `config.getZoneNames` і
+`enablePanicMode` (`config`) проходять без нового запиту, кожен за ~10 мс.
+
+### 8.2 Неінтерактивна перевірка й тривалість утримання
+
+- До розблокування `CheckAuthorization(flags=0)` повертає `authorized=False challenge=True` за 3–11 мс,
+  без діалогу (агент не отримав жодного запиту).
+- Після розблокування — `authorized=True`, а в `details` з'являється `polkit.temporary_authorization_id`.
+  Так відрізняємо «розблоковано паролем» від «дозволено політикою» (§8.3).
+- **Утримання прив'язане до процесу, а не до з'єднання**: друге з'єднання D-Bus того самого процесу
+  (`conn2`, нове унікальне ім'я) теж авторизоване тим самим `tmpauthz0`.
+- **Тривалість: 301 с** (стандартні 5 хвилин polkit). Перевірка кожні 5 с з тим самим процесом:
+
+```
+[  303.1s] all: authorization expired after 301 s
+[  303.1s] config: authorization expired after 301 s
+[  303.1s] config.info: authorization expired after 301 s
+[  303.1s] expired CheckAuthorization(flags=0) config.info  authorized=False challenge=True  {... 'polkit.result': 'auth_admin_keep'} (10 ms)
+[  303.1s] prompts in total: 1
+```
+
+  Перевірки `CheckAuthorization` кожні 5 с відлік не скидають. Чи скидають його виклики firewalld,
+  не перевірялося: у цьому прогоні їх після розблокування не було.
+- Для якої дії питати: на рівень впливають `config.info` (читання вмісту) і `config` (permanent і
+  зміни). Обидві після `authorizeAll()` спливають одночасно, тож достатньо перевіряти саме ці дві.
+  `all` окремо не потрібна.
+- Сигнал `org.freedesktop.PolicyKit1.Authority.Changed` під час спостереження приходив
+  (`dbus-monitor`, кілька разів поруч зі спливанням і завершенням процесу), але за цими даними його не
+  прив'язати однозначно до спливання. Тому застосунок перевіряє рівень повторно і за `Changed`, і
+  періодично, поки рівень — Unlocked. Обидві перевірки тихі.
+- Залишковий ризик: між успішною перевіркою й викликом `config.info` минають мілісекунди. Якщо
+  утримання спливе саме в цьому проміжку, firewalld (який завжди питає інтерактивно, §2.2) покаже
+  діалог. Уникнути цього повністю на боці клієнта неможливо; ймовірність — порядку 10 мс на 300 с.
+
+### 8.3 Desktop-політика
+
+`update-alternatives --set org.fedoraproject.FirewallD1.policy …desktop.policy.choice` **сам по собі
+не діє**: polkitd не перечитує дію, бо файл у `/usr/share/polkit-1/actions/` — той самий symlink, змінилася
+лише ціль у `/etc/alternatives`:
+
+```
+$ update-alternatives --set org.fedoraproject.FirewallD1.policy …/org.fedoraproject.FirewallD1.desktop.policy.choice
+$ pkaction --verbose --action-id org.fedoraproject.FirewallD1.config.info | grep implicit
+  implicit any:      auth_admin_keep
+  implicit inactive: auth_admin_keep
+  implicit active:   auth_admin_keep
+```
+
+Після `systemctl restart polkit` (або перезавантаження):
+
+```
+  implicit active:   yes
+[    0.0s] before CheckAuthorization(flags=0) info         authorized=True  challenge=False {} (5 ms)
+[    0.0s] before CheckAuthorization(flags=0) config.info  authorized=True  challenge=False {} (3 ms)
+[    0.0s] before CheckAuthorization(flags=0) config       authorized=False challenge=True  {... 'polkit.result': 'auth_admin_keep'} (6 ms)
+[    0.0s] before CheckAuthorization(flags=0) all          authorized=False challenge=True  {... 'polkit.result': 'auth_admin_keep'} (4 ms)
+## call without unlock (new process, no agent):
+(['ssh', 'dhcpv6-client'],)
+```
+
+`config.info` дозволено без пароля й без `temporary_authorization_id`: це ознака desktop-політики,
+за нею визначається рівень RuntimeReadable. `config` вимагає пароль, як і в server-політиці.
+Довідка для адміністратора має згадати потрібний перезапуск polkit.
+
+Після перевірки у VM повернуто server-політику (`update-alternatives --auto` + `systemctl restart polkit`):
+
+```
+Value: /usr/share/polkit-1/actions/org.fedoraproject.FirewallD1.server.policy.choice
+  implicit active:   auth_admin_keep
+```

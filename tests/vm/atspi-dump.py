@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Prints the accessibility tree (role and name) of a running application,
-so a test can check what the window really shows without a screenshot.
+so a test can check what the window really shows without a screenshot, or
+activates a widget by its name.
 
-usage: atspi-dump.py APPLICATION-NAME   (run inside the GNOME session)
+usage: atspi-dump.py APPLICATION-NAME [--click NAME [--last]]   (inside the GNOME session)
+
+--last activates the last visible widget of that name instead of the first,
+e.g. the button of a dialog named like the button that opened it.
 """
 import sys
 
@@ -13,15 +17,50 @@ gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi  # noqa: E402
 
 
+def visible(node):
+    states = node.get_state_set()
+    return states.contains(Atspi.StateType.SHOWING)
+
+
 def dump(node, depth=0):
     name = node.get_name()
     role = node.get_role_name()
+    if depth >= 1 and not visible(node):
+        return
     if name or depth < 2:
-        print(f"{'  ' * depth}{role}: {name}")
+        extra = ""
+        states = node.get_state_set()
+        if states.contains(Atspi.StateType.CHECKED) or states.contains(Atspi.StateType.SELECTED) \
+                or states.contains(Atspi.StateType.PRESSED):
+            extra = " [selected]"
+        if not states.contains(Atspi.StateType.SENSITIVE):
+            extra += " [insensitive]"
+        print(f"{'  ' * depth}{role}: {name}{extra}")
     for i in range(node.get_child_count()):
         child = node.get_child_at_index(i)
         if child is not None:
             dump(child, depth + 1)
+
+
+def find_all(node, name, found):
+    if node.get_name() == name and visible(node) and node.get_role_name() != "label" \
+            and node.get_action_iface() is not None:
+        found.append(node)
+    for i in range(node.get_child_count()):
+        child = node.get_child_at_index(i)
+        if child is not None:
+            find_all(child, name, found)
+    return found
+
+
+def click(node):
+    action = node.get_action_iface()
+    if action is None or action.get_n_actions() == 0:
+        print(f"{node.get_role_name()} has no action", file=sys.stderr)
+        return 1
+    action.do_action(0)
+    print(f"activated {node.get_role_name()}: {node.get_name()}")
+    return 0
 
 
 def main() -> int:
@@ -29,9 +68,16 @@ def main() -> int:
     desktop = Atspi.get_desktop(0)
     for i in range(desktop.get_child_count()):
         app = desktop.get_child_at_index(i)
-        if app is not None and app.get_name() == wanted:
-            dump(app)
-            return 0
+        if app is None or app.get_name() != wanted:
+            continue
+        if len(sys.argv) > 3 and sys.argv[2] == "--click":
+            found = find_all(app, sys.argv[3], [])
+            if not found:
+                print(f"no visible widget named {sys.argv[3]!r}", file=sys.stderr)
+                return 1
+            return click(found[-1] if "--last" in sys.argv[4:] else found[0])
+        dump(app)
+        return 0
     print(f"application {wanted!r} not found on the accessibility bus", file=sys.stderr)
     return 1
 

@@ -11,5 +11,6 @@ pub mod nm_connection_active;
 pub mod nm_device_wired;
 pub mod nm_settings;
 pub mod nm_settings_connection;
+pub mod polkit_authority;
 pub mod systemd_manager;
 pub mod systemd_socket;

@@ -1,6 +1,6 @@
 # Brama Firewall — архітектура
 
-Погоджено: 15.12.2026. Мова: Rust. Концепція: docs/concept.md.
+Погоджено: 15.12.2026; оновлено 15.12.2026 за результатами розвідки (docs/recon.md). Мова: Rust. Концепція: docs/concept.md.
 
 ## Ідентифікатори
 - App ID: `io.github.vladyslavnetwork.BramaFirewall`
@@ -10,81 +10,97 @@
 - Ліцензія: GPL-3.0-or-later
 - Папка: `~/Projects/brama-firewall` — усе, що стосується проєкту, лише тут (код, документи, скрипти тестового середовища, пакування). Виняток, який неможливо уникнути: диск LXD-VM живе в пулі зберігання LXD; визначення VM і скрипти — у папці проєкту.
 
-## Стек
-- GTK4 через `gtk4` (gtk4-rs), libadwaita через `libadwaita` (імпорт як `adw`), з feature-прапорцем версії, що відповідає libadwaita в Ubuntu 26.04 (мінімум `v1_7` для AdwToggleGroup).
+## Стек (версії підтверджено розвідкою, §1)
+- MSRV **1.93** (rustc за замовчуванням в архіві Ubuntu 26.04).
+- `gtk4` 0.11 з `v4_22`, `libadwaita` 0.9 з `v1_9`, `zbus` 6, `gettext-rs` 0.9 (`gettext-system`).
 - UI-шаблони: Blueprint (`.blp`), composite templates.
-- D-Bus: `zbus` (типізовані проксі, згенеровані `zbus-xmlgen` з introspection XML, який зберігається в репозиторії в `dbus/`).
-- Сокети: `netlink-packet-sock-diag` + `netlink-sys` (працює без привілеїв); зіставлення inode→PID через `procfs` лише для власних процесів.
-- Журнал: `systemd` crate (sd-journal) — читання повідомлень ядра; користувач має бути в групі `adm` або `systemd-journal`.
-- i18n: `gettext-rs` + meson i18n, каталоги в `po/`.
-- Помилки: `thiserror` у бібліотечних crate-ах; у застосунку — показ через AdwToast / AdwAlertDialog. Жодних `unwrap()` на зовнішніх даних.
-- Збірка: Meson обгортає Cargo (стандарт GNOME Rust-застосунків) — встановлює .desktop, metainfo, gschema, іконки, переклади.
+- D-Bus: типізовані проксі zbus, згенеровані `build-aux/generate-dbus-proxies.sh` з XML у `dbus/`.
+- Сокети: sock_diag (`netlink-packet-sock-diag` + `netlink-sys`) без привілеїв; inode→PID лише для власних процесів; **cgroup id сокета → systemd-юніт** для будь-якого сокета.
+- Журнал: sd-journal, повідомлення ядра (`_TRANSPORT=kernel`); користувач у групі `adm`.
+- Помилки: `thiserror` у бібліотеках; у застосунку — AdwToast / AdwAlertDialog. Жодних `unwrap()` на зовнішніх даних.
+- Збірка: Meson обгортає Cargo.
 
-## MSRV і вендоринг (важливо для PPA)
-- Збирачі Launchpad не мають доступу до мережі → залежності вендоряться (`cargo vendor`) у source-пакет.
-- MSRV = версія rustc, доступна в архіві Ubuntu 26.04, а не остання з rustup. Фіксується в `rust-version` у Cargo.toml і перевіряється в CI.
+## MSRV і вендоринг (для PPA)
+- Збирачі Launchpad без мережі → `cargo vendor` у source-пакет.
+- `Cargo.lock` генерується MSRV-сумісним резолвером; CI перевіряє збірку архівним rustc.
 
 ## Структура репозиторію
 ```
 brama-firewall/
 ├── Cargo.toml              # workspace
 ├── meson.build, meson_options.txt
+├── build-aux/              # допоміжні скрипти збірки (генерація проксі тощо)
 ├── crates/
 │   ├── brama-core/         # доменна модель, без GTK і без I/O
-│   ├── brama-dbus/         # проксі firewalld / NetworkManager / systemd + бекенди
-│   └── brama-sys/          # sock_diag, /proc, журнал
-├── src/                    # застосунок GTK (main, application, window, pages/, dialogs/)
+│   ├── brama-dbus/         # проксі firewalld / NetworkManager / systemd / polkit + бекенди
+│   └── brama-sys/          # sock_diag, /proc, cgroup, журнал
+├── src/                    # застосунок GTK
 ├── data/                   # .desktop, metainfo, gschema, іконки, ui/*.blp
 ├── dbus/                   # introspection XML зовнішніх служб
 ├── po/                     # переклади
-├── tests/vm/               # визначення LXD-VM, скрипти підготовки
-├── docs/                   # концепція, архітектура, завдання
-├── debian/                 # пакування deb (корінь — вимога dpkg-buildpackage)
+├── tests/vm/               # LXD-VM і скрипти
+├── docs/                   # концепція, архітектура, розвідка, завдання
+├── debian/                 # пакування deb
 └── flatpak/                # маніфест (пізніше)
 ```
 
 ## Шари
-1. **brama-core** — чисті типи й логіка: `Zone`, `ServiceRule`, `PortRule`, `NetConnection`, `Listener`, `DenyEvent`; розрахунок експозиції (сокет × зона → Exposed / Blocked / LocalOnly / Possibly з причиною); модель runtime/permanent:
-   - `Layered<T> { runtime, permanent }` → стан елемента: `Both | RuntimeOnly | PermanentOnly`.
-   - Режим запису: `ApplyMode::RuntimeAndPermanent | RuntimeOnly { timeout }`.
-   - Повністю покривається юніт-тестами.
-2. **brama-dbus** — трейти бекендів (`FirewallBackend`, `NetworkBackend`) + реалізації на zbus. Трейти дозволяють підставляти мок-бекенд для тестів UI.
-3. **brama-sys** — читачі сокетів і журналу з парсерами, протестованими на фікстурах.
-4. **Застосунок** — лише відображення та дії; стан оновлюється тільки з сигналів D-Bus (повне перечитування об'єкта після сигналу, без інкрементального латання).
+1. **brama-core** — чисті типи й логіка: `Zone`, `ServiceRule`, `PortRule`, `NetConnection`, `Listener`, `DenyEvent`, `AccessLevel`; розрахунок експозиції (сокет × зона → Exposed / Blocked / LocalOnly / Possibly / Unknown з причиною); модель runtime/permanent (`Layered<T>` → `Both | RuntimeOnly | PermanentOnly`; `ApplyMode::RuntimeAndPermanent | RuntimeOnly { timeout }`). Повністю покривається юніт-тестами.
+2. **brama-dbus** — трейти бекендів (`FirewallBackend`, `NetworkBackend`, `AuthorityBackend`) + реалізації на zbus; мок-бекенди для тестів.
+3. **brama-sys** — читачі сокетів, cgroup і журналу з парсерами на фікстурах.
+4. **Застосунок** — відображення та дії; стан оновлюється з сигналів D-Bus (повне перечитування об'єкта після сигналу) — лише в межах поточного рівня доступу.
+
+## Рівні доступу (рішення 15.12.2026)
+Факт розвідки (§2.2): в Ubuntu 26.04 firewalld використовує server-політику polkit; без пароля доступні лише `info`-методи; читання вмісту зон вимагає `config.info`, читання permanent — `config`; firewalld завжди запитує авторизацію інтерактивно.
+
+`AccessLevel` у brama-core:
+- **Locked** (за замовчуванням на чистій Ubuntu): лише `info`-методи firewalld + NetworkManager + sock_diag + журнал. Вміст зон невідомий; UI показує це явно.
+- **RuntimeReadable**: `config.info` дозволено без пароля (адміністратор сам переключив firewalld на desktop-політику через `update-alternatives`). Визначається автоматично.
+- **Unlocked**: після «Розблокувати» → `authorizeAll()` → пароль. Повний доступ на час `auth_admin_keep`.
+
+Правила:
+1. **Застосунок ніколи не ініціює діалог пароля сам** — лише у відповідь на явну дію користувача (Розблокувати, зміна правила, паніка).
+2. Перед кожним автоматичним зверненням до методів вище `info` застосунок перевіряє авторизацію через `org.freedesktop.PolicyKit1.Authority.CheckAuthorization` **без взаємодії** (flags = 0) для суб'єкта `system-bus-name` = власне унікальне ім'я на системній шині. Не авторизовано → рівень знижується до Locked/RuntimeReadable, UI тихо оновлюється, діалогу немає.
+3. Фоновий режим працює лише з NetworkManager і `info`-методами firewalld.
+4. Застосунок і пакунок **не встановлюють жодних правил polkit** і не змінюють вибір політики firewalld (варіант «Б2» відхилено).
+5. Довідка пояснює, як адміністратор може свідомо ввімкнути desktop-політику, і що це дає/коштує.
 
 ## firewalld
-- Читання runtime: `org.fedoraproject.FirewallD1.zone` на `/org/fedoraproject/FirewallD1`.
-- Читання/запис permanent: об'єкти `/org/fedoraproject/FirewallD1/config/zone/N`.
+- `info` (без пароля): `getDefaultZone`, `getZones`, `getActiveZones`, `getZoneOfInterface`, `queryPanicMode`, `listServices`.
+- `config.info`: runtime-вміст зон (`getZoneSettings2`, …), `getLogDenied`.
+- `config`: усі зміни runtime, panic mode, LogDenied і **будь-яка робота з permanent-об'єктами**, включно з читанням.
 - Тимчасовий доступ: runtime-виклики з timeout.
-- Panic mode: `enablePanicMode` / `disablePanicMode` / `queryPanicMode`.
 - Підписка на сигнали змін і `Reloaded`.
-- Виклики, що змінюють стан, позначаються прапорцем дозволу інтерактивної автентифікації (polkit-агент — GNOME Shell).
 
-## NetworkManager
-- Джерело правди для зони мережі. `changeZoneOfInterface` firewalld для інтерфейсів NM не використовується.
+## NetworkManager (підтверджено розвідкою, §2.3, §3)
+- Джерело правди для зони мережі. `changeZoneOfInterface` не використовується.
 - Поточна мережа: `PrimaryConnection`; усі активні: `ActiveConnections`.
-- Зміна зони: `Settings.Connection.Update2` з `connection.zone` (на диск). Перевірити в VM, що для активного з'єднання зміна застосовується одразу.
-- Порожній `connection.zone` = «ще не питали».
+- Зміна зони: `GetSettings` → змінити лише `connection.zone` → `Update2(settings, 0x1 TO_DISK, {})`. Для активного з'єднання застосовується одразу (< 0,2 с). В Ubuntu зберігається в netplan (`passthrough`).
+- З'єднання ідентифікуються **лише за UUID** (шляхи об'єктів Settings змінюються після перезавантаження).
+- Порожній `connection.zone` = «ще не питали» (діє зона за замовчуванням).
+- Для користувача з групи `sudo`/`netdev` в активній сесії зміна зони не потребує пароля — для будь-якої зони, включно з `trusted` (правило Ubuntu). Brama не може це обмежити, тому **виявляє**: фоновий режим стежить за змінами `connection.zone` і сповіщає про зміни, зроблені не Brama; «Огляд» показує попередження, якщо з'єднання (крім `lxdbr0`) у зоні `trusted`.
 
 ## Процес і фоновий режим
 - Один бінарник, одна GApplication (single instance).
-- Автозапуск при вході: `brama-firewall --background` — без вікна, стежить за NM, надсилає `gio::Notification` з діями (`app.classify-network` з UUID з'єднання).
-- Відкриття з лаунчера активує той самий процес і показує вікно. Закриття вікна не завершує процес, якщо фоновий режим увімкнено.
+- Автозапуск: `brama-firewall --background` — без вікна; стежить за NM; сповіщення через `gio::Notification` з діями (`app.classify-network`, `app.show-overview`).
+- Відкриття з лаунчера активує той самий процес. Закриття вікна не завершує процес, якщо фоновий режим увімкнено.
+- Свої зміни зони Brama позначає в пам'яті процесу (UUID + очікувана зона), щоб відрізнити їх від сторонніх.
 
 ## Мова інтерфейсу
 - GSettings-ключ `language` ('' = системна).
-- На самому початку `main()`, до створення будь-яких потоків і до ініціалізації GTK, встановлюється `LANGUAGE` (у Rust 2024 `set_var` — unsafe, тому лише тут, з коментарем-обґрунтуванням).
+- `LANGUAGE` встановлюється на самому початку `main()` до будь-яких потоків і до ініціалізації GTK — єдине місце з `unsafe`, з коментарем-обґрунтуванням. GTK сам викликає `setlocale`.
 - Зміна мови → AdwToast «Перезапустити».
 
-## Polkit
-- Застосунок не має привілейованих компонентів і не встановлює правил, що розширюють права.
-- Завдання на перевірку: які дії firewalld і NetworkManager і з якими значеннями (`yes` / `auth_admin_keep` / `auth_admin`) діють в Ubuntu 26.04 для активної локальної сесії; окремо — чи може процес користувача без пароля змінити `connection.zone`. За результатом — рішення про правило polkit, що звужує права.
-
 ## Тестування
-- Юніт-тести (`brama-core`, парсери `brama-sys`) — на хості, без доступу до системи.
-- Інтеграційні й ручні тести — лише в LXD-VM `brama-test` (Ubuntu 26.04, ubuntu-desktop-minimal, firewalld, NetworkManager): справжнє ядро, NM і GNOME. Папка проєкту монтується у VM як disk-пристрій.
+- Юніт-тести на хості, без доступу до системи.
+- Інтеграційні й ручні тести — лише в LXD-VM `brama-test`, у **двох режимах політики firewalld**: server (за замовчуванням) і desktop.
 - Застосунок, що змінює правила, на робочій системі не запускається.
 
-## Пакування (етап після MVP)
+## Внески upstream (окремо від коду)
+- firewalld: getter-и permanent-об'єктів вимагають `config` замість `config.info`.
+- firewalld: декоратор polkit ігнорує D-Bus-прапорець `ALLOW_INTERACTIVE_AUTHORIZATION`.
+
+## Пакування і випуск
 - deb через PPA: Meson + debhelper, вендорені crates, MSRV архіву.
-- Flatpak: GNOME runtime + rust-stable SDK extension, `--system-talk-name` для firewalld і NM; пункти 4–5 потребують окремого аналізу.
+- Flatpak — пізніше, окремий аналіз.
+- Стратегію випуску для інших користувачів аналізуємо після MVP (див. docs/concept.md).

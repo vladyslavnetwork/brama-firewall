@@ -12,6 +12,12 @@ license = "GPL-3.0-or-later"
 repository = "https://github.com/vladyslavnetwork/brama-firewall"
 
 [workspace.dependencies]
+brama-core = { path = "crates/brama-core" }
+brama-dbus = { path = "crates/brama-dbus" }
+futures-channel = "0.3"
+futures-executor = "0.3"
+futures-util = { version = "0.3", default-features = false, features = ["std", "async-await-macro"] }
+thiserror = "2"
 zbus = "6"
 
 [workspace.lints.rust]
@@ -35,6 +41,9 @@ gtk = { package = "gtk4", version = "0.11", features = ["v4_22"] }
 adw = { package = "libadwaita", version = "0.9", features = ["v1_9"] }
 # Use the gettext implementation from glibc instead of building a bundled copy.
 gettext-rs = { version = "0.9", features = ["gettext-system"] }
+brama-core.workspace = true
+brama-dbus.workspace = true
+futures-util.workspace = true
 
 [lints]
 workspace = true

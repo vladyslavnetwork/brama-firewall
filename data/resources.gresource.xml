@@ -2,5 +2,7 @@
 <gresources>
   <gresource prefix="/io/github/vladyslavnetwork/BramaFirewall">
     <file preprocess="xml-stripblanks">ui/window.ui</file>
+    <file preprocess="xml-stripblanks">ui/overview.ui</file>
+    <file>style.css</file>
   </gresource>
 </gresources>

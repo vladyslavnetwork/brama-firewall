@@ -1,13 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-blueprints = custom_target(
-  'blueprints',
-  input: files('ui/window.blp'),
-  output: 'ui',
-  command: [
-    blueprint_compiler, 'batch-compile', '@OUTPUT@', '@CURRENT_SOURCE_DIR@' / 'ui', '@INPUT@',
-  ],
-)
+subdir('ui')
 
 resources = gnome.compile_resources(
   'resources',
