@@ -131,11 +131,7 @@ template $BramaWindow: Adw.ApplicationWindow {
               name: "zones";
               title: _("Zones");
 
-              child: Adw.StatusPage {
-                icon-name: "network-wired-symbolic";
-                title: _("Zones");
-                description: _("Services and ports allowed in each zone");
-              };
+              child: $BramaZonesPage zones_page {};
             }
 
             StackPage {

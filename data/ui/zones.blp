@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+using Gtk 4.0;
+using Adw 1;
+
+template $BramaZonesPage: Adw.Bin {
+  child: ScrolledWindow {
+    hscrollbar-policy: never;
+
+    child: Adw.Clamp {
+      maximum-size: 640;
+
+      child: Box {
+        orientation: vertical;
+        spacing: 18;
+        margin-top: 18;
+        margin-bottom: 24;
+        margin-start: 12;
+        margin-end: 12;
+
+        Box {
+          spacing: 6;
+
+          Adw.ToggleGroup zone_toggles {
+            hexpand: true;
+            homogeneous: true;
+
+            Adw.Toggle {
+              name: "home";
+              label: _("Home");
+            }
+
+            Adw.Toggle {
+              name: "work";
+              label: _("Work");
+            }
+
+            Adw.Toggle {
+              name: "public";
+              label: _("Public");
+            }
+
+            Adw.Toggle {
+              name: "other";
+              label: _("Others");
+            }
+          }
+
+          DropDown other_zones {
+            visible: false;
+            tooltip-text: _("Other zones");
+          }
+        }
+
+        Box {
+          orientation: vertical;
+          spacing: 6;
+
+          Label zone_title {
+            xalign: 0;
+            wrap: true;
+
+            styles [
+              "title-2",
+            ]
+          }
+
+          Label zone_target {
+            xalign: 0;
+            wrap: true;
+            visible: false;
+          }
+
+          Label trusted_warning {
+            xalign: 0;
+            wrap: true;
+            visible: false;
+            label: _("This zone accepts every incoming connection. Use it only for networks you trust completely.");
+
+            styles [
+              "error",
+            ]
+          }
+
+          Label zone_users {
+            xalign: 0;
+            wrap: true;
+
+            styles [
+              "dim-label",
+            ]
+          }
+
+          Label read_only_note {
+            xalign: 0;
+            wrap: true;
+            visible: false;
+            label: _("Zones of this list are shown read-only.");
+
+            styles [
+              "dim-label",
+            ]
+          }
+        }
+
+        Stack rules_stack {
+          vhomogeneous: false;
+
+          StackPage {
+            name: "locked";
+
+            child: Adw.StatusPage {
+              icon-name: "changes-prevent-symbolic";
+              title: _("The rules of this zone are hidden by the system policy");
+
+              child: Button unlock_button {
+                label: _("Unlock");
+                halign: center;
+
+                styles [
+                  "pill",
+                  "suggested-action",
+                ]
+              };
+
+              styles [
+                "compact",
+              ]
+            };
+          }
+
+          StackPage {
+            name: "rules";
+
+            child: Box {
+              orientation: vertical;
+              spacing: 24;
+
+              Label runtime_note {
+                xalign: 0;
+                wrap: true;
+                visible: false;
+                label: _(
+                  "These are the rules in effect now. Whether they are saved for the next start is shown after unlocking."
+                );
+
+                styles [
+                  "dim-label",
+                ]
+              }
+
+              Adw.PreferencesGroup services_group {
+                title: _("Services");
+
+                [header-suffix]
+                Button add_service_button {
+                  label: _("Add Service…");
+                  valign: center;
+
+                  styles [
+                    "flat",
+                  ]
+                }
+              }
+
+              Adw.PreferencesGroup ports_group {
+                title: _("Ports");
+
+                [header-suffix]
+                Button add_port_button {
+                  label: _("Add Port…");
+                  valign: center;
+
+                  styles [
+                    "flat",
+                  ]
+                }
+              }
+
+              Adw.PreferencesGroup advanced_group {
+                title: _("Advanced");
+                description: _("Read-only");
+              }
+            };
+          }
+        }
+      };
+    };
+  };
+}

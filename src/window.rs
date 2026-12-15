@@ -9,6 +9,7 @@ use gtk::{gio, glib};
 
 use crate::backends::Backends;
 use crate::overview_page::BramaOverviewPage;
+use crate::zones_page::BramaZonesPage;
 
 mod imp {
     use super::*;
@@ -20,6 +21,8 @@ mod imp {
         pub toast_overlay: TemplateChild<adw::ToastOverlay>,
         #[template_child]
         pub overview_page: TemplateChild<BramaOverviewPage>,
+        #[template_child]
+        pub zones_page: TemplateChild<BramaZonesPage>,
         #[template_child]
         pub split_view: TemplateChild<adw::NavigationSplitView>,
         #[template_child]
@@ -38,6 +41,7 @@ mod imp {
 
         fn class_init(klass: &mut Self::Class) {
             BramaOverviewPage::ensure_type();
+            BramaZonesPage::ensure_type();
             klass.bind_template();
         }
 
@@ -72,7 +76,11 @@ mod imp {
                 obj,
                 async move {
                     match Backends::connect().await {
-                        Ok(backends) => obj.imp().overview_page.set_backends(Rc::new(backends)),
+                        Ok(backends) => {
+                            let backends = Rc::new(backends);
+                            obj.imp().overview_page.set_backends(backends.clone());
+                            obj.imp().zones_page.set_backends(backends);
+                        }
                         Err(err) => obj.add_toast(adw::Toast::new(
                             &gettext("Could not connect to the system bus: {error}")
                                 .replace("{error}", &err.to_string()),

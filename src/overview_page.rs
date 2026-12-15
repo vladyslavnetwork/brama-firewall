@@ -13,9 +13,8 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use adw::subclass::prelude::*;
-use brama_core::{AccessLevel, Banner, NetConnection, Overview, SwitcherState};
-use brama_dbus::{AuthorityBackend, FirewallBackend, NetworkBackend};
-use futures_util::StreamExt;
+use brama_core::{AccessLevel, Allowed, Banner, NetConnection, Overview, SwitcherState};
+use brama_dbus::{FirewallBackend, NetworkBackend};
 use gettextrs::gettext;
 use gtk::glib;
 
@@ -164,52 +163,7 @@ impl BramaOverviewPage {
         self.imp().backends.replace(Some(backends.clone()));
         self.reload();
 
-        let page = self.downgrade();
-        glib::spawn_future_local(glib::clone!(
-            #[strong]
-            backends,
-            #[strong]
-            page,
-            async move {
-                match backends.firewall.events().await {
-                    Ok(mut events) => {
-                        while events.next().await.is_some() {
-                            let Some(page) = page.upgrade() else { break };
-                            page.schedule_reload();
-                        }
-                    }
-                    Err(err) => eprintln!("brama-firewall: firewalld signals: {err}"),
-                }
-            }
-        ));
-        glib::spawn_future_local(glib::clone!(
-            #[strong]
-            backends,
-            #[strong]
-            page,
-            async move {
-                match backends.network.events().await {
-                    Ok(mut events) => {
-                        while events.next().await.is_some() {
-                            let Some(page) = page.upgrade() else { break };
-                            page.schedule_reload();
-                        }
-                    }
-                    Err(err) => eprintln!("brama-firewall: NetworkManager signals: {err}"),
-                }
-            }
-        ));
-        glib::spawn_future_local(async move {
-            match backends.authority.changes().await {
-                Ok(mut changes) => {
-                    while changes.next().await.is_some() {
-                        let Some(page) = page.upgrade() else { break };
-                        page.schedule_reload();
-                    }
-                }
-                Err(err) => eprintln!("brama-firewall: polkit signals: {err}"),
-            }
-        });
+        crate::watch::follow_changes(&backends, self, Self::schedule_reload);
     }
 
     fn backends(&self) -> Option<Rc<Backends>> {
@@ -348,8 +302,12 @@ impl BramaOverviewPage {
         imp.others_group.set_visible(!overview.others.is_empty());
 
         // Allowed services.
-        match overview.allowed_services {
-            Some(count) => {
+        match overview.allowed {
+            Some(Allowed::Everything) => {
+                imp.services_value.set_label(&gettext("Everything allowed"));
+                imp.services_lock.set_visible(false);
+            }
+            Some(Allowed::Services(count)) => {
                 imp.services_value.set_label(&count.to_string());
                 imp.services_lock.set_visible(false);
             }

@@ -4,17 +4,20 @@
 so a test can check what the window really shows without a screenshot, or
 activates a widget by its name.
 
-usage: atspi-dump.py APPLICATION-NAME [--click NAME [--last]]   (inside the GNOME session)
+usage: atspi-dump.py APPLICATION-NAME [--click NAME [--last] [--in CONTAINER]]
+       (inside the GNOME session)
 
 --last activates the last visible widget of that name instead of the first,
 e.g. the button of a dialog named like the button that opened it.
+--in looks only inside the first visible element called CONTAINER, e.g. the
+«Add» button of one row of a list.
 """
 import sys
 
 import gi
 
 gi.require_version("Atspi", "2.0")
-from gi.repository import Atspi  # noqa: E402
+from gi.repository import Atspi, GLib  # noqa: E402
 
 
 def visible(node):
@@ -23,8 +26,12 @@ def visible(node):
 
 
 def dump(node, depth=0):
-    name = node.get_name()
-    role = node.get_role_name()
+    try:
+        name = node.get_name()
+        role = node.get_role_name()
+    except GLib.Error:
+        # Removed while the tree was walked (the page re-rendered).
+        return
     if depth >= 1 and not visible(node):
         return
     if name or depth < 2:
@@ -53,13 +60,27 @@ def find_all(node, name, found):
     return found
 
 
+def find_containers(node, name, found):
+    """Visible elements called NAME; the same name may appear in a page and
+    in a dialog over it."""
+    if node.get_name() == name and visible(node):
+        found.append(node)
+    for i in range(node.get_child_count()):
+        child = node.get_child_at_index(i)
+        if child is not None:
+            find_containers(child, name, found)
+    return found
+
+
 def click(node):
     action = node.get_action_iface()
     if action is None or action.get_n_actions() == 0:
         print(f"{node.get_role_name()} has no action", file=sys.stderr)
         return 1
+    label = f"{node.get_role_name()}: {node.get_name()}"
     action.do_action(0)
-    print(f"activated {node.get_role_name()}: {node.get_name()}")
+    # The widget may be gone right after (the page re-renders).
+    print(f"activated {label}")
     return 0
 
 
@@ -71,11 +92,20 @@ def main() -> int:
         if app is None or app.get_name() != wanted:
             continue
         if len(sys.argv) > 3 and sys.argv[2] == "--click":
-            found = find_all(app, sys.argv[3], [])
+            roots = [app]
+            if "--in" in sys.argv[4:]:
+                roots = find_containers(app, sys.argv[sys.argv.index("--in") + 1], [])
+            found = []
+            for root in roots:
+                found = find_all(root, sys.argv[3], [])
+                if found:
+                    break
+            if "--last" in sys.argv[4:]:
+                found.reverse()
             if not found:
                 print(f"no visible widget named {sys.argv[3]!r}", file=sys.stderr)
                 return 1
-            return click(found[-1] if "--last" in sys.argv[4:] else found[0])
+            return click(found[0])
         dump(app)
         return 0
     print(f"application {wanted!r} not found on the accessibility bus", file=sys.stderr)

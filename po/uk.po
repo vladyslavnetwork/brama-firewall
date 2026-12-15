@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: brama-firewall\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 11:28+0000\n"
+"POT-Creation-Date: 2026-12-15 11:46+0000\n"
 "PO-Revision-Date: 2026-12-15 11:00+0200\n"
 "Last-Translator: vladyslavnetwork\n"
 "Language-Team: Ukrainian\n"
@@ -19,7 +19,7 @@ msgstr ""
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.desktop.in:2
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:6
-#: data/ui/window.blp:6 data/ui/window.blp:23 src/main.rs:50
+#: data/ui/window.blp:6 data/ui/window.blp:23 src/main.rs:52
 msgid "Brama Firewall"
 msgstr "Брама"
 
@@ -98,7 +98,7 @@ msgstr "Дозволено сервісів у цій зоні"
 msgid "Hidden by the system policy. Unlock to see it."
 msgstr "Приховано політикою системи. Розблокуйте, щоб побачити."
 
-#: data/ui/overview.blp:86 src/overview_page.rs:516
+#: data/ui/overview.blp:86 src/overview_page.rs:474
 msgid "Block Everything"
 msgstr "Заблокувати все"
 
@@ -106,41 +106,97 @@ msgstr "Заблокувати все"
 msgid "Overview"
 msgstr "Огляд"
 
-#: data/ui/window.blp:68 data/ui/window.blp:132 data/ui/window.blp:136
+#: data/ui/window.blp:68 data/ui/window.blp:132
 msgid "Zones"
 msgstr "Зони"
 
-#: data/ui/window.blp:85 data/ui/window.blp:143 data/ui/window.blp:147
+#: data/ui/window.blp:85 data/ui/window.blp:139 data/ui/window.blp:143
 msgid "Listeners"
 msgstr "Слухачі"
 
-#: data/ui/window.blp:102 data/ui/window.blp:154 data/ui/window.blp:158
+#: data/ui/window.blp:102 data/ui/window.blp:150 data/ui/window.blp:154
 msgid "Log"
 msgstr "Журнал"
 
-#: data/ui/window.blp:137
-msgid "Services and ports allowed in each zone"
-msgstr "Сервіси й порти, дозволені в кожній зоні"
-
-#: data/ui/window.blp:148
+#: data/ui/window.blp:144
 msgid "Programs waiting for incoming connections"
 msgstr "Програми, що чекають на вхідні з'єднання"
 
-#: data/ui/window.blp:159
+#: data/ui/window.blp:155
 msgid "Connections blocked by the firewall"
 msgstr "З'єднання, заблоковані брандмауером"
 
-#: src/labels.rs:9
+#: data/ui/zones.blp:29 src/labels.rs:9
 msgid "Home"
 msgstr "Дім"
 
-#: src/labels.rs:10
+#: data/ui/zones.blp:34 src/labels.rs:10
 msgid "Work"
 msgstr "Робота"
 
-#: src/labels.rs:11
+#: data/ui/zones.blp:39 src/labels.rs:11
 msgid "Public"
 msgstr "Публічна"
+
+#: data/ui/zones.blp:44
+msgid "Others"
+msgstr "Інші"
+
+#: data/ui/zones.blp:50
+msgid "Other zones"
+msgstr "Інші зони"
+
+#: data/ui/zones.blp:77
+msgid ""
+"This zone accepts every incoming connection. Use it only for networks you "
+"trust completely."
+msgstr ""
+"Ця зона приймає всі вхідні з'єднання. Використовуйте її лише для мереж, яким "
+"довіряєте повністю."
+
+#: data/ui/zones.blp:97
+msgid "Zones of this list are shown read-only."
+msgstr "Зони з цього списку показано лише для перегляду."
+
+#: data/ui/zones.blp:113
+msgid "The rules of this zone are hidden by the system policy"
+msgstr "Правила цієї зони приховані політикою системи"
+
+#: data/ui/zones.blp:116 src/overview_page.rs:248
+msgid "Unlock"
+msgstr "Розблокувати"
+
+#: data/ui/zones.blp:143
+msgid ""
+"These are the rules in effect now. Whether they are saved for the next start "
+"is shown after unlocking."
+msgstr ""
+"Це правила, що діють зараз. Чи збережено їх для наступного запуску, видно "
+"після розблокування."
+
+#: data/ui/zones.blp:152
+msgid "Services"
+msgstr "Сервіси"
+
+#: data/ui/zones.blp:156
+msgid "Add Service…"
+msgstr "Додати сервіс…"
+
+#: data/ui/zones.blp:166
+msgid "Ports"
+msgstr "Порти"
+
+#: data/ui/zones.blp:170
+msgid "Add Port…"
+msgstr "Додати порт…"
+
+#: data/ui/zones.blp:180
+msgid "Advanced"
+msgstr "Розширене"
+
+#: data/ui/zones.blp:181
+msgid "Read-only"
+msgstr "Лише для перегляду"
 
 #: src/labels.rs:26
 msgid "Wired"
@@ -162,48 +218,101 @@ msgstr "Міст"
 msgid "Loopback"
 msgstr "Локальна петля"
 
-#: src/overview_page.rs:261
+#: src/labels.rs:40
+msgid "Remote login (SSH)"
+msgstr "Віддалений вхід (SSH)"
+
+#: src/labels.rs:41
+msgid "Finding devices on the local network (mDNS)"
+msgstr "Пошук пристроїв у локальній мережі (mDNS)"
+
+#: src/labels.rs:42
+msgid "Access to Windows shared folders and printers"
+msgstr "Доступ до спільних тек і принтерів Windows"
+
+#: src/labels.rs:43
+msgid "Automatic IPv6 address (DHCPv6)"
+msgstr "Автоматична адреса IPv6 (DHCPv6)"
+
+#: src/labels.rs:44
+msgid "Phone connection (KDE Connect, GSConnect)"
+msgstr "Зв'язок із телефоном (KDE Connect, GSConnect)"
+
+#: src/labels.rs:45
+msgid "Web server (HTTP)"
+msgstr "Вебсервер (HTTP)"
+
+#: src/labels.rs:46
+msgid "Secure web server (HTTPS)"
+msgstr "Захищений вебсервер (HTTPS)"
+
+#: src/labels.rs:47
+msgid "Cockpit web console"
+msgstr "Вебконсоль Cockpit"
+
+#: src/labels.rs:48
+msgid "Printer sharing (IPP)"
+msgstr "Спільний доступ до принтерів (IPP)"
+
+#: src/labels.rs:49
+msgid "Network printing (IPP client)"
+msgstr "Друк по мережі (клієнт IPP)"
+
+#: src/labels.rs:56 src/labels.rs:59
+msgid "Everything else incoming is refused"
+msgstr "Решту вхідного відхиляти"
+
+#: src/labels.rs:57
+msgid "All incoming traffic is allowed"
+msgstr "Дозволено все вхідне"
+
+#: src/labels.rs:58
+msgid "Everything else incoming is dropped silently"
+msgstr "Решту вхідного відкидати мовчки"
+
+#: src/overview_page.rs:215
 msgid "Could not read the network state: {error}"
 msgstr "Не вдалося прочитати стан мережі: {error}"
 
-#: src/overview_page.rs:280
+#: src/overview_page.rs:234
 msgid "Panic mode: all network traffic is blocked"
 msgstr "Режим паніки: увесь мережевий трафік заблоковано"
 
-#: src/overview_page.rs:281
+#: src/overview_page.rs:235
 msgid "Turn Off"
 msgstr "Вимкнути"
 
-#: src/overview_page.rs:286
+#: src/overview_page.rs:240
 msgid ""
 "“{network}” is in the trusted zone: all incoming connections are allowed"
 msgstr "«{network}» у зоні trusted: усі вхідні з'єднання дозволені"
 
-#: src/overview_page.rs:293
+#: src/overview_page.rs:247
 msgid "Rule details are hidden by the system policy"
 msgstr "Деталі правил приховані політикою системи"
 
-#: src/overview_page.rs:294
-msgid "Unlock"
-msgstr "Розблокувати"
+#: src/overview_page.rs:307
+msgid "Everything allowed"
+msgstr "Усе дозволено"
 
-#: src/overview_page.rs:393
+#: src/overview_page.rs:351
 msgid "Could not change the zone: {error}"
 msgstr "Не вдалося змінити зону: {error}"
 
-#: src/overview_page.rs:487
+#: src/overview_page.rs:445 src/zones_page.rs:580 src/zones_page.rs:600
+#: src/zones_page.rs:935
 msgid "Not unlocked"
 msgstr "Не розблоковано"
 
-#: src/overview_page.rs:495
+#: src/overview_page.rs:453
 msgid "Could not turn off panic mode: {error}"
 msgstr "Не вдалося вимкнути режим паніки: {error}"
 
-#: src/overview_page.rs:508
+#: src/overview_page.rs:466
 msgid "Block All Network Traffic?"
 msgstr "Заблокувати весь мережевий трафік?"
 
-#: src/overview_page.rs:511
+#: src/overview_page.rs:469
 msgid ""
 "Every connection is cut at once, in both directions: VPN, SSH sessions, LXD "
 "containers and virtual machines, downloads and calls. Nothing gets in or out "
@@ -217,23 +326,23 @@ msgstr ""
 "\n"
 "Блокування тимчасове і знімається після перезавантаження."
 
-#: src/overview_page.rs:515
+#: src/overview_page.rs:473 src/zones_page.rs:633
 msgid "Cancel"
 msgstr "Скасувати"
 
-#: src/overview_page.rs:542
+#: src/overview_page.rs:500
 msgid "Could not turn on panic mode: {error}"
 msgstr "Не вдалося увімкнути режим паніки: {error}"
 
-#: src/overview_page.rs:569
+#: src/overview_page.rs:527
 msgid "Zone: {zone}"
 msgstr "Зона: {zone}"
 
-#: src/overview_page.rs:570
+#: src/overview_page.rs:528
 msgid "No zone"
 msgstr "Без зони"
 
-#: src/window.rs:77
+#: src/window.rs:85
 msgid "Could not connect to the system bus: {error}"
 msgstr "Не вдалося під'єднатися до системної шини: {error}"
 
@@ -263,5 +372,170 @@ msgstr "Брандмауер не застосовує до {interface} жодн
 msgid "The firewall applies the “{effective}” zone to {interface}."
 msgstr "Брандмауер застосовує до {interface} зону «{effective}»."
 
-#~ msgid "What is visible from outside and who is knocking"
-#~ msgstr "Що видно ззовні і хто стукає"
+#: src/zones_page.rs:272
+msgid "Could not read the zone: {error}"
+msgstr "Не вдалося прочитати зону: {error}"
+
+#: src/zones_page.rs:370
+msgid "No services allowed"
+msgstr "Жодного дозволеного сервісу"
+
+#: src/zones_page.rs:388
+msgid "No ports opened"
+msgstr "Жодного відкритого порту"
+
+#: src/zones_page.rs:476
+msgid "Remove port {port}"
+msgstr "Видалити порт {port}"
+
+#: src/zones_page.rs:508
+msgid "Save"
+msgstr "Зберегти"
+
+#: src/zones_page.rs:509
+msgid "Save {item}"
+msgstr "Зберегти {item}"
+
+#: src/zones_page.rs:513
+msgid "Remove"
+msgstr "Прибрати"
+
+#: src/zones_page.rs:514
+msgid "Remove {item}"
+msgstr "Прибрати {item}"
+
+#: src/zones_page.rs:520
+msgid "Apply"
+msgstr "Застосувати"
+
+#: src/zones_page.rs:521
+msgid "Apply {item}"
+msgstr "Застосувати {item}"
+
+#: src/zones_page.rs:525
+msgid "Delete"
+msgstr "Видалити"
+
+#: src/zones_page.rs:526
+msgid "Delete {item}"
+msgstr "Видалити {item}"
+
+#: src/zones_page.rs:612
+msgid "Port or range, e.g. 8080 or 6000-6010"
+msgstr "Порт або діапазон, напр. 8080 чи 6000-6010"
+
+#: src/zones_page.rs:616
+msgid "Port"
+msgstr "Порт"
+
+#: src/zones_page.rs:618
+msgid "Protocol"
+msgstr "Протокол"
+
+#: src/zones_page.rs:631
+msgid "Add Port"
+msgstr "Додати порт"
+
+#: src/zones_page.rs:633 src/zones_page.rs:812
+msgid "Add"
+msgstr "Додати"
+
+#: src/zones_page.rs:720
+msgid "Open for 1 hour only"
+msgstr "Відкрити лише на 1 годину"
+
+#: src/zones_page.rs:721
+msgid "Not saved; closes again by itself"
+msgstr "Не зберігається; закриється само"
+
+#: src/zones_page.rs:729
+msgid "Search services"
+msgstr "Пошук сервісів"
+
+#: src/zones_page.rs:757
+msgid "Add Service"
+msgstr "Додати сервіс"
+
+#: src/zones_page.rs:791
+msgid "Could not list the services: {error}"
+msgstr "Не вдалося отримати перелік сервісів: {error}"
+
+#: src/zones_page.rs:816
+msgid "Add {item}"
+msgstr "Додати {item}"
+
+#: src/zones_page.rs:859
+msgid "only until restart"
+msgstr "лише до перезавантаження"
+
+#: src/zones_page.rs:860
+msgid "saved, but not active"
+msgstr "збережено, але не активно"
+
+#: src/zones_page.rs:868
+msgid "No active connection uses this zone."
+msgstr "Жодне активне з'єднання не використовує цю зону."
+
+#: src/zones_page.rs:874
+msgid "{connection} (no zone chosen, so the default zone applies)"
+msgstr "{connection} (зону не вибрано, тому діє зона за замовчуванням)"
+
+#: src/zones_page.rs:881
+msgid "Used by: {connections}"
+msgstr "Використовують: {connections}"
+
+#: src/zones_page.rs:896
+msgid "Masquerading"
+msgstr "Маскарадинг"
+
+#: src/zones_page.rs:896
+msgid "On"
+msgstr "Увімкнено"
+
+#: src/zones_page.rs:899
+msgid "Rich rule"
+msgstr "Розширене правило"
+
+#: src/zones_page.rs:908
+msgid "Port forwarding"
+msgstr "Переспрямування порту"
+
+#: src/zones_page.rs:913
+msgid "Source"
+msgstr "Джерело"
+
+#: src/zones_page.rs:916
+msgid "Blocked ICMP types"
+msgstr "Заблоковані типи ICMP"
+
+#: src/zones_page.rs:923
+msgid "Enter a port."
+msgstr "Введіть порт."
+
+#: src/zones_page.rs:924
+msgid "Enter a number, or two numbers joined by a dash."
+msgstr "Введіть число або два числа через дефіс."
+
+#: src/zones_page.rs:925
+msgid "Ports are numbered from 1 to 65535."
+msgstr "Порти мають номери від 1 до 65535."
+
+#: src/zones_page.rs:926
+msgid "The range must start with the smaller number."
+msgstr "Діапазон має починатися з меншого числа."
+
+#: src/zones_page.rs:927
+msgid "Choose TCP or UDP."
+msgstr "Виберіть TCP або UDP."
+
+#: src/zones_page.rs:938
+msgid "The change failed: {error}"
+msgstr "Зміна не вдалася: {error}"
+
+#: src/zones_page.rs:942
+msgid "The change applies after the next start, but not now: {error}"
+msgstr "Зміна подіє після наступного запуску, але не зараз: {error}"
+
+#: src/zones_page.rs:945
+msgid "The change applies now, but not after the next start: {error}"
+msgstr "Зміна діє зараз, але не після наступного запуску: {error}"

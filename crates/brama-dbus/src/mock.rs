@@ -4,12 +4,12 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
-use brama_core::NetConnection;
+use brama_core::{Layer, Layered, NetConnection, ZoneChange, ZoneItem, ZoneRules, ZoneTarget};
 use futures_channel::mpsc;
 use futures_util::StreamExt;
 
 use crate::authority::{AuthorityBackend, Check, FirewallAction};
-use crate::firewall::{ActiveZone, FirewallBackend, FirewallEvent};
+use crate::firewall::{ActiveZone, FirewallBackend, FirewallEvent, ServiceInfo};
 use crate::network::{NetworkBackend, NetworkEvent};
 use crate::{Error, EventStream, Result};
 
@@ -99,9 +99,14 @@ impl AuthorityBackend for MockAuthority {
 pub struct MockFirewall {
     default_zone: RefCell<String>,
     interface_zones: RefCell<HashMap<String, String>>,
-    services: RefCell<HashMap<String, Vec<String>>>,
+    zones: RefCell<HashMap<String, Layered<ZoneRules>>>,
+    services: RefCell<Vec<ServiceInfo>>,
     panic: Cell<bool>,
-    zone_services_calls: Cell<usize>,
+    config_info_calls: Cell<usize>,
+    config_calls: Cell<usize>,
+    changes: RefCell<Vec<(String, ZoneChange)>>,
+    failing_layer: Cell<Option<Layer>>,
+    cancel_password: Cell<bool>,
     events: Subscribers<FirewallEvent>,
 }
 
@@ -118,12 +123,33 @@ impl MockFirewall {
         self.events.emit(FirewallEvent::ZonesChanged);
     }
 
+    /// Services of a zone, the same in both layers.
     pub fn set_services(&self, zone: &str, services: &[&str]) {
-        self.services.borrow_mut().insert(
-            zone.to_owned(),
-            services.iter().map(|s| (*s).to_owned()).collect(),
-        );
-        self.events.emit(FirewallEvent::ZonesChanged);
+        let services: Vec<String> = services.iter().map(|s| (*s).to_owned()).collect();
+        self.edit_zone(zone, |z| {
+            z.runtime.services = services.clone();
+            z.permanent.services = services;
+        });
+    }
+
+    /// Both layers of a zone.
+    pub fn set_zone(&self, zone: &str, rules: Layered<ZoneRules>) {
+        self.edit_zone(zone, |z| *z = rules);
+    }
+
+    pub fn set_target(&self, zone: &str, target: ZoneTarget) {
+        self.edit_zone(zone, |z| {
+            z.runtime.target = target;
+            z.permanent.target = target;
+        });
+    }
+
+    pub fn zone_layers(&self, zone: &str) -> Layered<ZoneRules> {
+        self.zones.borrow().get(zone).cloned().unwrap_or_default()
+    }
+
+    pub fn set_service_catalog(&self, services: Vec<ServiceInfo>) {
+        *self.services.borrow_mut() = services;
     }
 
     pub fn set_panic(&self, panic: bool) {
@@ -131,9 +157,66 @@ impl MockFirewall {
         self.events.emit(FirewallEvent::PanicChanged);
     }
 
-    /// How often `zone_services` (a `config.info` method) was called.
-    pub fn zone_services_calls(&self) -> usize {
-        self.zone_services_calls.get()
+    /// Changes of this layer fail from now on.
+    pub fn fail_layer(&self, layer: Option<Layer>) {
+        self.failing_layer.set(layer);
+    }
+
+    /// The user dismisses the password dialog from now on.
+    pub fn cancel_password(&self, cancel: bool) {
+        self.cancel_password.set(cancel);
+    }
+
+    /// How often a `config.info` method was called.
+    pub fn config_info_calls(&self) -> usize {
+        self.config_info_calls.get()
+    }
+
+    /// How often a `config` reading method was called.
+    pub fn config_calls(&self) -> usize {
+        self.config_calls.get()
+    }
+
+    /// Every change that reached firewalld, in order.
+    pub fn changes(&self) -> Vec<(String, ZoneChange)> {
+        self.changes.borrow().clone()
+    }
+
+    fn edit_zone(&self, zone: &str, edit: impl FnOnce(&mut Layered<ZoneRules>)) {
+        edit(self.zones.borrow_mut().entry(zone.to_owned()).or_default());
+        self.events.emit(FirewallEvent::ZonesChanged);
+    }
+
+    fn rules(&self, zone: &str) -> Result<Layered<ZoneRules>> {
+        self.zones
+            .borrow()
+            .get(zone)
+            .cloned()
+            .ok_or_else(|| firewall_error("INVALID_ZONE", zone))
+    }
+}
+
+fn firewall_error(code: &str, detail: &str) -> Error {
+    Error::Firewall {
+        code: code.to_owned(),
+        message: format!("{code}: {detail}"),
+    }
+}
+
+/// Adds or removes `item` in `list`, the way firewalld refuses no-ops.
+fn toggle<T: PartialEq>(list: &mut Vec<T>, item: T, enable: bool, name: &str) -> Result<()> {
+    let present = list.contains(&item);
+    match (enable, present) {
+        (true, true) => Err(firewall_error("ALREADY_ENABLED", name)),
+        (false, false) => Err(firewall_error("NOT_ENABLED", name)),
+        (true, false) => {
+            list.push(item);
+            Ok(())
+        }
+        (false, true) => {
+            list.retain(|i| i != &item);
+            Ok(())
+        }
     }
 }
 
@@ -162,18 +245,45 @@ impl FirewallBackend for MockFirewall {
         Ok(self.panic.get())
     }
 
-    async fn zone_services(&self, zone: &str) -> Result<Vec<String>> {
-        self.zone_services_calls
-            .set(self.zone_services_calls.get() + 1);
+    async fn zones(&self) -> Result<Vec<String>> {
+        let mut zones: Vec<String> = self.zones.borrow().keys().cloned().collect();
+        zones.sort();
+        Ok(zones)
+    }
+
+    async fn service_names(&self) -> Result<Vec<String>> {
         Ok(self
             .services
             .borrow()
-            .get(zone)
+            .iter()
+            .map(|s| s.name.clone())
+            .collect())
+    }
+
+    async fn zone_rules_runtime(&self, zone: &str) -> Result<ZoneRules> {
+        self.config_info_calls.set(self.config_info_calls.get() + 1);
+        Ok(self.rules(zone)?.runtime)
+    }
+
+    async fn service_info(&self, service: &str) -> Result<ServiceInfo> {
+        self.config_info_calls.set(self.config_info_calls.get() + 1);
+        self.services
+            .borrow()
+            .iter()
+            .find(|s| s.name == service)
             .cloned()
-            .unwrap_or_default())
+            .ok_or_else(|| firewall_error("INVALID_SERVICE", service))
+    }
+
+    async fn zone_rules_permanent(&self, zone: &str) -> Result<ZoneRules> {
+        self.config_calls.set(self.config_calls.get() + 1);
+        Ok(self.rules(zone)?.permanent)
     }
 
     async fn authorize_all(&self) -> Result<()> {
+        if self.cancel_password.get() {
+            return Err(Error::Cancelled);
+        }
         Ok(())
     }
 
@@ -184,6 +294,38 @@ impl FirewallBackend for MockFirewall {
 
     async fn disable_panic(&self) -> Result<()> {
         self.set_panic(false);
+        Ok(())
+    }
+
+    async fn apply_change(&self, zone: &str, change: &ZoneChange) -> Result<()> {
+        if self.cancel_password.get() {
+            return Err(Error::Cancelled);
+        }
+        if self.failing_layer.get() == Some(change.layer) {
+            return Err(firewall_error("COMMAND_FAILED", "simulated"));
+        }
+        {
+            let mut zones = self.zones.borrow_mut();
+            let layers = zones
+                .get_mut(zone)
+                .ok_or_else(|| firewall_error("INVALID_ZONE", zone))?;
+            let rules = match change.layer {
+                Layer::Runtime => &mut layers.runtime,
+                Layer::Permanent => &mut layers.permanent,
+            };
+            match &change.item {
+                ZoneItem::Service(service) => {
+                    toggle(&mut rules.services, service.clone(), change.enable, service)?
+                }
+                ZoneItem::Port(port) => {
+                    toggle(&mut rules.ports, *port, change.enable, &port.to_string())?
+                }
+            }
+        }
+        self.changes
+            .borrow_mut()
+            .push((zone.to_owned(), change.clone()));
+        self.events.emit(FirewallEvent::ZonesChanged);
         Ok(())
     }
 

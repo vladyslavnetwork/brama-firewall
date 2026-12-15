@@ -7,7 +7,8 @@
 #   session.sh start [LOCALE]     start the installed app (default uk_UA.UTF-8)
 #   session.sh stop               stop it
 #   session.sh tree               print what the window shows (AT-SPI)
-#   session.sh click NAME [--last]  activate the first (last) widget called NAME (AT-SPI)
+#   session.sh click NAME [--last] [--in CONTAINER]
+#                                 activate the first (last) widget called NAME (AT-SPI)
 #   session.sh shot FILE          screenshot of the session, copied to FILE on the host
 #   session.sh run CMD...         run CMD in the session (as the test user)
 set -eu
@@ -45,7 +46,7 @@ run)
     in_session "$@"
     ;;
 *)
-    sed -n '4,13p' "$0"
+    sed -n '4,14p' "$0"
     exit 2
     ;;
 esac

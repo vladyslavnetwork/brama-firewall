@@ -3,6 +3,7 @@
 
 use crate::access::AccessLevel;
 use crate::network::NetConnection;
+use crate::zone_rules::Allowed;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Overview {
@@ -13,9 +14,9 @@ pub struct Overview {
     pub primary: Option<NetConnection>,
     /// The other active connections.
     pub others: Vec<NetConnection>,
-    /// Services allowed in the zone of the primary connection; `None` when
-    /// the access level does not allow reading it (or there is no zone).
-    pub allowed_services: Option<usize>,
+    /// What the zone of the primary connection lets in; `None` when the
+    /// access level does not allow reading it (or there is no zone).
+    pub allowed: Option<Allowed>,
 }
 
 /// Something the user should know about, in order of importance.
@@ -113,7 +114,7 @@ mod tests {
             default_zone: Some("public".into()),
             primary,
             others,
-            allowed_services: None,
+            allowed: None,
         }
     }
 

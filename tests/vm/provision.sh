@@ -92,6 +92,7 @@ idle-delay=uint32 0
 
 [org/gnome/desktop/screensaver]
 lock-enabled=false
+ubuntu-lock-on-suspend=false
 
 [org/gnome/settings-daemon/plugins/power]
 sleep-inactive-ac-type='nothing'

@@ -4,8 +4,10 @@ mod backends;
 mod config;
 mod labels;
 mod overview_page;
+mod watch;
 mod window;
 mod zone_switcher;
+mod zones_page;
 
 use adw::prelude::*;
 use gettextrs::gettext;

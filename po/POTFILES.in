@@ -3,8 +3,10 @@ data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml
 data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in
 data/ui/overview.blp
 data/ui/window.blp
+data/ui/zones.blp
 src/labels.rs
 src/main.rs
 src/overview_page.rs
 src/window.rs
 src/zone_switcher.rs
+src/zones_page.rs

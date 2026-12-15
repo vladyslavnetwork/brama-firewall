@@ -7,9 +7,16 @@ pub mod layered;
 pub mod network;
 pub mod overview;
 pub mod zone_choice;
+pub mod zone_rules;
+pub mod zones;
 
 pub use access::{AccessLevel, AuthorizationChecks};
 pub use layered::{LayerState, Layered};
 pub use network::{ConnectionKind, NetConnection};
 pub use overview::{Banner, Overview, Warning};
 pub use zone_choice::{SwitcherState, ZoneChoice};
+pub use zone_rules::{
+    Allowed, ForwardPort, Layer, Port, PortError, Presence, Protocol, ZoneAction, ZoneChange,
+    ZoneItem, ZoneRules, ZoneTarget, ZoneView,
+};
+pub use zones::{COMMON_SERVICES, ZoneSelection, ZoneUser, other_zones, zone_users};

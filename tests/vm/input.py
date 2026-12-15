@@ -6,6 +6,7 @@ such as activatable list rows in GTK 4. Coordinates are logical screen pixels,
 as in a screenshot from screenshot.py.
 
 usage (inside the session): input.py click X Y
+                            input.py type TEXT   (ASCII, into the focused widget)
 """
 import sys
 import time
@@ -22,9 +23,9 @@ def call(bus, name, path, iface, method, args=None, reply=None):
 
 
 def main() -> int:
-    if len(sys.argv) != 4 or sys.argv[1] != "click":
+    if not ((len(sys.argv) == 4 and sys.argv[1] == "click")
+            or (len(sys.argv) == 3 and sys.argv[1] == "type" and sys.argv[2].isascii())):
         sys.exit(__doc__)
-    x, y = float(sys.argv[2]), float(sys.argv[3])
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
     rd_name = "org.gnome.Mutter.RemoteDesktop"
     sc_name = "org.gnome.Mutter.ScreenCast"
@@ -46,18 +47,27 @@ def main() -> int:
     call(bus, rd_name, rd_session, session, "Start")
     try:
         time.sleep(0.3)
-        call(bus, rd_name, rd_session, session, "NotifyPointerMotionAbsolute",
-             GLib.Variant("(sdd)", (stream, x, y)))
-        time.sleep(0.1)
-        call(bus, rd_name, rd_session, session, "NotifyPointerButton",
-             GLib.Variant("(ib)", (BTN_LEFT, True)))
-        time.sleep(0.05)
-        call(bus, rd_name, rd_session, session, "NotifyPointerButton",
-             GLib.Variant("(ib)", (BTN_LEFT, False)))
+        if sys.argv[1] == "click":
+            x, y = float(sys.argv[2]), float(sys.argv[3])
+            call(bus, rd_name, rd_session, session, "NotifyPointerMotionAbsolute",
+                 GLib.Variant("(sdd)", (stream, x, y)))
+            time.sleep(0.1)
+            for pressed in (True, False):
+                call(bus, rd_name, rd_session, session, "NotifyPointerButton",
+                     GLib.Variant("(ib)", (BTN_LEFT, pressed)))
+                time.sleep(0.05)
+            print(f"clicked at {x:.0f},{y:.0f}")
+        else:
+            # Printable ASCII keysyms equal their code points.
+            for char in sys.argv[2]:
+                for pressed in (True, False):
+                    call(bus, rd_name, rd_session, session, "NotifyKeyboardKeysym",
+                         GLib.Variant("(ub)", (ord(char), pressed)))
+                    time.sleep(0.02)
+            print(f"typed {sys.argv[2]!r}")
         time.sleep(0.2)
     finally:
         call(bus, rd_name, rd_session, session, "Stop")
-    print(f"clicked at {x:.0f},{y:.0f}")
     return 0
 
 

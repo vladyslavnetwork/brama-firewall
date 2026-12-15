@@ -38,8 +38,10 @@ where
     }
 
     let primary_zone = primary.as_ref().and_then(|c| c.effective_zone.clone());
-    let allowed_services = match primary_zone {
-        Some(zone) if access.can_read_runtime() => Some(firewall.zone_services(&zone).await?.len()),
+    let allowed = match primary_zone {
+        Some(zone) if access.can_read_runtime() => {
+            Some(firewall.zone_rules_runtime(&zone).await?.allowed())
+        }
         _ => None,
     };
 
@@ -49,7 +51,7 @@ where
         default_zone,
         primary,
         others,
-        allowed_services,
+        allowed,
     })
 }
 
@@ -57,7 +59,7 @@ where
 mod tests {
     use super::*;
     use crate::mock::{MockAuthority, MockFirewall, MockNetwork};
-    use brama_core::{AccessLevel, NetConnection};
+    use brama_core::{AccessLevel, Allowed, NetConnection, ZoneTarget};
     use futures_executor::block_on;
 
     fn eth(uuid: &str, interface: &str, zone: Option<&str>) -> NetConnection {
@@ -98,9 +100,9 @@ mod tests {
         let authority = MockAuthority::server_policy();
         let o = block_on(load_overview(&firewall, &network, &authority)).expect("loads");
         assert_eq!(o.access, AccessLevel::Locked);
-        assert_eq!(o.allowed_services, None);
+        assert_eq!(o.allowed, None);
         assert_eq!(
-            firewall.zone_services_calls(),
+            firewall.config_info_calls(),
             0,
             "no config.info call when locked"
         );
@@ -117,7 +119,7 @@ mod tests {
         let authority = MockAuthority::desktop_policy();
         let o = block_on(load_overview(&firewall, &network, &authority)).expect("loads");
         assert_eq!(o.access, AccessLevel::RuntimeReadable);
-        assert_eq!(o.allowed_services, Some(3));
+        assert_eq!(o.allowed, Some(Allowed::Services(3)));
         assert!(block_on(authority.desktop_policy()).expect("checks"));
     }
 
@@ -129,14 +131,36 @@ mod tests {
         assert!(!block_on(authority.desktop_policy()).expect("checks"));
         let o = block_on(load_overview(&firewall, &network, &authority)).expect("loads");
         assert_eq!(o.access, AccessLevel::Unlocked);
-        assert_eq!(o.allowed_services, Some(3));
+        assert_eq!(o.allowed, Some(Allowed::Services(3)));
 
         authority.expire();
-        let calls = firewall.zone_services_calls();
+        let calls = firewall.config_info_calls();
         let o = block_on(load_overview(&firewall, &network, &authority)).expect("loads");
         assert_eq!(o.access, AccessLevel::Locked);
-        assert_eq!(o.allowed_services, None);
-        assert_eq!(firewall.zone_services_calls(), calls);
+        assert_eq!(o.allowed, None);
+        assert_eq!(firewall.config_info_calls(), calls);
+    }
+
+    #[test]
+    fn accept_zone_allows_everything() {
+        let (firewall, network) = setup();
+        firewall.set_target("home", ZoneTarget::Accept);
+        let o = block_on(load_overview(
+            &firewall,
+            &network,
+            &MockAuthority::desktop_policy(),
+        ))
+        .expect("loads");
+        assert_eq!(o.allowed, Some(Allowed::Everything));
+
+        firewall.set_target("home", ZoneTarget::Drop);
+        let o = block_on(load_overview(
+            &firewall,
+            &network,
+            &MockAuthority::desktop_policy(),
+        ))
+        .expect("loads");
+        assert_eq!(o.allowed, Some(Allowed::Services(3)));
     }
 
     #[test]
@@ -152,7 +176,7 @@ mod tests {
         .expect("loads");
         assert!(o.panic);
         assert_eq!(o.primary, None);
-        assert_eq!(o.allowed_services, None);
+        assert_eq!(o.allowed, None);
         assert_eq!(o.default_zone, None);
     }
 

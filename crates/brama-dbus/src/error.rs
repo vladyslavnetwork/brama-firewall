@@ -16,6 +16,10 @@ pub enum Error {
     #[error("authorization cancelled")]
     Cancelled,
 
+    /// firewalld refused the call, e.g. `ALREADY_ENABLED` or `INVALID_PORT`.
+    #[error("firewalld: {message}")]
+    Firewall { code: String, message: String },
+
     #[error("no connection with UUID {0}")]
     UnknownConnection(String),
 
@@ -43,6 +47,15 @@ impl Error {
             }
             if name == "org.freedesktop.PolicyKit1.Error.Cancelled" {
                 return Self::Cancelled;
+            }
+            if name == "org.fedoraproject.FirewallD1.Exception" {
+                let code = message
+                    .split(':')
+                    .next()
+                    .unwrap_or_default()
+                    .trim()
+                    .to_owned();
+                return Self::Firewall { code, message };
             }
         }
         Self::DBus(err)

@@ -13,15 +13,20 @@ pub mod network;
 pub mod overview;
 pub mod proxies;
 mod signals;
+pub mod zones;
 
 #[cfg(any(test, feature = "mock"))]
 pub mod mock;
 
 pub use authority::{AuthorityBackend, Check, FirewallAction, PolkitAuthority};
 pub use error::{Error, Result};
-pub use firewall::{FirewallBackend, FirewallD, FirewallEvent};
+pub use firewall::{
+    ChangeFailure, FirewallBackend, FirewallD, FirewallEvent, ServiceInfo, apply_action,
+    available_services,
+};
 pub use network::{NetworkBackend, NetworkEvent, NetworkManager};
 pub use overview::load_overview;
+pub use zones::{ZoneData, load_zone};
 
 /// Stream of change notifications from a backend.
 pub type EventStream<T> = futures_util::stream::BoxStream<'static, T>;
