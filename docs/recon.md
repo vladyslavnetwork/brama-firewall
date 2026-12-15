@@ -335,6 +335,31 @@ LISTEN 0 5      0.0.0.0:8000 0.0.0.0:* users:(("python3",pid=15376,fd=3))
 номером порту. Це точніше, ніж «системний процес + uid» у концепції. Як зіставляти cgroup id з юнітом
 (шлях у cgroupfs чи systemd D-Bus), вирішимо в завданні зі «Слухачами».
 
+### 5.1. cgroup id = inode каталогу (завдання 04)
+
+Ядро 7.0.0-48, cgroup v2. Скрипт `tests/vm/recon/sockdiag-dump.py` від імені користувача без привілеїв
+читає сокети через `NETLINK_SOCK_DIAG` (TCP LISTEN і UDP у стані CLOSE, IPv4 та IPv6). Потім обходить
+`/sys/fs/cgroup` і зіставляє `INET_DIAG_CGROUP_ID` з номерами inode каталогів:
+
+```
+tcp4 state=10 0.0.0.0:22 if=0 uid=0 ino=16468 v6only=None cgroup=4273 -> /system.slice/ssh.socket
+udp4 state=7 10.209.73.151:68 if=2 uid=998 ino=124846 v6only=None cgroup=15053 -> /system.slice/systemd-networkd.service
+tcp6 state=10 :::22 if=0 uid=0 ino=15862 v6only=1 cgroup=4273 -> /system.slice/ssh.socket
+udp6 state=7 fe80::68ff:9a8a:b0a4:b360:546 if=2 uid=998 ino=65987 v6only=1 cgroup=15053 -> /system.slice/systemd-networkd.service
+cgroup ids resolved by directory inode: 15, not resolved: 0
+```
+
+- Усі 15 id знайдено як inode каталогів. Обхід дерева без привілеїв не натрапив на нечитабельні
+  каталоги, тож systemd D-Bus для цього не потрібен.
+- `idiag_if` — це `SO_BINDTODEVICE`. Наприклад, networkd прив'язує DHCP-сокет до `enp5s0` (if=2), а
+  resolved слухає `127.0.0.53` з прив'язкою до `lo` (if=1).
+- `INET_DIAG_SKV6ONLY` і `INET_DIAG_CGROUP_ID` приходять без запиту в `idiag_ext`.
+- Адреси інтерфейсів видно через `RTM_GETADDR`, а імена й прапорець loopback — через `RTM_GETLINK`; обидва
+  працюють без привілеїв.
+
+Сирі відповіді netlink і список шляхів cgroup з VM лежать у `crates/brama-sys/tests/fixtures/`. На них
+тестуються розбірники.
+
 ## 6. Introspection XML і проксі zbus
 
 `dbus/` — повний XML об'єктів (`gdbus introspect --system --xml`):

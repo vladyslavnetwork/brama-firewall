@@ -14,8 +14,10 @@ repository = "https://github.com/vladyslavnetwork/brama-firewall"
 [workspace.dependencies]
 brama-core = { path = "crates/brama-core" }
 brama-dbus = { path = "crates/brama-dbus" }
+brama-sys = { path = "crates/brama-sys" }
 futures-channel = "0.3"
 futures-executor = "0.3"
+rustix = { version = "1", default-features = false, features = ["net", "process", "std"] }
 futures-util = { version = "0.3", default-features = false, features = ["std", "async-await-macro"] }
 thiserror = "2"
 zbus = "6"
@@ -43,6 +45,7 @@ adw = { package = "libadwaita", version = "0.9", features = ["v1_9"] }
 gettext-rs = { version = "0.9", features = ["gettext-system"] }
 brama-core.workspace = true
 brama-dbus.workspace = true
+brama-sys.workspace = true
 futures-util.workspace = true
 
 [lints]

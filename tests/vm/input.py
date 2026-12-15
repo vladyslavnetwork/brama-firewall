@@ -6,6 +6,7 @@ such as activatable list rows in GTK 4. Coordinates are logical screen pixels,
 as in a screenshot from screenshot.py.
 
 usage (inside the session): input.py click X Y
+                            input.py scroll X Y STEPS   (wheel steps, negative scrolls up)
                             input.py type TEXT   (ASCII, into the focused widget)
 """
 import sys
@@ -24,6 +25,7 @@ def call(bus, name, path, iface, method, args=None, reply=None):
 
 def main() -> int:
     if not ((len(sys.argv) == 4 and sys.argv[1] == "click")
+            or (len(sys.argv) == 5 and sys.argv[1] == "scroll")
             or (len(sys.argv) == 3 and sys.argv[1] == "type" and sys.argv[2].isascii())):
         sys.exit(__doc__)
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
@@ -47,11 +49,20 @@ def main() -> int:
     call(bus, rd_name, rd_session, session, "Start")
     try:
         time.sleep(0.3)
-        if sys.argv[1] == "click":
+        if sys.argv[1] in ("click", "scroll"):
             x, y = float(sys.argv[2]), float(sys.argv[3])
             call(bus, rd_name, rd_session, session, "NotifyPointerMotionAbsolute",
                  GLib.Variant("(sdd)", (stream, x, y)))
             time.sleep(0.1)
+        if sys.argv[1] == "scroll":
+            steps = int(sys.argv[4])
+            # Axis 0 is vertical; one call per step, like a wheel.
+            for _ in range(abs(steps)):
+                call(bus, rd_name, rd_session, session, "NotifyPointerAxisDiscrete",
+                     GLib.Variant("(ui)", (0, 1 if steps > 0 else -1)))
+                time.sleep(0.05)
+            print(f"scrolled {steps} at {x:.0f},{y:.0f}")
+        elif sys.argv[1] == "click":
             for pressed in (True, False):
                 call(bus, rd_name, rd_session, session, "NotifyPointerButton",
                      GLib.Variant("(ib)", (BTN_LEFT, pressed)))

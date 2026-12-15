@@ -62,6 +62,7 @@ version = "0.1.0"
 dependencies = [
  "brama-core",
  "brama-dbus",
+ "brama-sys",
  "futures-util",
  "gettext-rs",
  "gtk4",
@@ -71,6 +72,11 @@ dependencies = [
 [[package]]
 name = "brama-sys"
 version = "0.1.0"
+dependencies = [
+ "brama-core",
+ "rustix",
+ "thiserror",
+]
 
 [[package]]
 name = "bumpalo"

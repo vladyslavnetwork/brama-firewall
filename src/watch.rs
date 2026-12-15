@@ -3,8 +3,8 @@
 
 use std::rc::Rc;
 
-use brama_dbus::{AuthorityBackend, EventStream, FirewallBackend, NetworkBackend};
-use futures_util::StreamExt;
+use brama_dbus::{AuthorityBackend, FirewallBackend, FirewallEvent, NetworkBackend};
+use futures_util::{Stream, StreamExt};
 use gtk::glib;
 use gtk::prelude::*;
 
@@ -20,7 +20,19 @@ pub fn follow_changes<W: IsA<glib::Object>>(
     let b = backends.clone();
     let w = widget.downgrade();
     glib::spawn_future_local(async move {
-        drain(b.firewall.events().await, "firewalld", w, on_change).await;
+        let cache = b.services.clone();
+        // Service definitions change only with a reload.
+        let events = b.firewall.events().await.map(|events| {
+            events.inspect(move |event| {
+                if matches!(
+                    event,
+                    FirewallEvent::Reloaded | FirewallEvent::ServiceRestarted
+                ) {
+                    cache.clear();
+                }
+            })
+        });
+        drain(events, "firewalld", w, on_change).await;
     });
     let b = backends.clone();
     let w = widget.downgrade();
@@ -34,8 +46,8 @@ pub fn follow_changes<W: IsA<glib::Object>>(
     });
 }
 
-async fn drain<W: IsA<glib::Object>, T>(
-    events: brama_dbus::Result<EventStream<T>>,
+async fn drain<W: IsA<glib::Object>, S: Stream + Unpin>(
+    events: brama_dbus::Result<S>,
     what: &str,
     widget: glib::WeakRef<W>,
     on_change: fn(&W),

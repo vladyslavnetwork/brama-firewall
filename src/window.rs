@@ -8,6 +8,7 @@ use gettextrs::gettext;
 use gtk::{gio, glib};
 
 use crate::backends::Backends;
+use crate::listeners_page::BramaListenersPage;
 use crate::overview_page::BramaOverviewPage;
 use crate::zones_page::BramaZonesPage;
 
@@ -23,6 +24,8 @@ mod imp {
         pub overview_page: TemplateChild<BramaOverviewPage>,
         #[template_child]
         pub zones_page: TemplateChild<BramaZonesPage>,
+        #[template_child]
+        pub listeners_page: TemplateChild<BramaListenersPage>,
         #[template_child]
         pub split_view: TemplateChild<adw::NavigationSplitView>,
         #[template_child]
@@ -42,6 +45,7 @@ mod imp {
         fn class_init(klass: &mut Self::Class) {
             BramaOverviewPage::ensure_type();
             BramaZonesPage::ensure_type();
+            BramaListenersPage::ensure_type();
             klass.bind_template();
         }
 
@@ -71,6 +75,18 @@ mod imp {
             self.split_view.set_show_content(false);
 
             let obj = self.obj();
+            // Lets pages open another page, like the overview's counters.
+            let show_page = gio::SimpleAction::new("show-page", Some(glib::VariantTy::STRING));
+            show_page.connect_activate(glib::clone!(
+                #[weak(rename_to = imp)]
+                self,
+                move |_, parameter| {
+                    if let Some(name) = parameter.and_then(|p| p.str()) {
+                        imp.select_page(name);
+                    }
+                }
+            ));
+            obj.add_action(&show_page);
             glib::spawn_future_local(glib::clone!(
                 #[weak]
                 obj,
@@ -79,7 +95,8 @@ mod imp {
                         Ok(backends) => {
                             let backends = Rc::new(backends);
                             obj.imp().overview_page.set_backends(backends.clone());
-                            obj.imp().zones_page.set_backends(backends);
+                            obj.imp().zones_page.set_backends(backends.clone());
+                            obj.imp().listeners_page.set_backends(backends);
                         }
                         Err(err) => obj.add_toast(adw::Toast::new(
                             &gettext("Could not connect to the system bus: {error}")
@@ -92,6 +109,18 @@ mod imp {
     }
 
     impl BramaWindow {
+        /// Selects the sidebar row of a page, which shows it.
+        fn select_page(&self, name: &str) {
+            let mut index = 0;
+            while let Some(row) = self.sidebar_list.row_at_index(index) {
+                if row.widget_name() == name {
+                    self.sidebar_list.select_row(Some(&row));
+                    return;
+                }
+                index += 1;
+            }
+        }
+
         /// Shows the page of the stack named like the sidebar row.
         fn show_page(&self, name: &str) {
             let Some(child) = self.stack.child_by_name(name) else {

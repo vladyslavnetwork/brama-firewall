@@ -88,6 +88,8 @@ pub struct ServiceInfo {
     pub short: Option<String>,
     pub description: Option<String>,
     pub ports: Vec<Port>,
+    /// Whole protocols the service allows.
+    pub protocols: Vec<String>,
 }
 
 impl ServiceInfo {
@@ -97,6 +99,7 @@ impl ServiceInfo {
             short: None,
             description: None,
             ports: Vec::new(),
+            protocols: Vec::new(),
         }
     }
 }
@@ -498,6 +501,7 @@ fn rules_from_settings(mut settings: HashMap<String, OwnedVariant>) -> Result<Zo
         target,
         services: take(&mut settings, "services")?.unwrap_or_default(),
         ports: ports(take(&mut settings, "ports")?.unwrap_or_default())?,
+        protocols: take(&mut settings, "protocols")?.unwrap_or_default(),
         rich_rules: take(&mut settings, "rules_str")?.unwrap_or_default(),
         forward_ports: forward_ports
             .into_iter()
@@ -523,6 +527,7 @@ fn service_from_settings(
         short: take(&mut settings, "short")?,
         description: take(&mut settings, "description")?,
         ports: ports(take(&mut settings, "ports")?.unwrap_or_default())?,
+        protocols: take(&mut settings, "protocols")?.unwrap_or_default(),
     })
 }
 
@@ -718,6 +723,7 @@ mod tests {
                     short: Some("SSH".into()),
                     description: None,
                     ports: vec![Port::parse("22", brama_core::Protocol::Tcp).expect("port")],
+                    protocols: Vec::new(),
                 },
                 ServiceInfo::name_only("http".into()),
             ]);

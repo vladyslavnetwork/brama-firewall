@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod actions;
 mod backends;
 mod config;
 mod labels;
+mod listeners_page;
 mod overview_page;
 mod watch;
 mod window;

@@ -13,8 +13,11 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use adw::subclass::prelude::*;
-use brama_core::{AccessLevel, Allowed, Banner, NetConnection, Overview, SwitcherState};
+use brama_core::{
+    AccessLevel, Allowed, Banner, FirewallState, NetConnection, Overview, SwitcherState,
+};
 use brama_dbus::{FirewallBackend, NetworkBackend};
+use brama_sys::Snapshot;
 use gettextrs::gettext;
 use gtk::glib;
 
@@ -61,10 +64,18 @@ mod imp {
         #[template_child]
         pub services_value: TemplateChild<gtk::Label>,
         #[template_child]
+        pub exposed_lock: TemplateChild<gtk::Image>,
+        #[template_child]
+        pub exposed_value: TemplateChild<gtk::Label>,
+        #[template_child]
         pub panic_button: TemplateChild<gtk::Button>,
 
         pub backends: RefCell<Option<Rc<Backends>>>,
         pub model: RefCell<Option<Overview>>,
+        /// For the «visible from the network» counter.
+        pub firewall: RefCell<Option<(AccessLevel, FirewallState)>>,
+        pub sockets: RefCell<Option<Snapshot>>,
+        pub polling: Cell<bool>,
         pub other_rows: RefCell<Vec<adw::ActionRow>>,
         pub(super) banner_action: Cell<Option<BannerAction>>,
         /// Connection shown in the open zone dialog, with its switcher.
@@ -123,6 +134,22 @@ mod imp {
                 move |_| obj.confirm_panic()
             ));
 
+            // Sockets have no signals: the counter is refreshed while shown.
+            glib::timeout_add_local(
+                crate::listeners_page::SOCKET_POLL,
+                glib::clone!(
+                    #[weak]
+                    obj,
+                    #[upgrade_or]
+                    glib::ControlFlow::Break,
+                    move || {
+                        if obj.is_mapped() {
+                            obj.poll_sockets();
+                        }
+                        glib::ControlFlow::Continue
+                    }
+                ),
+            );
             glib::timeout_add_local(
                 UNLOCKED_RECHECK,
                 glib::clone!(
@@ -207,6 +234,13 @@ impl BramaOverviewPage {
                     &backends.authority,
                 )
                 .await;
+                let firewall = brama_dbus::load_firewall_state(
+                    &backends.firewall,
+                    &backends.authority,
+                    &backends.services,
+                )
+                .await;
+                let sockets = backends.read_sockets().await;
                 let imp = page.imp();
                 imp.loading.set(false);
                 match result {
@@ -216,11 +250,53 @@ impl BramaOverviewPage {
                             .replace("{error}", &err.to_string()),
                     ),
                 }
+                // The counter shows «—» when either part could not be read.
+                imp.firewall.replace(firewall.ok());
+                imp.sockets.replace(sockets.ok());
+                page.render_exposed();
                 if imp.reload_again.replace(false) {
                     page.reload();
                 }
             }
         ));
+    }
+
+    fn poll_sockets(&self) {
+        let imp = self.imp();
+        let Some(backends) = self.backends() else {
+            return;
+        };
+        if imp.loading.get() || imp.polling.replace(true) {
+            return;
+        }
+        glib::spawn_future_local(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            async move {
+                let sockets = backends.read_sockets().await;
+                page.imp().polling.set(false);
+                page.imp().sockets.replace(sockets.ok());
+                page.render_exposed();
+            }
+        ));
+    }
+
+    fn render_exposed(&self) {
+        let imp = self.imp();
+        let firewall = imp.firewall.borrow();
+        let sockets = imp.sockets.borrow();
+        let (count, locked) = match (firewall.as_ref(), sockets.as_ref()) {
+            (Some((access, state)), Some(snapshot)) => (
+                crate::listeners_page::exposed_count(*access, state, snapshot),
+                *access == AccessLevel::Locked,
+            ),
+            _ => (None, false),
+        };
+        match count {
+            Some(count) => imp.exposed_value.set_label(&count.to_string()),
+            None => imp.exposed_value.set_label("—"),
+        }
+        imp.exposed_lock.set_visible(locked);
     }
 
     fn render(&self, overview: Overview) {

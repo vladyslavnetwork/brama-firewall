@@ -113,6 +113,7 @@ mod tests {
             short: Some("SSH".into()),
             description: None,
             ports: Vec::new(),
+            protocols: Vec::new(),
         }]);
         firewall
     }

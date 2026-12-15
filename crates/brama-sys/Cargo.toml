@@ -9,6 +9,9 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+brama-core.workspace = true
+rustix.workspace = true
+thiserror.workspace = true
 
 
 [lints]

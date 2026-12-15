@@ -4,8 +4,8 @@
 # (a directory output would not change its timestamp).
 blueprints = custom_target(
   'blueprints',
-  input: files('window.blp', 'overview.blp', 'zones.blp'),
-  output: ['window.ui', 'overview.ui', 'zones.ui'],
+  input: files('window.blp', 'overview.blp', 'zones.blp', 'listeners.blp'),
+  output: ['window.ui', 'overview.ui', 'zones.ui', 'listeners.ui'],
   command: [
     blueprint_compiler, 'batch-compile', '@OUTDIR@', '@CURRENT_SOURCE_DIR@', '@INPUT@',
   ],

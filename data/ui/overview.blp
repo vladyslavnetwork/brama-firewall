@@ -80,6 +80,35 @@ template $BramaOverviewPage: Adw.Bin {
                 }
               }
             }
+
+            Adw.ActionRow exposed_row {
+              title: _("Programs visible from the network");
+              activatable: true;
+              action-name: "win.show-page";
+              action-target: "'listeners'";
+
+              [suffix]
+              Box {
+                spacing: 6;
+
+                Image exposed_lock {
+                  icon-name: "changes-prevent-symbolic";
+                  tooltip-text: _("Hidden by the system policy. Unlock to see it.");
+                }
+
+                Label exposed_value {
+                  label: "—";
+
+                  styles [
+                    "numeric",
+                  ]
+                }
+
+                Image {
+                  icon-name: "go-next-symbolic";
+                }
+              }
+            }
           }
 
           Button panic_button {

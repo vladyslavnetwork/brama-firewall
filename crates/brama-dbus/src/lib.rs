@@ -9,6 +9,7 @@
 pub mod authority;
 pub mod error;
 pub mod firewall;
+pub mod listeners;
 pub mod network;
 pub mod overview;
 pub mod proxies;
@@ -24,6 +25,7 @@ pub use firewall::{
     ChangeFailure, FirewallBackend, FirewallD, FirewallEvent, ServiceInfo, apply_action,
     available_services,
 };
+pub use listeners::{ServiceCache, load_firewall_state};
 pub use network::{NetworkBackend, NetworkEvent, NetworkManager};
 pub use overview::load_overview;
 pub use zones::{ZoneData, load_zone};

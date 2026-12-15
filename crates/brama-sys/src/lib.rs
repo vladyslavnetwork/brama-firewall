@@ -1,6 +1,138 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! System readers of Brama Firewall: listening sockets via `sock_diag`,
-//! process information from `/proc` and firewall events from the journal.
+//! interfaces via `NETLINK_ROUTE`, processes from `/proc` and units from
+//! the cgroup tree.
 //!
 //! Everything here works without privileges; parsers are tested on fixtures
-//! recorded in the test VM (see `docs/recon.md`).
+//! recorded in the test VM (see `docs/recon.md` §5).
+
+mod cgroup;
+mod interfaces;
+mod netlink;
+mod processes;
+mod sockets;
+
+use std::collections::{HashMap, HashSet};
+
+use brama_core::{Interface, Listener, Socket};
+
+pub use cgroup::{CgroupPaths, owner};
+pub use interfaces::{RawInterface, interfaces};
+pub use processes::{own_processes, user_names};
+pub use sockets::{RawSocket, listening_sockets};
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+    #[error("malformed kernel reply: {0}")]
+    Malformed(&'static str),
+}
+
+impl From<rustix::io::Errno> for Error {
+    fn from(errno: rustix::io::Errno) -> Self {
+        Self::Io(errno.into())
+    }
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+/// The uid of this process: its sockets are «own», and only for those the
+/// process is looked up.
+pub fn current_uid() -> u32 {
+    rustix::process::getuid().as_raw()
+}
+
+/// Listening sockets and interfaces at one moment.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Snapshot {
+    /// Sorted by port, protocol and address.
+    pub listeners: Vec<Listener>,
+    pub interfaces: Vec<Interface>,
+}
+
+/// Reads snapshots, keeping the cgroup cache between them.
+#[derive(Debug, Default)]
+pub struct Reader {
+    cgroups: CgroupPaths,
+}
+
+impl Reader {
+    pub fn new() -> Self {
+        Self {
+            cgroups: CgroupPaths::new(),
+        }
+    }
+
+    pub fn read(&mut self) -> Result<Snapshot> {
+        let raw_interfaces = interfaces()?;
+        let sockets = listening_sockets()?;
+        Ok(self.combine(raw_interfaces, sockets))
+    }
+
+    fn combine(&mut self, raw_interfaces: Vec<RawInterface>, sockets: Vec<RawSocket>) -> Snapshot {
+        let names: HashMap<u32, String> = raw_interfaces
+            .iter()
+            .map(|i| (i.index, i.name.clone()))
+            .collect();
+        let uid = current_uid();
+        let own: HashSet<u32> = sockets
+            .iter()
+            .filter(|s| s.uid == uid)
+            .map(|s| s.inode)
+            .collect();
+        let processes = own_processes(&own);
+        let users = user_names();
+        self.cgroups
+            .resolve(sockets.iter().filter_map(|s| s.cgroup));
+
+        let mut listeners: Vec<Listener> = sockets
+            .into_iter()
+            .map(|raw| Listener {
+                socket: Socket {
+                    protocol: raw.protocol,
+                    address: raw.address,
+                    port: raw.port,
+                    v6only: raw.v6only,
+                    device: (raw.device != 0)
+                        .then(|| names.get(&raw.device).cloned())
+                        .flatten()
+                        // A device that is gone keeps a name nobody has.
+                        .or_else(|| (raw.device != 0).then(|| format!("#{}", raw.device))),
+                },
+                uid: raw.uid,
+                user: users.get(&raw.uid).cloned(),
+                inode: raw.inode,
+                owner: raw
+                    .cgroup
+                    .and_then(|id| self.cgroups.path(id))
+                    .map(owner)
+                    .unwrap_or_default(),
+                // Only the user's own sockets: never a PID of someone else.
+                process: if raw.uid == uid {
+                    processes.get(&raw.inode).cloned()
+                } else {
+                    None
+                },
+            })
+            .collect();
+        listeners.sort_by(|a, b| {
+            (a.socket.port, a.socket.protocol, a.socket.address).cmp(&(
+                b.socket.port,
+                b.socket.protocol,
+                b.socket.address,
+            ))
+        });
+        Snapshot {
+            listeners,
+            interfaces: raw_interfaces
+                .into_iter()
+                .map(|i| Interface {
+                    name: i.name,
+                    loopback: i.loopback,
+                    addresses: i.addresses,
+                })
+                .collect(),
+        }
+    }
+}

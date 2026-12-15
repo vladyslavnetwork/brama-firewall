@@ -15,13 +15,14 @@ use std::time::Duration;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use brama_core::{
-    AccessLevel, COMMON_SERVICES, Layer, LayerState, Port, PortError, Presence, Protocol,
-    ZoneAction, ZoneChoice, ZoneItem, ZoneSelection, ZoneTarget, other_zones, zone_users,
+    AccessLevel, COMMON_SERVICES, LayerState, Port, PortError, Presence, Protocol, ZoneAction,
+    ZoneChoice, ZoneItem, ZoneSelection, ZoneTarget, other_zones, zone_users,
 };
-use brama_dbus::{ChangeFailure, Error, FirewallBackend, ServiceInfo, ZoneData};
+use brama_dbus::{FirewallBackend, ServiceInfo, ZoneData};
 use gettextrs::gettext;
 use gtk::glib;
 
+use crate::actions::TEMPORARY_SECONDS;
 use crate::backends::Backends;
 use crate::labels;
 
@@ -29,8 +30,6 @@ const RELOAD_DELAY: Duration = Duration::from_millis(150);
 /// See the overview: the page locks itself quietly when the retained
 /// authorization expires.
 const UNLOCKED_RECHECK: Duration = Duration::from_secs(10);
-/// «Open for 1 hour».
-const TEMPORARY_SECONDS: u32 = 3600;
 
 mod imp {
     use super::*;
@@ -568,16 +567,10 @@ impl BramaZonesPage {
             #[weak(rename_to = page)]
             self,
             async move {
-                let unlocked = access == AccessLevel::Unlocked
-                    || backends.firewall.authorize_all().await.is_ok();
-                if unlocked {
-                    let failures =
-                        brama_dbus::apply_action(&backends.firewall, &zone, &action).await;
-                    if let Some(message) = failure_message(&failures) {
-                        page.toast(&message);
-                    }
-                } else {
-                    page.toast(&gettext("Not unlocked"));
+                if let Some(message) =
+                    crate::actions::perform(&backends, access, &zone, &action).await
+                {
+                    page.toast(&message);
                 }
                 page.imp().busy.set(false);
                 // Shows the real state, whatever happened; rebuilt even when
@@ -596,8 +589,8 @@ impl BramaZonesPage {
             #[weak(rename_to = page)]
             self,
             async move {
-                if backends.firewall.authorize_all().await.is_err() {
-                    page.toast(&gettext("Not unlocked"));
+                if let Some(message) = crate::actions::unlock(&backends).await {
+                    page.toast(&message);
                 }
                 page.schedule_reload();
             }
@@ -909,6 +902,12 @@ fn advanced_rows(rules: &brama_core::ZoneRules) -> Vec<adw::ActionRow> {
             format!("{}/{} → {target}", forward.port, forward.protocol),
         ));
     }
+    if !rules.protocols.is_empty() {
+        rows.push(row(
+            gettext("Allowed protocols"),
+            rules.protocols.join(", "),
+        ));
+    }
     for source in &rules.sources {
         rows.push(row(gettext("Source"), source.clone()));
     }
@@ -929,25 +928,4 @@ fn port_error(error: PortError) -> String {
         PortError::ReversedRange => gettext("The range must start with the smaller number."),
         PortError::UnknownProtocol => gettext("Choose TCP or UDP."),
     }
-}
-
-/// Explains which part of a change failed.
-fn failure_message(failures: &[ChangeFailure]) -> Option<String> {
-    let first = failures.first()?;
-    if matches!(first.error, Error::Cancelled | Error::NotAuthorized(_)) {
-        return Some(gettext("Not unlocked"));
-    }
-    let message = if failures.len() > 1 {
-        gettext("The change failed: {error}")
-    } else {
-        match first.layer {
-            Layer::Runtime => {
-                gettext("The change applies after the next start, but not now: {error}")
-            }
-            Layer::Permanent => {
-                gettext("The change applies now, but not after the next start: {error}")
-            }
-        }
-    };
-    Some(message.replace("{error}", &first.error.to_string()))
 }

@@ -172,6 +172,8 @@ pub struct ZoneRules {
     pub target: ZoneTarget,
     pub services: Vec<String>,
     pub ports: Vec<Port>,
+    /// Whole protocols allowed (`tcp`, `udp`, `gre`, …).
+    pub protocols: Vec<String>,
     // Shown read-only.
     pub rich_rules: Vec<String>,
     pub forward_ports: Vec<ForwardPort>,
@@ -196,6 +198,7 @@ impl ZoneRules {
         !self.rich_rules.is_empty()
             || !self.forward_ports.is_empty()
             || self.masquerade
+            || !self.protocols.is_empty()
             || !self.sources.is_empty()
             || !self.icmp_blocks.is_empty()
     }

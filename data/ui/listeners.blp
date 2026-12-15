@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+using Gtk 4.0;
+using Adw 1;
+
+template $BramaListenersPage: Adw.Bin {
+  child: ScrolledWindow {
+    vexpand: true;
+    hscrollbar-policy: never;
+
+    child: Adw.Clamp {
+      maximum-size: 720;
+
+      child: Box {
+        orientation: vertical;
+        spacing: 24;
+        margin-top: 24;
+        margin-bottom: 24;
+        margin-start: 12;
+        margin-end: 12;
+
+        Label {
+          label: _("Programs waiting for incoming connections, and whether other computers can reach them through the current zones.");
+          wrap: true;
+          xalign: 0;
+
+          styles [
+            "dim-label",
+          ]
+        }
+
+        Adw.PreferencesGroup exposed_group {
+          title: _("Visible from the Network");
+          visible: false;
+        }
+
+        Adw.PreferencesGroup possibly_group {
+          title: _("Possibly Visible");
+          visible: false;
+        }
+
+        Adw.PreferencesGroup unknown_group {
+          title: _("Unknown");
+          visible: false;
+
+          header-suffix: Button unlock_button {
+            label: _("Unlock");
+            valign: center;
+            visible: false;
+
+            styles [
+              "suggested-action",
+            ]
+          };
+        }
+
+        Adw.PreferencesGroup blocked_group {
+          title: _("Listening, but Blocked");
+          visible: false;
+        }
+
+        Adw.PreferencesGroup local_group {
+          title: _("Only on This Computer");
+          visible: false;
+        }
+
+        Adw.StatusPage empty_page {
+          icon-name: "network-transmit-receive-symbolic";
+          title: _("Nothing Is Listening");
+          description: _("No program waits for incoming connections.");
+          visible: false;
+
+          styles [
+            "compact",
+          ]
+        }
+      };
+    };
+  };
+}

@@ -4,6 +4,7 @@
 
 pub mod access;
 pub mod layered;
+pub mod listeners;
 pub mod network;
 pub mod overview;
 pub mod zone_choice;
@@ -12,6 +13,10 @@ pub mod zones;
 
 pub use access::{AccessLevel, AuthorizationChecks};
 pub use layered::{LayerState, Layered};
+pub use listeners::{
+    Exposure, FirewallState, Interface, InterfaceVerdict, Listener, ListenerFix, Owner, Process,
+    Reason, ServicePorts, Socket, Visibility, also_closed, visibility,
+};
 pub use network::{ConnectionKind, NetConnection};
 pub use overview::{Banner, Overview, Warning};
 pub use zone_choice::{SwitcherState, ZoneChoice};

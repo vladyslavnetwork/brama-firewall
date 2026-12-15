@@ -138,11 +138,7 @@ template $BramaWindow: Adw.ApplicationWindow {
               name: "listeners";
               title: _("Listeners");
 
-              child: Adw.StatusPage {
-                icon-name: "network-transmit-receive-symbolic";
-                title: _("Listeners");
-                description: _("Programs waiting for incoming connections");
-              };
+              child: $BramaListenersPage listeners_page {};
             }
 
             StackPage {
