@@ -130,6 +130,9 @@ impl Reader {
                 .map(|i| Interface {
                     name: i.name,
                     loopback: i.loopback,
+                    up: i.up,
+                    ipv6_disabled: i.ipv6_disabled,
+                    route_localnet: i.route_localnet,
                     addresses: i.addresses,
                 })
                 .collect(),

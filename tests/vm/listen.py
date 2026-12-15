@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""A listening socket for the «Listeners» scenarios (docs/tests/04-manual.md):
-TCP accepts and closes connections, UDP echoes datagrams back so
-`nc -zuv` from the host sees an answer.
+"""A listening socket for the «Listeners» scenarios (docs/tests/04-manual.md,
+05-manual.md): TCP accepts and closes connections, UDP echoes datagrams back
+so an echo exchange from another machine sees an answer.
 
-usage: listen.py tcp|udp ADDRESS PORT [v6only=0|1] [device=IFACE]
+usage: listen.py tcp|udp ADDRESS PORT [v6only=0|1] [device=IFACE | --device IFACE]
 """
 import socket
 import sys
@@ -14,7 +14,17 @@ def main() -> int:
     if len(sys.argv) < 4 or sys.argv[1] not in ("tcp", "udp"):
         sys.exit(__doc__)
     kind, address, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
-    options = dict(arg.split("=", 1) for arg in sys.argv[4:])
+    rest = sys.argv[4:]
+    options = {}
+    while rest:
+        arg = rest.pop(0)
+        if arg == "--device" and rest:
+            options["device"] = rest.pop(0)
+        elif "=" in arg:
+            key, value = arg.split("=", 1)
+            options[key] = value
+        else:
+            sys.exit(__doc__)
     family = socket.AF_INET6 if ":" in address else socket.AF_INET
     sock = socket.socket(family, socket.SOCK_STREAM if kind == "tcp" else socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

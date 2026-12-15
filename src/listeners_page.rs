@@ -16,7 +16,7 @@ use std::time::Duration;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use brama_core::{
-    AccessLevel, Exposure, FirewallState, InterfaceVerdict, Listener, ListenerFix, Reason,
+    AccessLevel, Exposure, FirewallState, InterfaceVerdict, Listener, ListenerFix, Path, Reason,
     Visibility, also_closed, visibility,
 };
 use brama_sys::Snapshot;
@@ -347,7 +347,7 @@ impl BramaListenersPage {
         let (title, title_is_unit) = self.title(listener, own_uid);
         let row = adw::ExpanderRow::builder()
             .title(title)
-            .subtitle(subtitle(listener, title_is_unit))
+            .subtitle(subtitle(listener, seen, title_is_unit))
             .use_markup(false)
             .build();
         let inode = listener.inode;
@@ -372,7 +372,15 @@ impl BramaListenersPage {
                 .build();
             row.add_row(&detail);
         }
+        // Direct paths first, then those that need a sender to route
+        // through this computer, under a heading that says so.
+        let mut heading = None;
         for verdict in &seen.interfaces {
+            if heading != Some(verdict.path) && verdict.path != Path::Direct {
+                let also = seen.interfaces.iter().any(|v| v.path == Path::Direct);
+                row.add_row(&path_heading(verdict.path, also));
+                heading = Some(verdict.path);
+            }
             row.add_row(&self.verdict_row(listener, verdict, data));
         }
         row
@@ -608,9 +616,50 @@ impl BramaListenersPage {
     }
 }
 
+/// The heading over routed paths in an opened row.
+/// `also`: the socket is reached directly through other interfaces too.
+fn path_heading(path: Path, also: bool) -> adw::ActionRow {
+    let (title, explanation) = match path {
+        Path::RouteLocalnet => (
+            if also {
+                gettext("Also reachable through route_localnet")
+            } else {
+                gettext("Reachable through route_localnet")
+            },
+            gettext(
+                "These interfaces accept packets for 127.0.0.0/8 (route_localnet is on, as Docker or kube-proxy set it). A sender on them that routes such packets through this computer reaches the socket.",
+            ),
+        ),
+        Path::Routed | Path::Direct => (
+            if also {
+                gettext("Also reachable through routing")
+            } else {
+                gettext("Reachable through routing")
+            },
+            gettext(
+                "Through these interfaces only if a sender on them routes through this computer, for example containers, virtual machines or VPN peers.",
+            ),
+        ),
+    };
+    let row = adw::ActionRow::builder()
+        .title(title)
+        .subtitle(explanation)
+        .use_markup(false)
+        .activatable(false)
+        .build();
+    row.add_prefix(&gtk::Image::from_icon_name("mail-forward-symbolic"));
+    row.add_css_class("dim-label");
+    row
+}
+
 /// `0.0.0.0:22/tcp · root · ssh.socket`.
-fn subtitle(listener: &Listener, title_is_unit: bool) -> String {
+fn subtitle(listener: &Listener, seen: &Visibility, title_is_unit: bool) -> String {
     let mut parts = vec![listener.socket.to_string()];
+    // «Visible from the network» must not read as «visible to the Internet»
+    // when only a routed path lets it in.
+    if seen.exposure > Exposure::Blocked && seen.only_routed() {
+        parts.push(gettext("through routing only"));
+    }
     if let Some(device) = &listener.socket.device {
         parts.push(gettext("only on {interface}").replace("{interface}", device));
     }

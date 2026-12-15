@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Network interfaces and their addresses through `NETLINK_ROUTE`
-//! (`RTM_GETLINK`, `RTM_GETADDR`), without privileges.
+//! (`RTM_GETLINK`, `RTM_GETADDR`), and their `disable_ipv6` and
+//! `route_localnet` settings from `/proc/sys`, all without privileges.
 
 use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -15,6 +16,7 @@ const RTM_GETADDR: u16 = 22;
 const IFLA_IFNAME: u16 = 3;
 const IFA_ADDRESS: u16 = 1;
 const IFA_LOCAL: u16 = 2;
+const IFF_UP: u32 = 0x1;
 const IFF_LOOPBACK: u32 = 0x8;
 const AF_INET: u8 = 2;
 const AF_INET6: u8 = 10;
@@ -29,13 +31,45 @@ pub struct RawInterface {
     pub index: u32,
     pub name: String,
     pub loopback: bool,
+    pub up: bool,
+    pub ipv6_disabled: bool,
+    pub route_localnet: bool,
     pub addresses: Vec<IpAddr>,
 }
 
 pub fn interfaces() -> Result<Vec<RawInterface>> {
     let links = netlink::dump(Family::Route, RTM_GETLINK, &[0u8; LINK_HEADER])?;
     let addresses = netlink::dump(Family::Route, RTM_GETADDR, &[0u8; ADDRESS_HEADER])?;
-    combine(&links, &addresses)
+    let mut interfaces = combine(&links, &addresses)?;
+    for interface in &mut interfaces {
+        read_settings(interface);
+    }
+    Ok(interfaces)
+}
+
+/// Reads the per-interface sysctls. Without IPv6 in the kernel the
+/// `ipv6` directory is missing: IPv6 counts as disabled then.
+fn read_settings(interface: &mut RawInterface) {
+    // Interface names never contain a slash; refuse anything that would
+    // leave the interface's directory.
+    if interface.name.contains('/') || interface.name.starts_with('.') {
+        return;
+    }
+    let flag = |path: String| {
+        std::fs::read_to_string(path)
+            .ok()
+            .map(|value| value.trim() != "0")
+    };
+    interface.ipv6_disabled = flag(format!(
+        "/proc/sys/net/ipv6/conf/{}/disable_ipv6",
+        interface.name
+    ))
+    .unwrap_or(true);
+    interface.route_localnet = flag(format!(
+        "/proc/sys/net/ipv4/conf/{}/route_localnet",
+        interface.name
+    ))
+    .unwrap_or(false);
 }
 
 pub(crate) fn combine(links: &[u8], addresses: &[u8]) -> Result<Vec<RawInterface>> {
@@ -64,6 +98,9 @@ pub(crate) fn combine(links: &[u8], addresses: &[u8]) -> Result<Vec<RawInterface
                 index,
                 name,
                 loopback: flags & IFF_LOOPBACK != 0,
+                up: flags & IFF_UP != 0,
+                ipv6_disabled: false,
+                route_localnet: false,
                 addresses: Vec::new(),
             },
         );
@@ -108,6 +145,15 @@ pub(crate) fn combine(links: &[u8], addresses: &[u8]) -> Result<Vec<RawInterface
 mod tests {
     use super::*;
 
+    /// The interfaces of this machine have their settings read.
+    #[test]
+    fn settings_are_readable() {
+        let interfaces = interfaces().expect("netlink");
+        let lo = interfaces.iter().find(|i| i.loopback).expect("loopback");
+        assert!(lo.up);
+        assert!(!lo.route_localnet);
+    }
+
     #[test]
     fn vm_interfaces() {
         let interfaces = combine(
@@ -118,6 +164,7 @@ mod tests {
         assert_eq!(interfaces.len(), 2);
         let lo = &interfaces[0];
         assert_eq!((lo.index, lo.name.as_str(), lo.loopback), (1, "lo", true));
+        assert!(interfaces.iter().all(|i| i.up));
         assert_eq!(
             lo.addresses,
             [

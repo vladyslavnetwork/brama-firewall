@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: brama-firewall\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 12:23+0000\n"
+"POT-Creation-Date: 2026-12-15 12:54+0000\n"
 "PO-Revision-Date: 2026-12-15 11:00+0200\n"
 "Last-Translator: vladyslavnetwork\n"
 "Language-Team: Ukrainian\n"
@@ -342,61 +342,61 @@ msgstr[2] "{count} сокетів"
 msgid "Unknown — the Zone Rules Are Hidden"
 msgstr "Не відомо — правила зони приховані"
 
-#: src/listeners_page.rs:390
+#: src/listeners_page.rs:398
 msgid "{zone} (default zone)"
 msgstr "{zone} (зона за замовчуванням)"
 
-#: src/listeners_page.rs:392
+#: src/listeners_page.rs:400
 msgid "no zone"
 msgstr "без зони"
 
-#: src/listeners_page.rs:409
+#: src/listeners_page.rs:417
 msgid "Close in {zone}…"
 msgstr "Закрити в зоні «{zone}»…"
 
-#: src/listeners_page.rs:410
+#: src/listeners_page.rs:418
 msgid "Close Port in {zone}"
 msgstr "Закрити порт у зоні «{zone}»"
 
-#: src/listeners_page.rs:411
+#: src/listeners_page.rs:419
 msgid "Allow in {zone}…"
 msgstr "Дозволити в зоні «{zone}»…"
 
-#: src/listeners_page.rs:453
+#: src/listeners_page.rs:461
 msgid "Unknown program"
 msgstr "Невідома програма"
 
-#: src/listeners_page.rs:454
+#: src/listeners_page.rs:462
 msgid "System process"
 msgstr "Системний процес"
 
-#: src/listeners_page.rs:483
+#: src/listeners_page.rs:491
 msgid "Other computers will no longer reach {socket} through the zone {zone}."
 msgstr ""
 "Інші комп'ютери більше не зможуть дістатися до {socket} через зону «{zone}»."
 
-#: src/listeners_page.rs:495
+#: src/listeners_page.rs:503
 msgid "Turning off the service {service} also closes: {ports}."
 msgstr "Вимкнення сервісу {service} закриє також: {ports}."
 
-#: src/listeners_page.rs:502
+#: src/listeners_page.rs:510
 msgid "Close {service} in {zone}?"
 msgstr "Закрити {service} у зоні «{zone}»?"
 
-#: src/listeners_page.rs:508 src/listeners_page.rs:535 src/overview_page.rs:549
+#: src/listeners_page.rs:516 src/listeners_page.rs:543 src/overview_page.rs:549
 #: src/zones_page.rs:626
 msgid "Cancel"
 msgstr "Скасувати"
 
-#: src/listeners_page.rs:509
+#: src/listeners_page.rs:517
 msgid "Close"
 msgstr "Закрити"
 
-#: src/listeners_page.rs:527
+#: src/listeners_page.rs:535
 msgid "Allow {socket} in {zone}?"
 msgstr "Дозволити {socket} у зоні «{zone}»?"
 
-#: src/listeners_page.rs:532
+#: src/listeners_page.rs:540
 msgid ""
 "Other computers on networks in this zone will be able to connect to it. "
 "Opened for 1 hour, it closes by itself."
@@ -404,79 +404,117 @@ msgstr ""
 "Інші комп'ютери в мережах цієї зони зможуть до нього під'єднатися. Відкритий "
 "на 1 годину, він закриється сам."
 
-#: src/listeners_page.rs:536
+#: src/listeners_page.rs:544
 msgid "For 1 Hour"
 msgstr "На 1 годину"
 
-#: src/listeners_page.rs:537
+#: src/listeners_page.rs:545
 msgid "Permanently"
 msgstr "Назавжди"
 
-#: src/listeners_page.rs:615
+#: src/listeners_page.rs:625
+msgid "Also reachable through route_localnet"
+msgstr "Також досяжно через route_localnet"
+
+#: src/listeners_page.rs:627
+msgid "Reachable through route_localnet"
+msgstr "Досяжно через route_localnet"
+
+#: src/listeners_page.rs:630
+msgid ""
+"These interfaces accept packets for 127.0.0.0/8 (route_localnet is on, as "
+"Docker or kube-proxy set it). A sender on them that routes such packets "
+"through this computer reaches the socket."
+msgstr ""
+"Ці інтерфейси приймають пакети до 127.0.0.0/8 (увімкнено route_localnet — "
+"так роблять Docker чи kube-proxy). Відправник на них, що маршрутизує такі "
+"пакети через цей комп'ютер, дістанеться сокета."
+
+#: src/listeners_page.rs:635
+msgid "Also reachable through routing"
+msgstr "Також досяжно через маршрутизацію"
+
+#: src/listeners_page.rs:637
+msgid "Reachable through routing"
+msgstr "Досяжно через маршрутизацію"
+
+#: src/listeners_page.rs:640
+msgid ""
+"Through these interfaces only if a sender on them routes through this "
+"computer, for example containers, virtual machines or VPN peers."
+msgstr ""
+"Через ці інтерфейси — лише якщо відправник на них маршрутизує через цей "
+"комп'ютер, наприклад контейнери, віртуальні машини чи VPN-піри."
+
+#: src/listeners_page.rs:661
+msgid "through routing only"
+msgstr "лише через маршрутизацію"
+
+#: src/listeners_page.rs:664
 msgid "only on {interface}"
 msgstr "лише на {interface}"
 
-#: src/listeners_page.rs:621
+#: src/listeners_page.rs:670
 msgid "user {uid}"
 msgstr "користувач {uid}"
 
-#: src/listeners_page.rs:624
+#: src/listeners_page.rs:673
 msgid "PID {pid}"
 msgstr "PID {pid}"
 
-#: src/listeners_page.rs:636
+#: src/listeners_page.rs:685
 msgid "Listens only on this computer’s own address"
 msgstr "Слухає лише на власній адресі цього комп'ютера"
 
-#: src/listeners_page.rs:637
+#: src/listeners_page.rs:686
 msgid "No network interface can reach it"
 msgstr "Жоден мережевий інтерфейс до нього не веде"
 
-#: src/listeners_page.rs:638
+#: src/listeners_page.rs:687
 msgid "Bound to an address no interface has"
 msgstr "Прив'язаний до адреси, якої немає в жодного інтерфейсу"
 
-#: src/listeners_page.rs:639
+#: src/listeners_page.rs:688
 msgid "Blocked: panic mode blocks all connections"
 msgstr "Заблоковано: режим паніки блокує всі з'єднання"
 
-#: src/listeners_page.rs:640
+#: src/listeners_page.rs:689
 msgid "The zone’s rules are hidden by the system policy"
 msgstr "Правила зони приховані політикою системи"
 
-#: src/listeners_page.rs:641
+#: src/listeners_page.rs:690
 msgid "The interface is in no zone"
 msgstr "Інтерфейс не належить до жодної зони"
 
-#: src/listeners_page.rs:642
+#: src/listeners_page.rs:691
 msgid "Allowed: the zone allows all incoming connections"
 msgstr "Дозволено: зона дозволяє все вхідне"
 
-#: src/listeners_page.rs:644
+#: src/listeners_page.rs:693
 msgid "Allowed by the service {service}"
 msgstr "Дозволено сервісом {service}"
 
-#: src/listeners_page.rs:647
+#: src/listeners_page.rs:696
 msgid "Allowed by the port {port}"
 msgstr "Дозволено портом {port}"
 
-#: src/listeners_page.rs:650
+#: src/listeners_page.rs:699
 msgid "Allowed: the zone allows the whole protocol {protocol}"
 msgstr "Дозволено: зона дозволяє весь протокол {protocol}"
 
-#: src/listeners_page.rs:653
+#: src/listeners_page.rs:702
 msgid "The zone has advanced rules — check them manually"
 msgstr "У зоні є розширені правила — перевірте вручну"
 
-#: src/listeners_page.rs:654
+#: src/listeners_page.rs:703
 msgid "The zone {zone} allows it for its source addresses"
 msgstr "Зона «{zone}» дозволяє його для своїх адрес-джерел"
 
-#: src/listeners_page.rs:657
+#: src/listeners_page.rs:706
 msgid "The zone allows the service {service}, whose ports could not be read"
 msgstr "Зона дозволяє сервіс {service}, порти якого не вдалося прочитати"
 
-#: src/listeners_page.rs:660
+#: src/listeners_page.rs:709
 msgid "Blocked: no rule of the zone allows it"
 msgstr "Заблоковано: жодне правило зони його не дозволяє"
 

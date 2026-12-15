@@ -14,8 +14,8 @@ pub mod zones;
 pub use access::{AccessLevel, AuthorizationChecks};
 pub use layered::{LayerState, Layered};
 pub use listeners::{
-    Exposure, FirewallState, Interface, InterfaceVerdict, Listener, ListenerFix, Owner, Process,
-    Reason, ServicePorts, Socket, Visibility, also_closed, visibility,
+    Exposure, FirewallState, Interface, InterfaceVerdict, Listener, ListenerFix, Owner, Path,
+    Process, Reason, ServicePorts, Socket, Visibility, also_closed, visibility,
 };
 pub use network::{ConnectionKind, NetConnection};
 pub use overview::{Banner, Overview, Warning};

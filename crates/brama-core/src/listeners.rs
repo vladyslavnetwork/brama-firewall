@@ -19,6 +19,13 @@ use crate::zone_rules::{Port, Protocol, ZoneAction, ZoneItem, ZoneRules, ZoneTar
 pub struct Interface {
     pub name: String,
     pub loopback: bool,
+    /// `IFF_UP`: a down interface takes no traffic at all.
+    pub up: bool,
+    /// `net.ipv6.conf.<if>.disable_ipv6`.
+    pub ipv6_disabled: bool,
+    /// `net.ipv4.conf.<if>.route_localnet`: packets for 127.0.0.0/8 coming
+    /// in on the interface are accepted.
+    pub route_localnet: bool,
     pub addresses: Vec<IpAddr>,
 }
 
@@ -119,10 +126,29 @@ pub enum Reason {
     NotAllowed,
 }
 
+/// How traffic coming in on an interface reaches a socket.
+///
+/// Linux is a weak host: a packet for any local address is accepted on any
+/// interface, and firewalld picks the zone by the interface the packet came
+/// in on, not by its destination address.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Path {
+    /// The interface has the socket's address (for a wildcard socket, an
+    /// address of a family it takes), or the socket is bound to it.
+    Direct,
+    /// The interface does not have the address, but takes packets for it
+    /// when a sender on that interface routes through this computer
+    /// (containers, virtual machines, VPN peers, neighbours).
+    Routed,
+    /// A loopback socket reached through an interface with `route_localnet`.
+    RouteLocalnet,
+}
+
 /// The verdict for one interface the socket can be reached from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InterfaceVerdict {
     pub interface: String,
+    pub path: Path,
     /// The zone that applies to traffic coming in on the interface.
     pub zone: Option<String>,
     /// The interface is in no zone of its own, so the default zone applies.
@@ -133,7 +159,7 @@ pub struct InterfaceVerdict {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Visibility {
-    /// The worst verdict of all interfaces.
+    /// The worst verdict of all interfaces, routed paths included.
     pub exposure: Exposure,
     /// The reason when no interface is involved (loopback, no network).
     pub reason: Option<Reason>,
@@ -182,42 +208,21 @@ pub fn visibility(
         interfaces: Vec::new(),
     };
 
-    let address = canonical(socket.address);
-    if address.is_loopback() {
-        return local(Reason::Loopback);
-    }
-    let bound_device = match &socket.device {
-        Some(device) => match interfaces.iter().find(|i| &i.name == device) {
-            Some(interface) if interface.loopback => return local(Reason::Loopback),
-            Some(interface) => Some(interface),
-            // The device is gone: nothing can reach the socket.
-            None => return local(Reason::NoNetwork),
-        },
-        None => None,
-    };
-
-    let reachable: Vec<&Interface> = interfaces
-        .iter()
-        .filter(|i| !i.loopback)
-        .filter(|i| bound_device.is_none_or(|d| d.name == i.name))
-        .filter(|i| takes_traffic(socket, address, i))
-        .collect();
-
-    if reachable.is_empty() {
-        return if address.is_unspecified() {
-            local(Reason::NoNetwork)
-        } else {
-            Visibility {
+    let paths = match paths(socket, interfaces) {
+        Ok(paths) => paths,
+        Err(Reason::AddressNotAssigned) => {
+            return Visibility {
                 exposure: Exposure::Unknown,
                 reason: Some(Reason::AddressNotAssigned),
                 interfaces: Vec::new(),
-            }
-        };
-    }
+            };
+        }
+        Err(reason) => return local(reason),
+    };
 
-    let verdicts: Vec<InterfaceVerdict> = reachable
+    let verdicts: Vec<InterfaceVerdict> = paths
         .into_iter()
-        .map(|interface| interface_verdict(socket, interface, firewall))
+        .map(|(interface, path)| interface_verdict(socket, interface, path, firewall))
         .collect();
     Visibility {
         exposure: verdicts
@@ -228,6 +233,94 @@ pub fn visibility(
         reason: None,
         interfaces: verdicts,
     }
+}
+
+impl Visibility {
+    /// The summary comes only from routed paths: the socket is not reachable
+    /// that way from the interfaces that carry its address.
+    pub fn only_routed(&self) -> bool {
+        let direct = self
+            .interfaces
+            .iter()
+            .filter(|v| v.path == Path::Direct)
+            .map(|v| v.exposure)
+            .max();
+        !self.interfaces.is_empty() && direct.is_none_or(|d| d < self.exposure)
+    }
+}
+
+/// The interfaces traffic can reach the socket from, direct ones first;
+/// the error is the reason when none can.
+fn paths<'a>(
+    socket: &Socket,
+    interfaces: &'a [Interface],
+) -> Result<Vec<(&'a Interface, Path)>, Reason> {
+    let address = canonical(socket.address);
+    let up: Vec<&Interface> = interfaces.iter().filter(|i| i.up && !i.loopback).collect();
+    let has = |interface: &Interface| interface.addresses.iter().any(|a| canonical(*a) == address);
+
+    let mut paths: Vec<(&Interface, Path)> = if let Some(device) = &socket.device {
+        // SO_BINDTODEVICE, also set by binding to a link-local address with
+        // its scope: that interface only.
+        match interfaces.iter().find(|i| &i.name == device) {
+            Some(interface) if interface.loopback => return Err(Reason::Loopback),
+            Some(interface) if interface.up => vec![(interface, Path::Direct)],
+            // Down or gone: nothing reaches the socket.
+            _ => return Err(Reason::NoNetwork),
+        }
+    } else if address.is_loopback() {
+        // Only IPv4 has route_localnet; ::1 never leaves the computer.
+        let routed: Vec<_> = match address {
+            IpAddr::V4(_) => up
+                .iter()
+                .filter(|i| i.route_localnet)
+                .map(|i| (*i, Path::RouteLocalnet))
+                .collect(),
+            IpAddr::V6(_) => Vec::new(),
+        };
+        if routed.is_empty() {
+            return Err(Reason::Loopback);
+        }
+        routed
+    } else if is_link_local(address) {
+        up.iter()
+            .filter(|i| has(i))
+            .map(|i| (*i, Path::Direct))
+            .collect()
+    } else if address.is_unspecified() {
+        let (ipv4, ipv6) = match socket.address {
+            IpAddr::V4(_) => (true, false),
+            IpAddr::V6(_) => (!socket.v6only, true),
+        };
+        up.iter()
+            .filter_map(|i| {
+                let ipv6 = ipv6 && !i.ipv6_disabled;
+                if !ipv4 && !ipv6 {
+                    return None;
+                }
+                let direct = i.addresses.iter().any(|a| match canonical(*a) {
+                    IpAddr::V4(_) => ipv4,
+                    IpAddr::V6(_) => ipv6,
+                });
+                Some((*i, if direct { Path::Direct } else { Path::Routed }))
+            })
+            .collect()
+    } else {
+        // An address no interface has is not local: nothing is delivered.
+        if !interfaces.iter().any(&has) {
+            return Err(Reason::AddressNotAssigned);
+        }
+        let ipv6 = address.is_ipv6();
+        up.iter()
+            .filter(|i| !(ipv6 && i.ipv6_disabled))
+            .map(|i| (*i, if has(i) { Path::Direct } else { Path::Routed }))
+            .collect()
+    };
+    if paths.is_empty() {
+        return Err(Reason::NoNetwork);
+    }
+    paths.sort_by_key(|(_, path)| *path);
+    Ok(paths)
 }
 
 /// An IPv4-mapped IPv6 address as the IPv4 address it stands for.
@@ -241,30 +334,25 @@ fn canonical(address: IpAddr) -> IpAddr {
     }
 }
 
-/// Whether the socket takes traffic arriving for the addresses of `interface`.
-fn takes_traffic(socket: &Socket, address: IpAddr, interface: &Interface) -> bool {
-    if !address.is_unspecified() {
-        return interface.addresses.iter().any(|a| canonical(*a) == address);
+fn is_link_local(address: IpAddr) -> bool {
+    match address {
+        IpAddr::V6(v6) => v6.is_unicast_link_local(),
+        IpAddr::V4(_) => false,
     }
-    let (ipv4, ipv6) = match socket.address {
-        IpAddr::V4(_) => (true, false),
-        IpAddr::V6(_) => (!socket.v6only, true),
-    };
-    interface.addresses.iter().any(|a| match a {
-        IpAddr::V4(_) => ipv4,
-        IpAddr::V6(_) => ipv6,
-    })
 }
 
 fn interface_verdict(
     socket: &Socket,
     interface: &Interface,
+    path: Path,
     firewall: &FirewallState,
 ) -> InterfaceVerdict {
     let (zone, via_default) = firewall.zone_of(&interface.name);
+    // firewalld treats both paths alike: the zone of the incoming interface.
     let (exposure, reason) = zone_verdict(socket, zone, firewall);
     InterfaceVerdict {
         interface: interface.name.clone(),
+        path,
         zone: zone.map(str::to_owned),
         via_default,
         exposure,
@@ -381,14 +469,18 @@ impl ListenerFix {
                 service: service.clone(),
             }),
             (Exposure::Exposed, Reason::Port(port)) => Some(Self::ClosePort { zone, port: *port }),
-            (Exposure::Blocked, Reason::NotAllowed) => Some(Self::Allow {
-                zone,
-                port: Port {
-                    start: socket.port,
-                    end: socket.port,
-                    protocol: socket.protocol,
-                },
-            }),
+            // Opening a port is offered where the socket is reached directly,
+            // not to make a routed path work.
+            (Exposure::Blocked, Reason::NotAllowed) if verdict.path == Path::Direct => {
+                Some(Self::Allow {
+                    zone,
+                    port: Port {
+                        start: socket.port,
+                        end: socket.port,
+                        protocol: socket.protocol,
+                    },
+                })
+            }
             _ => None,
         }
     }
@@ -455,23 +547,22 @@ mod tests {
         }
     }
 
+    fn iface(name: &str, addresses: &[&str]) -> Interface {
+        Interface {
+            name: name.into(),
+            loopback: name == "lo",
+            up: true,
+            ipv6_disabled: false,
+            route_localnet: false,
+            addresses: addresses.iter().map(|a| ip(a)).collect(),
+        }
+    }
+
     fn interfaces() -> Vec<Interface> {
         vec![
-            Interface {
-                name: "lo".into(),
-                loopback: true,
-                addresses: vec![ip("127.0.0.1"), ip("::1")],
-            },
-            Interface {
-                name: "enp5s0".into(),
-                loopback: false,
-                addresses: vec![ip("10.209.73.151"), ip("fd42::1"), ip("fe80::1")],
-            },
-            Interface {
-                name: "dummy0".into(),
-                loopback: false,
-                addresses: vec![ip("10.99.0.1")],
-            },
+            iface("lo", &["127.0.0.1", "::1"]),
+            iface("enp5s0", &["10.209.73.151", "fd42::1", "fe80::1"]),
+            iface("dummy0", &["10.99.0.1"]),
         ]
     }
 
@@ -518,6 +609,43 @@ mod tests {
     fn only(visibility: &Visibility) -> &InterfaceVerdict {
         assert_eq!(visibility.interfaces.len(), 1, "{visibility:?}");
         &visibility.interfaces[0]
+    }
+
+    /// The one interface that has the socket's address.
+    fn direct(visibility: &Visibility) -> &InterfaceVerdict {
+        let direct: Vec<_> = visibility
+            .interfaces
+            .iter()
+            .filter(|v| v.path == Path::Direct)
+            .collect();
+        assert_eq!(direct.len(), 1, "{visibility:?}");
+        direct[0]
+    }
+
+    fn paths(visibility: &Visibility) -> Vec<(String, Path)> {
+        visibility
+            .interfaces
+            .iter()
+            .map(|v| (v.interface.clone(), v.path))
+            .collect()
+    }
+
+    fn named(list: &[(&str, Path)]) -> Vec<(String, Path)> {
+        list.iter().map(|(n, p)| (n.to_string(), *p)).collect()
+    }
+
+    fn trusted(fw: &mut FirewallState, interface: &str) {
+        fw.interface_zones
+            .insert(interface.into(), "trusted".into());
+        if let Some(zones) = fw.zones.as_mut() {
+            zones.insert(
+                "trusted".into(),
+                ZoneRules {
+                    target: ZoneTarget::Accept,
+                    ..ZoneRules::default()
+                },
+            );
+        }
     }
 
     #[test]
@@ -587,7 +715,7 @@ mod tests {
             )
         };
         for port in [6000, 6005, 6010] {
-            assert_eq!(only(&at(port)).reason, Reason::Port(range), "{port}");
+            assert_eq!(direct(&at(port)).reason, Reason::Port(range), "{port}");
         }
         for port in [5999, 6011] {
             assert_eq!(at(port).exposure, Exposure::Blocked, "{port}");
@@ -596,26 +724,24 @@ mod tests {
 
     #[test]
     fn dual_stack() {
+        use Path::*;
         let fw = firewall();
         let ifaces = interfaces();
         let mut v6 = socket("::", 22, Protocol::Tcp);
-        // v6only: only interfaces with IPv6 (dummy0 has none).
-        let names = |v: &Visibility| {
-            v.interfaces
-                .iter()
-                .map(|i| i.interface.clone())
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(names(&visibility(&v6, &ifaces, &fw)), ["enp5s0"]);
-        // Not v6only: takes IPv4 as well.
+        // v6only: enp5s0 has IPv6; dummy0 has none, but takes IPv6 routed to it.
+        let seen = |s: &Socket| paths(&visibility(s, &ifaces, &fw));
+        assert_eq!(seen(&v6), named(&[("enp5s0", Direct), ("dummy0", Routed)]));
+        // Not v6only: dummy0 has IPv4, so it is direct as well.
         v6.v6only = false;
-        assert_eq!(names(&visibility(&v6, &ifaces, &fw)), ["enp5s0", "dummy0"]);
-        // IPv4 wildcard: interfaces with IPv4.
+        assert_eq!(seen(&v6), named(&[("enp5s0", Direct), ("dummy0", Direct)]));
         let v4 = socket("0.0.0.0", 22, Protocol::Tcp);
-        assert_eq!(names(&visibility(&v4, &ifaces, &fw)), ["enp5s0", "dummy0"]);
-        // A mapped address is the IPv4 address.
+        assert_eq!(seen(&v4), named(&[("enp5s0", Direct), ("dummy0", Direct)]));
+        // A mapped address is the IPv4 address of enp5s0.
         let mapped = socket("::ffff:10.209.73.151", 22, Protocol::Tcp);
-        assert_eq!(names(&visibility(&mapped, &ifaces, &fw)), ["enp5s0"]);
+        assert_eq!(
+            seen(&mapped),
+            named(&[("enp5s0", Direct), ("dummy0", Routed)])
+        );
     }
 
     #[test]
@@ -707,7 +833,7 @@ mod tests {
             fw_with(|r| r.sources.push("192.0.2.0/24".into())),
         ] {
             let v = visibility(&s, &interfaces(), &fw);
-            assert_eq!(only(&v).reason, Reason::AdvancedRules);
+            assert_eq!(direct(&v).reason, Reason::AdvancedRules);
             assert_eq!(v.exposure, Exposure::Possibly);
         }
         // An explicit allow wins over «possibly».
@@ -733,7 +859,7 @@ mod tests {
             &interfaces(),
             &fw,
         );
-        assert_eq!(only(&v).reason, Reason::SourceZone("internal".into()));
+        assert_eq!(direct(&v).reason, Reason::SourceZone("internal".into()));
         // Not for a port the source zone does not allow.
         let v = visibility(
             &socket("10.209.73.151", 8001, Protocol::Tcp),
@@ -755,14 +881,14 @@ mod tests {
             &interfaces(),
             &fw,
         );
-        assert_eq!(only(&v).reason, Reason::Protocol("udp".into()));
+        assert_eq!(direct(&v).reason, Reason::Protocol("udp".into()));
         let v = visibility(
             &socket("10.209.73.151", 9999, Protocol::Tcp),
             &interfaces(),
             &fw,
         );
         assert_eq!(
-            (v.exposure, only(&v).reason.clone()),
+            (v.exposure, direct(&v).reason.clone()),
             (Exposure::Possibly, Reason::ServiceUnknown("custom".into()))
         );
     }
@@ -781,7 +907,7 @@ mod tests {
         let mut fw = firewall();
         fw.default_zone = None;
         let v = visibility(&socket("10.99.0.1", 22, Protocol::Tcp), &interfaces(), &fw);
-        assert_eq!(only(&v).reason, Reason::NoZone);
+        assert_eq!(direct(&v).reason, Reason::NoZone);
     }
 
     #[test]
@@ -797,6 +923,7 @@ mod tests {
         let s = socket("0.0.0.0", 22, Protocol::Tcp);
         let verdict = |zone: &str, exposure, reason| InterfaceVerdict {
             interface: "enp5s0".into(),
+            path: Path::Direct,
             zone: Some(zone.into()),
             via_default: false,
             exposure,
@@ -874,5 +1001,159 @@ mod tests {
             ..socket("0.0.0.0", 5353, Protocol::Udp)
         };
         assert_eq!(v6.to_string(), "[::]:5353/udp");
+    }
+
+    /// The case of docs/tasks/05.md: a socket on the LAN address, closed in
+    /// public, is reachable from a trusted bridge whose hosts route through
+    /// this computer.
+    #[test]
+    fn lan_address_with_trusted_bridge_is_exposed_routed() {
+        let mut fw = firewall();
+        trusted(&mut fw, "dummy0");
+        let s = socket("10.209.73.151", 8010, Protocol::Tcp);
+        let v = visibility(&s, &interfaces(), &fw);
+        assert_eq!(v.exposure, Exposure::Exposed);
+        assert!(v.only_routed());
+        let lan = direct(&v);
+        assert_eq!(
+            (lan.interface.as_str(), lan.exposure),
+            ("enp5s0", Exposure::Blocked)
+        );
+        let bridge = &v.interfaces[1];
+        assert_eq!(
+            (
+                bridge.interface.as_str(),
+                bridge.path,
+                bridge.reason.clone()
+            ),
+            ("dummy0", Path::Routed, Reason::ZoneAcceptsAll)
+        );
+        // Opening the port is offered only for the direct path.
+        assert!(ListenerFix::for_verdict(&s, lan).is_some());
+        let mut blocked_routed = bridge.clone();
+        blocked_routed.exposure = Exposure::Blocked;
+        blocked_routed.reason = Reason::NotAllowed;
+        blocked_routed.zone = Some("public".into());
+        assert_eq!(ListenerFix::for_verdict(&s, &blocked_routed), None);
+    }
+
+    #[test]
+    fn bound_device_is_its_interface_only() {
+        let mut fw = firewall();
+        trusted(&mut fw, "dummy0");
+        let mut s = socket("10.209.73.151", 8010, Protocol::Tcp);
+        s.device = Some("enp5s0".into());
+        let v = visibility(&s, &interfaces(), &fw);
+        assert_eq!(paths(&v), named(&[("enp5s0", Path::Direct)]));
+        assert_eq!(v.exposure, Exposure::Blocked);
+        assert!(!v.only_routed());
+    }
+
+    #[test]
+    fn route_localnet() {
+        let mut fw = firewall();
+        trusted(&mut fw, "dummy0");
+        let mut ifaces = interfaces();
+        let s = socket("127.0.0.1", 8011, Protocol::Tcp);
+        assert_eq!(visibility(&s, &ifaces, &fw).exposure, Exposure::LocalOnly);
+
+        ifaces[2].route_localnet = true;
+        let v = visibility(&s, &ifaces, &fw);
+        assert_eq!(paths(&v), named(&[("dummy0", Path::RouteLocalnet)]));
+        assert_eq!(v.exposure, Exposure::Exposed);
+        assert!(v.only_routed());
+        // Mapped IPv4 loopback too; ::1 never.
+        let mapped = socket("::ffff:127.0.0.1", 8011, Protocol::Tcp);
+        assert_eq!(
+            visibility(&mapped, &ifaces, &fw).exposure,
+            Exposure::Exposed
+        );
+        let v6 = socket("::1", 8011, Protocol::Tcp);
+        assert_eq!(visibility(&v6, &ifaces, &fw).exposure, Exposure::LocalOnly);
+        // Not on a down interface.
+        ifaces[2].up = false;
+        assert_eq!(visibility(&s, &ifaces, &fw).exposure, Exposure::LocalOnly);
+    }
+
+    #[test]
+    fn link_local_only_on_its_interface() {
+        let mut fw = firewall();
+        trusted(&mut fw, "dummy0");
+        // With the scope set by bind (sock_diag reports it as the device)...
+        let mut scoped = socket("fe80::1", 546, Protocol::Udp);
+        scoped.device = Some("enp5s0".into());
+        let v = visibility(&scoped, &interfaces(), &fw);
+        assert_eq!(paths(&v), named(&[("enp5s0", Path::Direct)]));
+        // ...and without it: still only the interface with the address.
+        let unscoped = socket("fe80::1", 546, Protocol::Udp);
+        let v = visibility(&unscoped, &interfaces(), &fw);
+        assert_eq!(paths(&v), named(&[("enp5s0", Path::Direct)]));
+        assert_eq!(v.exposure, Exposure::Exposed);
+    }
+
+    #[test]
+    fn down_interface_is_left_out() {
+        let mut fw = firewall();
+        trusted(&mut fw, "dummy0");
+        let mut ifaces = interfaces();
+        ifaces[2].up = false;
+        for address in ["0.0.0.0", "10.209.73.151"] {
+            let v = visibility(&socket(address, 8012, Protocol::Tcp), &ifaces, &fw);
+            assert_eq!(paths(&v), named(&[("enp5s0", Path::Direct)]), "{address}");
+            assert_eq!(v.exposure, Exposure::Blocked);
+        }
+        // The address of a down interface is still local: reached routed.
+        let v = visibility(&socket("10.99.0.1", 22, Protocol::Tcp), &ifaces, &fw);
+        assert_eq!(paths(&v), named(&[("enp5s0", Path::Routed)]));
+        assert_eq!(v.exposure, Exposure::Exposed);
+        // A socket bound to a down interface takes nothing.
+        let mut bound = socket("0.0.0.0", 22, Protocol::Tcp);
+        bound.device = Some("dummy0".into());
+        assert_eq!(
+            visibility(&bound, &ifaces, &fw).reason,
+            Some(Reason::NoNetwork)
+        );
+    }
+
+    #[test]
+    fn disabled_ipv6() {
+        let mut fw = firewall();
+        trusted(&mut fw, "dummy0");
+        let mut ifaces = interfaces();
+        ifaces[2].ipv6_disabled = true;
+        let v6only = socket("::", 8013, Protocol::Tcp);
+        let v = visibility(&v6only, &ifaces, &fw);
+        assert_eq!(paths(&v), named(&[("enp5s0", Path::Direct)]));
+        let specific = socket("fd42::1", 8013, Protocol::Tcp);
+        assert_eq!(
+            paths(&visibility(&specific, &ifaces, &fw)),
+            named(&[("enp5s0", Path::Direct)])
+        );
+        // Dual-stack still takes IPv4 there.
+        let mut dual = v6only.clone();
+        dual.v6only = false;
+        assert_eq!(
+            paths(&visibility(&dual, &ifaces, &fw)),
+            named(&[("enp5s0", Path::Direct), ("dummy0", Path::Direct)])
+        );
+    }
+
+    #[test]
+    fn wildcard_through_an_interface_without_an_address() {
+        let mut fw = firewall();
+        let mut ifaces = interfaces();
+        ifaces.push(iface("veth0", &[]));
+        trusted(&mut fw, "veth0");
+        let v = visibility(&socket("0.0.0.0", 8012, Protocol::Tcp), &ifaces, &fw);
+        assert_eq!(
+            paths(&v),
+            named(&[
+                ("enp5s0", Path::Direct),
+                ("dummy0", Path::Direct),
+                ("veth0", Path::Routed)
+            ])
+        );
+        assert_eq!(v.exposure, Exposure::Exposed);
+        assert!(v.only_routed());
     }
 }
