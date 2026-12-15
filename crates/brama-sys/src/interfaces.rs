@@ -16,6 +16,7 @@ const RTM_GETADDR: u16 = 22;
 const IFLA_IFNAME: u16 = 3;
 const IFA_ADDRESS: u16 = 1;
 const IFA_LOCAL: u16 = 2;
+const IFA_BROADCAST: u16 = 4;
 const IFF_UP: u32 = 0x1;
 const IFF_LOOPBACK: u32 = 0x8;
 const AF_INET: u8 = 2;
@@ -35,6 +36,8 @@ pub struct RawInterface {
     pub ipv6_disabled: bool,
     pub route_localnet: bool,
     pub addresses: Vec<IpAddr>,
+    /// Broadcast addresses of the IPv4 networks (`IFA_BROADCAST`).
+    pub broadcasts: Vec<Ipv4Addr>,
 }
 
 pub fn interfaces() -> Result<Vec<RawInterface>> {
@@ -102,6 +105,7 @@ pub(crate) fn combine(links: &[u8], addresses: &[u8]) -> Result<Vec<RawInterface
                 ipv6_disabled: false,
                 route_localnet: false,
                 addresses: Vec::new(),
+                broadcasts: Vec::new(),
             },
         );
     }
@@ -134,8 +138,17 @@ pub(crate) fn combine(links: &[u8], addresses: &[u8]) -> Result<Vec<RawInterface
             }
             _ => continue,
         };
+        let broadcast = match family {
+            AF_INET => attributes
+                .iter()
+                .find(|(kind, _)| *kind == IFA_BROADCAST)
+                .map(|(_, value)| netlink::read_array::<4>(value, 0).map(Ipv4Addr::from))
+                .transpose()?,
+            _ => None,
+        };
         if let Some(interface) = interfaces.get_mut(&index) {
             interface.addresses.push(address);
+            interface.broadcasts.extend(broadcast);
         }
     }
     Ok(interfaces.into_values().collect())
@@ -178,6 +191,8 @@ mod tests {
             (2, "enp5s0", false)
         );
         assert_eq!(enp.addresses.len(), 5);
+        assert!(lo.broadcasts.is_empty());
+        assert_eq!(enp.broadcasts, [Ipv4Addr::new(10, 209, 73, 255)]);
         assert_eq!(
             enp.addresses[0],
             "10.209.73.151".parse::<IpAddr>().expect("ip")

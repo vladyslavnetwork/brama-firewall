@@ -3,6 +3,8 @@
 mod actions;
 mod backends;
 mod config;
+mod journal_page;
+mod journal_watch;
 mod labels;
 mod listeners_page;
 mod overview_page;

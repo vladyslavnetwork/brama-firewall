@@ -14,14 +14,15 @@ use std::time::Duration;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use brama_core::{
-    AccessLevel, Allowed, Banner, FirewallState, NetConnection, Overview, SwitcherState,
+    AccessLevel, Allowed, Banner, FirewallState, NetConnection, Overview, Period, SwitcherState,
 };
 use brama_dbus::{FirewallBackend, NetworkBackend};
 use brama_sys::Snapshot;
-use gettextrs::gettext;
+use gettextrs::{gettext, ngettext};
 use gtk::glib;
 
 use crate::backends::Backends;
+use crate::journal_watch::{JournalState, now};
 use crate::labels;
 use crate::zone_switcher::{BramaZoneSwitcher, Mismatch};
 
@@ -67,6 +68,10 @@ mod imp {
         pub exposed_lock: TemplateChild<gtk::Image>,
         #[template_child]
         pub exposed_value: TemplateChild<gtk::Label>,
+        #[template_child]
+        pub blocked_row: TemplateChild<adw::ActionRow>,
+        #[template_child]
+        pub blocked_value: TemplateChild<gtk::Label>,
         #[template_child]
         pub panic_button: TemplateChild<gtk::Button>,
 
@@ -188,6 +193,12 @@ impl BramaOverviewPage {
     /// Starts reading and following the system state.
     pub fn set_backends(&self, backends: Rc<Backends>) {
         self.imp().backends.replace(Some(backends.clone()));
+        let page = self.downgrade();
+        backends.journal.connect_changed(move || {
+            if let Some(page) = page.upgrade() {
+                page.render_blocked();
+            }
+        });
         self.reload();
 
         crate::watch::follow_changes(&backends, self, Self::schedule_reload);
@@ -297,6 +308,36 @@ impl BramaOverviewPage {
             None => imp.exposed_value.set_label("—"),
         }
         imp.exposed_lock.set_visible(locked);
+    }
+
+    /// Packets refused in the last hour, from the journal.
+    fn render_blocked(&self) {
+        let imp = self.imp();
+        let Some(backends) = self.backends() else {
+            return;
+        };
+        let journal = &backends.journal;
+        let (value, subtitle) = match journal.state() {
+            JournalState::Ready => {
+                let since = now().saturating_sub(Period::Hour.usec());
+                let count = journal.log().count_since(since);
+                (
+                    count.to_string(),
+                    ngettext(
+                        "Packet",
+                        "Packets",
+                        u32::try_from(count).unwrap_or(u32::MAX),
+                    ),
+                )
+            }
+            JournalState::Denied => (
+                "—".to_owned(),
+                gettext("The system journal is not readable"),
+            ),
+            JournalState::Loading | JournalState::Failed(_) => ("—".to_owned(), gettext("Packets")),
+        };
+        imp.blocked_value.set_label(&value);
+        imp.blocked_row.set_subtitle(&subtitle);
     }
 
     fn render(&self, overview: Overview) {

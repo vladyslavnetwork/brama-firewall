@@ -4,7 +4,10 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
-use brama_core::{Layer, Layered, NetConnection, ZoneChange, ZoneItem, ZoneRules, ZoneTarget};
+use brama_core::{
+    Layer, Layered, NetConnection, SettingValue, Settings, ZoneChange, ZoneItem, ZoneRules,
+    ZoneTarget,
+};
 use futures_channel::mpsc;
 use futures_util::StreamExt;
 
@@ -107,6 +110,10 @@ pub struct MockFirewall {
     changes: RefCell<Vec<(String, ZoneChange)>>,
     failing_layer: Cell<Option<Layer>>,
     cancel_password: Cell<bool>,
+    log_denied: RefCell<String>,
+    policies: RefCell<HashMap<String, Layered<Settings>>>,
+    /// Interfaces of the permanent zones.
+    permanent_interfaces: RefCell<HashMap<String, Vec<String>>>,
     events: Subscribers<FirewallEvent>,
 }
 
@@ -175,6 +182,23 @@ impl MockFirewall {
     /// How often a `config` reading method was called.
     pub fn config_calls(&self) -> usize {
         self.config_calls.get()
+    }
+
+    pub fn set_policy(&self, policy: &str, settings: Layered<Settings>) {
+        self.policies
+            .borrow_mut()
+            .insert(policy.to_owned(), settings);
+    }
+
+    pub fn set_permanent_interfaces(&self, zone: &str, interfaces: &[&str]) {
+        self.permanent_interfaces.borrow_mut().insert(
+            zone.to_owned(),
+            interfaces.iter().map(|i| i.to_string()).collect(),
+        );
+    }
+
+    pub fn log_denied_value(&self) -> String {
+        self.log_denied.borrow().clone()
     }
 
     /// Every change that reached firewalld, in order.
@@ -278,6 +302,86 @@ impl FirewallBackend for MockFirewall {
     async fn zone_rules_permanent(&self, zone: &str) -> Result<ZoneRules> {
         self.config_calls.set(self.config_calls.get() + 1);
         Ok(self.rules(zone)?.permanent)
+    }
+
+    async fn log_denied(&self) -> Result<String> {
+        self.config_info_calls.set(self.config_info_calls.get() + 1);
+        let value = self.log_denied.borrow().clone();
+        Ok(if value.is_empty() {
+            "off".to_owned()
+        } else {
+            value
+        })
+    }
+
+    async fn zone_settings(&self, zone: &str, layer: Layer) -> Result<Settings> {
+        let rules = self.rules(zone)?;
+        let (rules, interfaces) = match layer {
+            Layer::Runtime => {
+                self.config_info_calls.set(self.config_info_calls.get() + 1);
+                let interfaces = self
+                    .interface_zones
+                    .borrow()
+                    .iter()
+                    .filter(|(_, z)| *z == zone)
+                    .map(|(i, _)| i.clone())
+                    .collect();
+                (rules.runtime, interfaces)
+            }
+            Layer::Permanent => {
+                self.config_calls.set(self.config_calls.get() + 1);
+                let interfaces = self
+                    .permanent_interfaces
+                    .borrow()
+                    .get(zone)
+                    .cloned()
+                    .unwrap_or_default();
+                (rules.permanent, interfaces)
+            }
+        };
+        Ok(Settings::from([
+            ("services".to_owned(), SettingValue::Items(rules.services)),
+            (
+                "ports".to_owned(),
+                SettingValue::Items(rules.ports.iter().map(|p| p.to_string()).collect()),
+            ),
+            ("interfaces".to_owned(), SettingValue::Items(interfaces)),
+        ]))
+    }
+
+    async fn policies(&self) -> Result<Vec<String>> {
+        let mut names: Vec<String> = self.policies.borrow().keys().cloned().collect();
+        names.sort();
+        Ok(names)
+    }
+
+    async fn policy_settings(&self, policy: &str, layer: Layer) -> Result<Settings> {
+        let policies = self.policies.borrow();
+        let settings = policies
+            .get(policy)
+            .ok_or_else(|| firewall_error("INVALID_POLICY", policy))?;
+        Ok(match layer {
+            Layer::Runtime => settings.runtime.clone(),
+            Layer::Permanent => settings.permanent.clone(),
+        })
+    }
+
+    /// Like firewalld: LogDenied changes, then a reload drops the runtime-only
+    /// configuration and the interfaces NetworkManager does not restore.
+    async fn set_log_denied(&self, value: &str) -> Result<()> {
+        if self.cancel_password.get() {
+            return Err(Error::Cancelled);
+        }
+        *self.log_denied.borrow_mut() = value.to_owned();
+        for rules in self.zones.borrow_mut().values_mut() {
+            rules.runtime = rules.permanent.clone();
+        }
+        for settings in self.policies.borrow_mut().values_mut() {
+            settings.runtime = settings.permanent.clone();
+        }
+        self.events.emit(FirewallEvent::LogDeniedChanged);
+        self.events.emit(FirewallEvent::Reloaded);
+        Ok(())
     }
 
     async fn authorize_all(&self) -> Result<()> {

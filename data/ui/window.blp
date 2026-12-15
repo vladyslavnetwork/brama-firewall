@@ -145,11 +145,7 @@ template $BramaWindow: Adw.ApplicationWindow {
               name: "log";
               title: _("Log");
 
-              child: Adw.StatusPage {
-                icon-name: "document-open-recent-symbolic";
-                title: _("Log");
-                description: _("Connections blocked by the firewall");
-              };
+              child: $BramaJournalPage journal_page {};
             }
           };
         };

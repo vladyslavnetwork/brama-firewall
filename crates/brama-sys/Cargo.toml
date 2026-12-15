@@ -11,6 +11,8 @@ publish = false
 [dependencies]
 brama-core.workspace = true
 rustix.workspace = true
+# libsystemd's sd-journal (docs/recon.md §9.2); needs libsystemd-dev.
+systemd = { version = "0.11.1", default-features = false, features = ["journal"] }
 thiserror.workspace = true
 
 

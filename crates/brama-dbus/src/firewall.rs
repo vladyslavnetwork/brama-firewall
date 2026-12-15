@@ -11,13 +11,17 @@ use std::collections::HashMap;
 use std::future::Future;
 
 use brama_core::{
-    ForwardPort, Layer, Port, ZoneAction, ZoneChange, ZoneItem, ZoneRules, ZoneTarget,
+    ForwardPort, Layer, Port, SettingValue, Settings, ZoneAction, ZoneChange, ZoneItem, ZoneRules,
+    ZoneTarget,
 };
 use futures_util::StreamExt;
-use zbus::OwnedVariant;
+use zbus::{OwnedVariant, Variant};
 
-use crate::proxies::firewalld::{FirewallD1Proxy, zoneProxy as ZoneProxy};
+use crate::proxies::firewalld::{
+    FirewallD1Proxy, policyProxy as PolicyProxy, zoneProxy as ZoneProxy,
+};
 use crate::proxies::firewalld_config::configProxy as ConfigProxy;
+use crate::proxies::firewalld_config_policy::policyProxy as ConfigPolicyProxy;
 use crate::proxies::firewalld_config_zone::zoneProxy as ConfigZoneProxy;
 use crate::signals::service_signals;
 use crate::{Error, EventStream, Result};
@@ -26,6 +30,7 @@ use crate::{Error, EventStream, Result};
 pub enum FirewallEvent {
     PanicChanged,
     Reloaded,
+    LogDeniedChanged,
     /// Zones, their interfaces or contents, or the default zone changed.
     ZonesChanged,
     /// firewalld started or stopped.
@@ -37,6 +42,7 @@ impl FirewallEvent {
         match member {
             "PanicModeEnabled" | "PanicModeDisabled" => Self::PanicChanged,
             "Reloaded" => Self::Reloaded,
+            "LogDeniedChanged" => Self::LogDeniedChanged,
             "NameOwnerChanged" => Self::ServiceRestarted,
             _ => Self::ZonesChanged,
         }
@@ -67,13 +73,24 @@ pub trait FirewallBackend {
     fn zone_rules_runtime(&self, zone: &str) -> impl Future<Output = Result<ZoneRules>>;
     fn service_info(&self, service: &str) -> impl Future<Output = Result<ServiceInfo>>;
 
+    /// LogDenied: `off`, `unicast`, `broadcast`, `multicast` or `all`.
+    fn log_denied(&self) -> impl Future<Output = Result<String>>;
+
     // `config`: reading only at the Unlocked level.
     fn zone_rules_permanent(&self, zone: &str) -> impl Future<Output = Result<ZoneRules>>;
+    /// A zone's settings as text, for comparing the layers.
+    fn zone_settings(&self, zone: &str, layer: Layer) -> impl Future<Output = Result<Settings>>;
+    fn policies(&self) -> impl Future<Output = Result<Vec<String>>>;
+    fn policy_settings(&self, policy: &str, layer: Layer)
+    -> impl Future<Output = Result<Settings>>;
 
     // User actions; may show the password dialog.
     fn authorize_all(&self) -> impl Future<Output = Result<()>>;
     fn enable_panic(&self) -> impl Future<Output = Result<()>>;
     fn disable_panic(&self) -> impl Future<Output = Result<()>>;
+    /// Sets LogDenied. firewalld reloads: runtime-only rules are lost
+    /// (docs/recon.md §9.1).
+    fn set_log_denied(&self, value: &str) -> impl Future<Output = Result<()>>;
     /// One change of a zone's runtime or permanent configuration.
     fn apply_change(&self, zone: &str, change: &ZoneChange) -> impl Future<Output = Result<()>>;
 
@@ -235,6 +252,15 @@ impl FirewallD {
             )
             .await
             .map_err(Error::from_call)
+    }
+
+    async fn policy(&self) -> Result<PolicyProxy<'static>> {
+        Ok(PolicyProxy::builder(&self.connection)
+            .destination(FIREWALLD)
+            .path(FIREWALLD_PATH)
+            .cache_properties(zbus::proxy::CacheProperties::No)
+            .build()
+            .await?)
     }
 
     async fn config(&self) -> Result<ConfigProxy<'static>> {
@@ -437,6 +463,81 @@ impl FirewallBackend for FirewallD {
         }
     }
 
+    async fn log_denied(&self) -> Result<String> {
+        self.main()
+            .await?
+            .get_log_denied()
+            .await
+            .map_err(Error::from_call)
+    }
+
+    async fn zone_settings(&self, zone: &str, layer: Layer) -> Result<Settings> {
+        let settings = match layer {
+            Layer::Runtime => self
+                .zone()
+                .await?
+                .get_zone_settings2(zone)
+                .await
+                .map_err(Error::from_call)?,
+            Layer::Permanent => {
+                let path = self.config_zone_path(zone, false).await?;
+                ConfigZoneProxy::builder(&self.connection)
+                    .destination(FIREWALLD)
+                    .path(path)
+                    .cache_properties(zbus::proxy::CacheProperties::No)
+                    .build()
+                    .await?
+                    .get_settings2()
+                    .await
+                    .map_err(Error::from_call)?
+            }
+        };
+        Ok(settings_text(&settings))
+    }
+
+    async fn policies(&self) -> Result<Vec<String>> {
+        self.policy()
+            .await?
+            .get_policies()
+            .await
+            .map_err(Error::from_call)
+    }
+
+    async fn policy_settings(&self, policy: &str, layer: Layer) -> Result<Settings> {
+        let settings = match layer {
+            Layer::Runtime => self
+                .policy()
+                .await?
+                .get_policy_settings(policy)
+                .await
+                .map_err(Error::from_call)?,
+            Layer::Permanent => {
+                let path: zbus::OwnedObjectPath = self
+                    .config()
+                    .await?
+                    .get_policy_by_name(policy)
+                    .await
+                    .map_err(Error::from_call)?;
+                ConfigPolicyProxy::builder(&self.connection)
+                    .destination(FIREWALLD)
+                    .path(path)
+                    .cache_properties(zbus::proxy::CacheProperties::No)
+                    .build()
+                    .await?
+                    .get_settings()
+                    .await
+                    .map_err(Error::from_call)?
+            }
+        };
+        Ok(settings_text(&settings))
+    }
+
+    async fn set_log_denied(&self, value: &str) -> Result<()> {
+        self.call_interactive::<_, ()>(FIREWALLD_PATH, FIREWALLD, "setLogDenied", &(value,))
+            .await
+            .map(drop)
+    }
+
     async fn authorize_all(&self) -> Result<()> {
         self.interactive("authorizeAll").await
     }
@@ -461,6 +562,81 @@ fn invalid(detail: impl Into<String>) -> Error {
     Error::InvalidData {
         service: FIREWALLD,
         detail: detail.into(),
+    }
+}
+
+/// Zone or policy settings as text: lists item by item, the rest as one
+/// value. Forward ports read «80/tcp → 10.0.0.2:8080».
+fn settings_text(settings: &HashMap<String, OwnedVariant>) -> Settings {
+    settings
+        .iter()
+        .map(|(key, value)| {
+            let value = match &**value {
+                Variant::Array(array) => SettingValue::Items(
+                    array
+                        .inner()
+                        .iter()
+                        .map(|item| match key.as_str() {
+                            "forward_ports" => forward_port_text(item),
+                            _ => text(item),
+                        })
+                        .collect(),
+                ),
+                other => SettingValue::Value(text(other)),
+            };
+            (key.clone(), value)
+        })
+        .collect()
+}
+
+fn text(value: &Variant<'_>) -> String {
+    match value {
+        Variant::Str(s) => s.as_str().to_owned(),
+        Variant::Bool(b) => b.to_string(),
+        Variant::U8(n) => n.to_string(),
+        Variant::I16(n) => n.to_string(),
+        Variant::U16(n) => n.to_string(),
+        Variant::I32(n) => n.to_string(),
+        Variant::U32(n) => n.to_string(),
+        Variant::I64(n) => n.to_string(),
+        Variant::U64(n) => n.to_string(),
+        Variant::F64(n) => n.to_string(),
+        Variant::ObjectPath(path) => path.as_str().to_owned(),
+        Variant::Variant(inner) => text(inner),
+        // («8080», «tcp») → «8080/tcp»
+        Variant::Structure(structure) => structure
+            .fields()
+            .iter()
+            .map(text)
+            .filter(|t| !t.is_empty())
+            .collect::<Vec<_>>()
+            .join("/"),
+        Variant::Array(array) => array
+            .inner()
+            .iter()
+            .map(text)
+            .collect::<Vec<_>>()
+            .join(", "),
+        _ => String::new(),
+    }
+}
+
+fn forward_port_text(item: &Variant<'_>) -> String {
+    let Variant::Structure(structure) = item else {
+        return text(item);
+    };
+    match structure.fields() {
+        [port, protocol, to_port, to_address] => {
+            let to_port = text(to_port);
+            let to_address = text(to_address);
+            let to = match (to_address.is_empty(), to_port.is_empty()) {
+                (true, _) => to_port,
+                (false, true) => to_address,
+                (false, false) => format!("{to_address}:{to_port}"),
+            };
+            format!("{}/{} → {to}", text(port), text(protocol))
+        }
+        _ => text(item),
     }
 }
 

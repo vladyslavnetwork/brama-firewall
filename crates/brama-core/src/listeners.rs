@@ -27,6 +27,8 @@ pub struct Interface {
     /// in on the interface are accepted.
     pub route_localnet: bool,
     pub addresses: Vec<IpAddr>,
+    /// Broadcast addresses of its IPv4 networks.
+    pub broadcasts: Vec<std::net::Ipv4Addr>,
 }
 
 /// Where a socket listens.
@@ -555,6 +557,7 @@ mod tests {
             ipv6_disabled: false,
             route_localnet: false,
             addresses: addresses.iter().map(|a| ip(a)).collect(),
+            broadcasts: Vec::new(),
         }
     }
 

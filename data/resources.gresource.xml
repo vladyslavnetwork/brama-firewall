@@ -5,6 +5,7 @@
     <file preprocess="xml-stripblanks">ui/overview.ui</file>
     <file preprocess="xml-stripblanks">ui/zones.ui</file>
     <file preprocess="xml-stripblanks">ui/listeners.ui</file>
+    <file preprocess="xml-stripblanks">ui/journal.ui</file>
     <file>style.css</file>
   </gresource>
 </gresources>

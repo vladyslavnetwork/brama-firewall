@@ -109,6 +109,31 @@ template $BramaOverviewPage: Adw.Bin {
                 }
               }
             }
+
+            Adw.ActionRow blocked_row {
+              title: _("Refused in the last hour");
+              subtitle: _("Packets");
+              activatable: true;
+              action-name: "win.show-page";
+              action-target: "'log'";
+
+              [suffix]
+              Box {
+                spacing: 6;
+
+                Label blocked_value {
+                  label: "—";
+
+                  styles [
+                    "numeric",
+                  ]
+                }
+
+                Image {
+                  icon-name: "go-next-symbolic";
+                }
+              }
+            }
           }
 
           Button panic_button {

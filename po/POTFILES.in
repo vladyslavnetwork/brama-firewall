@@ -1,11 +1,13 @@
 data/io.github.vladyslavnetwork.BramaFirewall.desktop.in
 data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml
 data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in
+data/ui/journal.blp
 data/ui/listeners.blp
 data/ui/overview.blp
 data/ui/window.blp
 data/ui/zones.blp
 src/actions.rs
+src/journal_page.rs
 src/labels.rs
 src/listeners_page.rs
 src/main.rs

@@ -513,3 +513,134 @@ $ pkaction --verbose --action-id org.fedoraproject.FirewallD1.config.info | grep
 Value: /usr/share/polkit-1/actions/org.fedoraproject.FirewallD1.server.policy.choice
   implicit active:   auth_admin_keep
 ```
+
+## 9. Журнал і LogDenied (завдання 06, п. 0)
+
+VM `brama-test`, firewalld 2.3.1, systemd 259, 2026-12-15.
+
+### 9.1 `setLogDenied` перезавантажує firewalld — runtime-only правила зникають
+
+```
+# firewall-cmd --zone=public --add-port=7777/tcp           # лише runtime
+# gdbus call ... -m org.fedoraproject.FirewallD1.setLogDenied unicast
+# firewall-cmd --zone=public --list-ports
+                                                            # порожньо: 7777/tcp зник
+```
+
+З `gdbus monitor` на кожен виклик — два сигнали: `LogDeniedChanged ('all',)`, потім `Reloaded ()`.
+Разом зі зміною LogDenied зникли:
+
+- runtime-only порт;
+- джерело (`--add-source=192.0.2.0/24`);
+- сервіс із таймаутом (`--add-service=http --timeout=1h`);
+- прив'язка не-NM-інтерфейсу (`dummy7` у trusted).
+
+Інтерфейс під керуванням NetworkManager повертається в зону зі свого `connection.zone`, а коли
+вона порожня — у зону за замовчуванням. Тобто зміна зони NM-інтерфейсу в обхід NM теж
+втрачається:
+
+```
+# firewall-cmd --zone=home --change-interface=enp5s0     # connection.zone порожня
+# firewall-cmd --reload
+# firewall-cmd --get-zone-of-interface=enp5s0
+public
+```
+
+Висновок для UI: перед зміною LogDenied треба перелічити все, що є в runtime і відсутнє в permanent,
+для зон і політик. Ключі `getZoneSettings2` / `config.zone.getSettings2` і `getPolicySettings` /
+`config.policy.getSettings` порівнюються загальним способом, ключ за ключем:
+
+- масиви — елементи runtime, яких немає в permanent;
+- скаляри — розбіжні значення.
+
+У permanent немає `interfaces` для NM-інтерфейсів, тому `interfaces` порівнюється окремо. Прив'язка
+зникає, якщо:
+
+- інтерфейса немає в permanent зоні;
+- і для NM-з'єднання очікувана зона (`connection.zone` або зона за замовчуванням) — не ця.
+
+Rich rules зон — ключ `rules_str`, політик — `rich_rules`. Читання permanent вимагає `config`, а
+зміна LogDenied однаково вимагає пароля. Тому перелік складається після `authorizeAll`.
+
+### 9.2 Читання журналу з Rust: крейт `systemd` 0.11.1
+
+- Обгортка libsystemd: `libsystemd-sys` 0.10, pkg-config `libsystemd`, у VM `libsystemd-dev` 259.
+- Ліцензія LGPL-2.1-or-later WITH GCC-exception-2.0 (сумісна з GPL-3.0-or-later). Edition 2018.
+- `unsafe` лише всередині крейта. API, що нам потрібне, безпечне:
+  - `OpenOptions::system(true).local_only(true).open()`;
+  - `match_add("_TRANSPORT", "kernel")`, `seek_realtime_usec`, `next`, `get_data("MESSAGE")`,
+    `timestamp_usec`, `cursor`, `seek_cursor`;
+  - **`fd()`** (`sd_journal_get_fd`) і **`process()`** (`sd_journal_process`).
+- Отже, нові записи чекаємо через `glib_unix::unix_fd_add_local` (крейт `glib-unix` 0.22 з
+  gtk-rs-core, MSRV 1.92; у `glib` 0.22 цієї функції вже немає) на дескрипторі, без опитування.
+- `Journal` не `Send` (сирий вказівник). Тому:
+  - читання проміжку відкриває власний `Journal` у потоці `gio::spawn_blocking` і повертає
+    розібрані події та курсор останнього запису;
+  - стеження ведеться в головному потоці з окремим `Journal`, що стає за цей курсор.
+- Альтернатива — крейт `sd-journal` 0.1.0: AGPL-3.0, не підходить. Чистий Rust `libsystemd` 0.7.2
+  читача журналу не має.
+
+### 9.3 Користувач без доступу до журналу
+
+Тестовий користувач `brama-noadm` (лише власна група):
+
+```
+$ journalctl -k -n 3
+Hint: You are currently not seeing messages from other users and the system.
+      Users in groups 'adm', 'systemd-journal' can see all messages.
+No journal files were opened due to insufficient permissions.          # код виходу 1
+$ python3 -c 'open("/var/log/journal/<machine-id>/system.journal","rb")'
+PermissionError: [Errno 13] Permission denied
+```
+
+Файли журналу: `root:systemd-journal 0640` + ACL `group:adm:r--`. `sd_journal_open` із
+`SD_JOURNAL_SYSTEM` при цьому успішний, але без жодного файла: порожньо, без помилки.
+
+Надійна ознака: `Journal::usage()` (`sd_journal_get_usage`, сума розмірів **відкритих** файлів)
+дорівнює 0 для журналу з `SD_JOURNAL_SYSTEM`. Тоді показуємо статус-сторінку «немає доступу».
+
+### 9.4 Інші префікси та формати
+
+`nft list ruleset | grep "log prefix"` при `LogDenied=all`, з інтерфейсами в public, block і drop та
+icmp-block у public:
+
+```
+STATE_INVALID_DROP: ×2           FINAL_REJECT: ×2          RFC3964_IPv4_REJECT: ×2
+rpfilter_DROP:                   filter_IN_<зона>_<REJECT|DROP>:   filter_FWD_<зона>_<REJECT|DROP>:
+filter_zone_public_HOST_ICMP_BLOCK:                               # новий — icmp-block зони
+```
+
+Префікси `filter_*` з'являються лише для зон з інтерфейсами чи джерелами. Політики з ціллю
+`CONTINUE` (як `allow-host-ipv6`) не логують.
+
+Справжні рядки (стенд: мережевий простір імен за veth з VLAN 10, `tests/vm/recon/logdenied-craft.py`
+для штучних пакетів), 12 штук у `crates/brama-sys/tests/fixtures/logdenied-extra.{txt,jsonl}`:
+
+- **ICMP/ICMPv6 (icmp-block echo-request, ping з хоста):**
+  `filter_zone_public_HOST_ICMP_BLOCK: … PROTO=ICMP TYPE=8 CODE=0 ID=36536 SEQ=1` і
+  `… PROTO=ICMPv6 TYPE=128 CODE=0 …`.
+  - Ключ `ID=` трапляється двічі (IP і ICMP).
+- **ICMP-помилка** (port-unreachable про пакет, якого не було) → `STATE_INVALID_DROP`.
+  - Цитований пакет іде в дужках зі своїми `SRC=`/`DST=`/`DPT=`:
+    `PROTO=ICMP TYPE=3 CODE=3 [SRC=10.97.0.1 DST=10.97.0.2 … PROTO=UDP SPT=5353 DPT=9 LEN=8 ]`.
+  - Поля в дужках не належать зовнішньому пакету.
+- **TCP із SYN і FIN** → `STATE_INVALID_DROP: … SYN FIN URGP=0`.
+- **Підроблене IPv6-джерело** → `rpfilter_DROP: … SRC=2001:0db8:…:0005 … PROTO=UDP … DPT=7000`.
+- **Фрагменти** (UDP 4000 байт IPv4, 3000 байт IPv6) збираються conntrack до фільтра. У журналі —
+  один рядок із повним `LEN=4028`, без ознак фрагментації.
+- **VLAN:**
+  - `IN=veth-brama.10` (підінтерфейс);
+  - `MAC=` — 14 байт без тегу (`…:08:00`).
+- **Власний мультикаст, повернутий петлею** (avahi на `veth-brama.10`):
+  `MAC=` **порожній**, `SRC=` — власна адреса, `DST=224.0.0.251` / `ff02::fb`.
+- **Пересилання** (інтерфейс у drop, `ip_forward=1` тимчасово):
+  `filter_FWD_drop_DROP: IN=veth-brama.10 OUT=enp5s0 …`.
+
+Після розвідки:
+
+- LogDenied — `off`;
+- icmp-block знято;
+- dummy-інтерфейси, veth і простір імен видалено;
+- `ip_forward=0`;
+- тестового користувача `brama-noadm` залишено до сценарію 7 завдання 06 і видалено після нього
+  (`docs/tests/06-manual.md`).

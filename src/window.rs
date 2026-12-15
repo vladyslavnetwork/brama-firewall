@@ -8,6 +8,7 @@ use gettextrs::gettext;
 use gtk::{gio, glib};
 
 use crate::backends::Backends;
+use crate::journal_page::BramaJournalPage;
 use crate::listeners_page::BramaListenersPage;
 use crate::overview_page::BramaOverviewPage;
 use crate::zones_page::BramaZonesPage;
@@ -26,6 +27,8 @@ mod imp {
         pub zones_page: TemplateChild<BramaZonesPage>,
         #[template_child]
         pub listeners_page: TemplateChild<BramaListenersPage>,
+        #[template_child]
+        pub journal_page: TemplateChild<BramaJournalPage>,
         #[template_child]
         pub split_view: TemplateChild<adw::NavigationSplitView>,
         #[template_child]
@@ -46,6 +49,7 @@ mod imp {
             BramaOverviewPage::ensure_type();
             BramaZonesPage::ensure_type();
             BramaListenersPage::ensure_type();
+            BramaJournalPage::ensure_type();
             klass.bind_template();
         }
 
@@ -96,7 +100,9 @@ mod imp {
                             let backends = Rc::new(backends);
                             obj.imp().overview_page.set_backends(backends.clone());
                             obj.imp().zones_page.set_backends(backends.clone());
-                            obj.imp().listeners_page.set_backends(backends);
+                            obj.imp().listeners_page.set_backends(backends.clone());
+                            obj.imp().journal_page.set_backends(backends.clone());
+                            obj.imp().follow_journal(&backends);
                         }
                         Err(err) => obj.add_toast(adw::Toast::new(
                             &gettext("Could not connect to the system bus: {error}")
@@ -109,6 +115,18 @@ mod imp {
     }
 
     impl BramaWindow {
+        /// The journal is followed only while the window is shown.
+        pub(super) fn follow_journal(&self, backends: &Rc<Backends>) {
+            let obj = self.obj();
+            if obj.is_mapped() {
+                backends.journal.start();
+            }
+            let journal = backends.journal.clone();
+            obj.connect_map(move |_| journal.start());
+            let journal = backends.journal.clone();
+            obj.connect_unmap(move |_| journal.stop());
+        }
+
         /// Selects the sidebar row of a page, which shows it.
         fn select_page(&self, name: &str) {
             let mut index = 0;

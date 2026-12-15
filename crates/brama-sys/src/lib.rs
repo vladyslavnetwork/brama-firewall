@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! System readers of Brama Firewall: listening sockets via `sock_diag`,
-//! interfaces via `NETLINK_ROUTE`, processes from `/proc` and units from
-//! the cgroup tree.
+//! interfaces via `NETLINK_ROUTE`, processes from `/proc`, units from the
+//! cgroup tree, LogDenied lines of the kernel journal and port names of
+//! `/etc/services`.
 //!
-//! Everything here works without privileges; parsers are tested on fixtures
-//! recorded in the test VM (see `docs/recon.md` §5).
+//! Everything here works without privileges (the journal for members of
+//! `adm`); parsers are tested on fixtures recorded in the test VM (see
+//! `docs/recon.md` §4, §5, §9).
 
 mod cgroup;
 mod interfaces;
+pub mod journal;
+pub mod logdenied;
 mod netlink;
 mod processes;
+mod services;
 mod sockets;
 
 use std::collections::{HashMap, HashSet};
@@ -19,6 +24,7 @@ use brama_core::{Interface, Listener, Socket};
 pub use cgroup::{CgroupPaths, owner};
 pub use interfaces::{RawInterface, interfaces};
 pub use processes::{own_processes, user_names};
+pub use services::PortNames;
 pub use sockets::{RawSocket, listening_sockets};
 
 #[derive(Debug, thiserror::Error)]
@@ -27,6 +33,9 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("malformed kernel reply: {0}")]
     Malformed(&'static str),
+    /// Not in the groups that may read the system journal.
+    #[error("the system journal is not readable")]
+    JournalDenied,
 }
 
 impl From<rustix::io::Errno> for Error {
@@ -134,6 +143,7 @@ impl Reader {
                     ipv6_disabled: i.ipv6_disabled,
                     route_localnet: i.route_localnet,
                     addresses: i.addresses,
+                    broadcasts: i.broadcasts,
                 })
                 .collect(),
         }

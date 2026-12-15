@@ -43,6 +43,8 @@ gtk = { package = "gtk4", version = "0.11", features = ["v4_22"] }
 adw = { package = "libadwaita", version = "0.9", features = ["v1_9"] }
 # Use the gettext implementation from glibc instead of building a bundled copy.
 gettext-rs = { version = "0.9", features = ["gettext-system"] }
+# g_unix_fd_add: waking on the journal's descriptor (docs/recon.md §9.2).
+glib-unix = "0.22"
 brama-core.workspace = true
 brama-dbus.workspace = true
 brama-sys.workspace = true

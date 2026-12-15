@@ -7,6 +7,8 @@ use brama_dbus::{FirewallD, NetworkManager, PolkitAuthority, ServiceCache};
 use brama_sys::Snapshot;
 use gtk::gio;
 
+use crate::journal_watch::JournalWatch;
+
 /// The backends of the application. The D-Bus ones share one system bus
 /// connection (firewalld checks the same sender polkit is asked about).
 #[derive(Debug, Clone)]
@@ -18,6 +20,8 @@ pub struct Backends {
     pub services: Rc<ServiceCache>,
     /// Reader of listening sockets, used on a worker thread.
     pub sockets: Arc<Mutex<brama_sys::Reader>>,
+    /// Refused packets, followed while the window is shown.
+    pub journal: Rc<JournalWatch>,
 }
 
 impl Backends {
@@ -29,6 +33,7 @@ impl Backends {
             authority: PolkitAuthority::new(bus),
             services: Rc::new(ServiceCache::default()),
             sockets: Arc::new(Mutex::new(brama_sys::Reader::new())),
+            journal: JournalWatch::new(),
         })
     }
 

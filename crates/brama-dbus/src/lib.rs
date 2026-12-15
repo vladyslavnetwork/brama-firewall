@@ -10,6 +10,7 @@ pub mod authority;
 pub mod error;
 pub mod firewall;
 pub mod listeners;
+pub mod log_denied;
 pub mod network;
 pub mod overview;
 pub mod proxies;
@@ -26,6 +27,7 @@ pub use firewall::{
     available_services,
 };
 pub use listeners::{ServiceCache, load_firewall_state};
+pub use log_denied::{LOG_DENIED_VALUES, runtime_only_rules};
 pub use network::{NetworkBackend, NetworkEvent, NetworkManager};
 pub use overview::load_overview;
 pub use zones::{ZoneData, load_zone};

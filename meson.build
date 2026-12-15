@@ -14,6 +14,8 @@ gettext_package = meson.project_name()
 
 dependency('gtk4', version: '>= 4.22')
 dependency('libadwaita-1', version: '>= 1.9')
+# sd-journal for the «Log» screen (crate systemd).
+dependency('libsystemd')
 
 cargo = find_program('cargo')
 blueprint_compiler = find_program('blueprint-compiler')

@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+using Gtk 4.0;
+using Adw 1;
+
+template $BramaJournalPage: Adw.Bin {
+  child: Stack stack {
+    StackPage {
+      name: "log";
+
+      child: ScrolledWindow {
+        vexpand: true;
+        hscrollbar-policy: never;
+
+        child: Adw.Clamp {
+          maximum-size: 720;
+
+          child: Box {
+            orientation: vertical;
+            spacing: 24;
+            margin-top: 24;
+            margin-bottom: 24;
+            margin-start: 12;
+            margin-end: 12;
+
+            Label {
+              label: _("Who knocked: connections the firewall refused, grouped by sender and port.");
+              wrap: true;
+              xalign: 0;
+
+              styles [
+                "dim-label",
+              ]
+            }
+
+            Adw.PreferencesGroup {
+              title: _("Logging");
+
+              Adw.ActionRow log_denied_row {
+                title: _("Logging of refused packets");
+                subtitle-selectable: true;
+                use-markup: false;
+
+                [suffix]
+                Button unlock_button {
+                  label: _("Unlock");
+                  valign: center;
+                  visible: false;
+
+                  styles [
+                    "flat",
+                  ]
+                }
+
+                [suffix]
+                Button change_button {
+                  label: _("Change…");
+                  valign: center;
+                }
+              }
+            }
+
+            Adw.PreferencesGroup {
+              title: _("Filter");
+
+              Adw.ComboRow period_row {
+                title: _("Period");
+
+                model: StringList {
+                  strings [
+                    _("Last 15 minutes"),
+                    _("Last hour"),
+                    _("Last 24 hours"),
+                    _("Last 7 days"),
+                  ]
+                };
+              }
+
+              Adw.ComboRow zone_row {
+                title: _("Zone");
+              }
+
+              Adw.EntryRow search_row {
+                title: _("Search by IP address");
+                input-purpose: free_form;
+              }
+
+              Adw.SwitchRow broadcast_row {
+                title: _("Hide broadcasts");
+                subtitle: _("Packets to everyone on the network, such as device discovery");
+                active: true;
+              }
+            }
+
+            Adw.PreferencesGroup events_group {
+              title: _("Refused Packets");
+            }
+          };
+        };
+      };
+    }
+
+    StackPage {
+      name: "denied";
+
+      child: Adw.StatusPage denied_page {
+        icon-name: "action-unavailable-symbolic";
+        title: _("The System Journal Is Not Readable");
+        vexpand: true;
+
+        child: Box {
+          orientation: vertical;
+          spacing: 12;
+          halign: center;
+
+          Label denied_command {
+            selectable: true;
+            wrap: true;
+
+            styles [
+              "monospace",
+            ]
+          }
+        };
+      };
+    }
+
+    StackPage {
+      name: "failed";
+
+      child: Adw.StatusPage failed_page {
+        icon-name: "dialog-error-symbolic";
+        title: _("Could Not Read the Journal");
+        vexpand: true;
+      };
+    }
+  };
+}

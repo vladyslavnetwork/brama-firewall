@@ -38,7 +38,7 @@ Dependencies on Ubuntu 26.04:
 
 ```sh
 sudo apt install cargo rustc meson ninja-build pkg-config \
-    libgtk-4-dev libadwaita-1-dev blueprint-compiler gettext \
+    libgtk-4-dev libadwaita-1-dev libsystemd-dev blueprint-compiler gettext \
     desktop-file-utils appstream libxml2-utils
 ```
 
