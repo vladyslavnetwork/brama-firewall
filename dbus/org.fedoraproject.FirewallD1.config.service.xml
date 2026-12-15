@@ -1,0 +1,184 @@
+<node name="/org/fedoraproject/FirewallD1/config/service/0">
+  <interface name="org.freedesktop.DBus.Introspectable">
+    <method name="Introspect">
+      <arg direction="out" type="s" />
+    </method>
+  </interface>
+  <interface name="org.freedesktop.DBus.Properties">
+    <method name="Get">
+      <arg direction="in" type="s" name="interface_name" />
+      <arg direction="in" type="s" name="property_name" />
+      <arg direction="out" type="v" />
+    </method>
+    <method name="GetAll">
+      <arg direction="in" type="s" name="interface_name" />
+      <arg direction="out" type="a{sv}" />
+    </method>
+    <method name="Set">
+      <arg direction="in" type="s" name="interface_name" />
+      <arg direction="in" type="s" name="property_name" />
+      <arg direction="in" type="v" name="new_value" />
+    </method>
+    <signal name="PropertiesChanged">
+      <arg type="s" name="interface_name" />
+      <arg type="a{sv}" name="changed_properties" />
+      <arg type="as" name="invalidated_properties" />
+    </signal>
+  </interface>
+  <interface name="org.fedoraproject.FirewallD1.config.service">
+    <method name="getSettings">
+      <arg direction="out" type="(sssa(ss)asa{ss}asa(ss))" />
+    </method>
+    <method name="getSettings2">
+      <arg direction="out" type="a{sv}" />
+    </method>
+    <method name="update">
+      <arg direction="in" type="(sssa(ss)asa{ss}asa(ss))" name="settings" />
+    </method>
+    <method name="update2">
+      <arg direction="in" type="a{sv}" name="settings" />
+    </method>
+    <method name="loadDefaults">
+    </method>
+    <signal name="Updated">
+      <arg type="s" name="name" />
+    </signal>
+    <method name="remove">
+    </method>
+    <signal name="Removed">
+      <arg type="s" name="name" />
+    </signal>
+    <method name="rename">
+      <arg direction="in" type="s" name="name" />
+    </method>
+    <signal name="Renamed">
+      <arg type="s" name="name" />
+    </signal>
+    <method name="getVersion">
+      <arg direction="out" type="s" />
+    </method>
+    <method name="setVersion">
+      <arg direction="in" type="s" name="version" />
+    </method>
+    <method name="getShort">
+      <arg direction="out" type="s" />
+    </method>
+    <method name="setShort">
+      <arg direction="in" type="s" name="short" />
+    </method>
+    <method name="getDescription">
+      <arg direction="out" type="s" />
+    </method>
+    <method name="setDescription">
+      <arg direction="in" type="s" name="description" />
+    </method>
+    <method name="getPorts">
+      <arg direction="out" type="a(ss)" />
+    </method>
+    <method name="setPorts">
+      <arg direction="in" type="a(ss)" name="ports" />
+    </method>
+    <method name="addPort">
+      <arg direction="in" type="s" name="port" />
+      <arg direction="in" type="s" name="protocol" />
+    </method>
+    <method name="removePort">
+      <arg direction="in" type="s" name="port" />
+      <arg direction="in" type="s" name="protocol" />
+    </method>
+    <method name="queryPort">
+      <arg direction="in" type="s" name="port" />
+      <arg direction="in" type="s" name="protocol" />
+      <arg direction="out" type="b" />
+    </method>
+    <method name="getProtocols">
+      <arg direction="out" type="as" />
+    </method>
+    <method name="setProtocols">
+      <arg direction="in" type="as" name="protocols" />
+    </method>
+    <method name="addProtocol">
+      <arg direction="in" type="s" name="protocol" />
+    </method>
+    <method name="removeProtocol">
+      <arg direction="in" type="s" name="protocol" />
+    </method>
+    <method name="queryProtocol">
+      <arg direction="in" type="s" name="protocol" />
+      <arg direction="out" type="b" />
+    </method>
+    <method name="getSourcePorts">
+      <arg direction="out" type="a(ss)" />
+    </method>
+    <method name="setSourcePorts">
+      <arg direction="in" type="a(ss)" name="ports" />
+    </method>
+    <method name="addSourcePort">
+      <arg direction="in" type="s" name="port" />
+      <arg direction="in" type="s" name="protocol" />
+    </method>
+    <method name="removeSourcePort">
+      <arg direction="in" type="s" name="port" />
+      <arg direction="in" type="s" name="protocol" />
+    </method>
+    <method name="querySourcePort">
+      <arg direction="in" type="s" name="port" />
+      <arg direction="in" type="s" name="protocol" />
+      <arg direction="out" type="b" />
+    </method>
+    <method name="getModules">
+      <arg direction="out" type="as" />
+    </method>
+    <method name="setModules">
+      <arg direction="in" type="as" name="modules" />
+    </method>
+    <method name="addModule">
+      <arg direction="in" type="s" name="module" />
+    </method>
+    <method name="removeModule">
+      <arg direction="in" type="s" name="module" />
+    </method>
+    <method name="queryModule">
+      <arg direction="in" type="s" name="module" />
+      <arg direction="out" type="b" />
+    </method>
+    <method name="getDestinations">
+      <arg direction="out" type="a{ss}" />
+    </method>
+    <method name="setDestinations">
+      <arg direction="in" type="a{ss}" name="destinations" />
+    </method>
+    <method name="getDestination">
+      <arg direction="in" type="s" name="family" />
+      <arg direction="out" type="s" />
+    </method>
+    <method name="setDestination">
+      <arg direction="in" type="s" name="family" />
+      <arg direction="in" type="s" name="address" />
+    </method>
+    <method name="removeDestination">
+      <arg direction="in" type="s" name="family" />
+    </method>
+    <method name="queryDestination">
+      <arg direction="in" type="s" name="family" />
+      <arg direction="in" type="s" name="address" />
+      <arg direction="out" type="b" />
+    </method>
+    <method name="getIncludes">
+      <arg direction="out" type="as" />
+    </method>
+    <method name="setIncludes">
+      <arg direction="in" type="as" name="includes" />
+    </method>
+    <method name="addInclude">
+      <arg direction="in" type="s" name="include" />
+    </method>
+    <method name="removeInclude">
+      <arg direction="in" type="s" name="include" />
+    </method>
+    <method name="queryInclude">
+      <arg direction="in" type="s" name="include" />
+      <arg direction="out" type="b" />
+    </method>
+  <property name="name" type="s" access="read" /><property name="filename" type="s" access="read" /><property name="path" type="s" access="read" /><property name="default" type="b" access="read" /><property name="builtin" type="b" access="read" /></interface>
+</node>

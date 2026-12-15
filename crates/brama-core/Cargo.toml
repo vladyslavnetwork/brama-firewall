@@ -1,0 +1,15 @@
+[package]
+name = "brama-core"
+description = "Domain model of Brama Firewall: pure types and logic, without GTK and without I/O"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+
+[lints]
+workspace = true

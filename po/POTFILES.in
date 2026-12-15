@@ -1,0 +1,5 @@
+data/io.github.vladyslavnetwork.BramaFirewall.desktop.in
+data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml
+data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in
+data/ui/window.blp
+src/main.rs

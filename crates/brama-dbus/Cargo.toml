@@ -1,0 +1,15 @@
+[package]
+name = "brama-dbus"
+description = "D-Bus proxies and backends for firewalld, NetworkManager and systemd"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+zbus.workspace = true
+
+[lints]
+workspace = true

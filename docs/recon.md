@@ -1,0 +1,384 @@
+# Brama Firewall — розвідка (завдання 01)
+
+Дата: 15.12.2026. Середовище: LXD-VM `brama-test` (`tests/vm/`), Ubuntu 26.04.1 LTS, сесія GNOME
+(Wayland), користувач `brama` (uid 1000, групи `adm`, `sudo`, `cdrom`, `dip`, `plugdev`) — як перший
+користувач після встановлення desktop. Команди нижче виконано у VM; `S` — запуск у сесії користувача:
+
+```sh
+S="systemd-run --user -M brama@ --wait --pipe --quiet"
+```
+
+Процес, запущений так, сидить у `user@1000.service/app.slice` — там само, де GNOME запускає застосунки
+(scope під `app.slice`). polkit зараховує його до активної локальної сесії (перевірено `pkcheck`, див. §2).
+
+> ⚠️ **Головне: архітектура потребує рішення.** У firewalld 2.3.1 з Ubuntu 26.04 читання вмісту зон
+> (runtime і permanent) вимагає пароля адміністратора, а запит polkit завжди інтерактивний. Деталі — §2.2,
+> наслідки — §7.
+
+## 1. Версії та збірка
+
+| Компонент | Версія в Ubuntu 26.04 | Звідки |
+| --- | --- | --- |
+| rustc / cargo (пакет `rustc`) | **1.93.1** | `apt-cache policy rustc` → `1.93.1ubuntu1` (resolute/main) |
+| rustc-1.97 (версійний пакет) | 1.97.1 | `resolute-updates`; лише як `rustc-1.97`, не за замовчуванням |
+| GTK | 4.22.4 (реліз: 4.22.2) | `libgtk-4-dev 4.22.4+ds-0ubuntu0.2` |
+| libadwaita | 1.9.1 (реліз: 1.9.0) | `libadwaita-1-dev 1.9.1-0ubuntu0.2` |
+| blueprint-compiler | 0.19.0 | |
+| meson | 1.10.1 | |
+| firewalld | 2.3.1 | `dpkg-query -W firewalld` у VM |
+| NetworkManager | 1.54.3 | |
+| polkitd | 127 | |
+| gnome-shell | 50.1 | |
+
+Рішення:
+- **MSRV = 1.93** (`rust-version` у `Cargo.toml`): це `rustc` за замовчуванням в архіві; Launchpad
+  збиратиме з ним без версійного пакета. `Cargo.lock` згенеровано MSRV-сумісним резолвером
+  (`Locking 126 packages to highest Rust 1.93 compatible versions`).
+- **`gtk4` 0.11 з `v4_22`** (crate MSRV 1.92), **`libadwaita` 0.9 з `v1_9`** (вимога архітектури
+  «мінімум `v1_7`» виконана), `gettext-rs` 0.9 з `gettext-system`, `zbus` 6.
+- Перевірка MSRV: у VM застосунок зібрано архівним toolchain:
+
+```
+$ cargo --version
+cargo 1.93.1 (083ac5135 2025-12-15) (built from a source tarball)
+$ cargo clippy --locked --workspace --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 51.21s
+$ cargo fmt --all --check && echo fmt-ok
+fmt-ok
+$ meson test -C ~/build
+1/4 brama-firewall:validate-desktop  OK
+2/4 brama-firewall:validate-gschema  OK
+3/4 brama-firewall:validate-metainfo OK
+4/4 brama-firewall:cargo-test        OK
+```
+
+- У gettext-rs 0.9 `setlocale` — `unsafe`. Він і не потрібен: GTK сам викликає `setlocale(LC_ALL, "")`
+  у `gtk_init`, тому застосунок лише прив'язує каталог (`bindtextdomain`), а перекладені рядки
+  запитує після `startup`. Встановлення `LANGUAGE` (архітектура, розділ «Мова інтерфейсу») лишається
+  єдиним місцем з `unsafe`.
+
+Порожнє вікно в сесії VM з `LANG=uk_UA.UTF-8` (дерево доступності, `tests/vm/atspi-dump.py`):
+
+```
+application: brama-firewall
+  frame: Брама
+      grouping: Брама
+          label: Огляд
+          label: Зони
+          label: Слухачі
+          label: Журнал
+      grouping: Огляд
+          panel: Огляд
+              label: Огляд
+              label: Що видно ззовні і хто стукає
+          ...
+              button: Minimize / Maximize / Close
+```
+
+Кнопки заголовка — рядки самого GTK; у VM немає `language-pack-gnome-uk`, тому вони англійською.
+
+## 2. Polkit
+
+### 2.1 Дії та фактичний результат для активної локальної сесії
+
+Неявні значення — з `pkaction --verbose`; фактичний результат — `pkcheck --process <pid gnome-shell
+користувача brama>` (сесія 2, `Active=yes Remote=no Type=wayland`), тобто з урахуванням правил
+`/usr/share/polkit-1/rules.d`. `challenge` = потрібен пароль (код 2).
+
+| Дія | any | inactive | active | **факт** |
+| --- | --- | --- | --- | --- |
+| org.fedoraproject.FirewallD1.all | auth_admin_keep | auth_admin_keep | auth_admin_keep | challenge |
+| org.fedoraproject.FirewallD1.config | auth_admin_keep | auth_admin_keep | auth_admin_keep | challenge |
+| org.fedoraproject.FirewallD1.config.info | auth_admin_keep | auth_admin_keep | auth_admin_keep | **challenge** |
+| org.fedoraproject.FirewallD1.direct | auth_admin_keep | auth_admin_keep | auth_admin_keep | challenge |
+| org.fedoraproject.FirewallD1.direct.info | auth_admin_keep | auth_admin_keep | auth_admin_keep | challenge |
+| org.fedoraproject.FirewallD1.info | yes | yes | yes | authorized |
+| org.fedoraproject.FirewallD1.policies | auth_admin_keep | auth_admin_keep | auth_admin_keep | challenge |
+| org.fedoraproject.FirewallD1.policies.info | auth_admin_keep | auth_admin_keep | auth_admin_keep | challenge |
+| org.freedesktop.NetworkManager.checkpoint-rollback | auth_admin_keep | auth_admin_keep | auth_admin_keep | challenge |
+| org.freedesktop.NetworkManager.enable-disable-connectivity-check | no | no | yes | authorized |
+| org.freedesktop.NetworkManager.enable-disable-network | no | no | yes | authorized |
+| org.freedesktop.NetworkManager.enable-disable-statistics | no | no | yes | authorized |
+| org.freedesktop.NetworkManager.enable-disable-wifi | no | no | yes | authorized |
+| org.freedesktop.NetworkManager.enable-disable-wimax | no | no | yes | authorized |
+| org.freedesktop.NetworkManager.enable-disable-wwan | no | no | yes | authorized |
+| org.freedesktop.NetworkManager.network-control | auth_admin | yes | yes | authorized |
+| org.freedesktop.NetworkManager.reload | auth_admin_keep | auth_admin_keep | auth_admin_keep | challenge |
+| org.freedesktop.NetworkManager.settings.modify.global-dns | auth_admin_keep | auth_admin_keep | auth_admin_keep | challenge |
+| org.freedesktop.NetworkManager.settings.modify.hostname | auth_admin_keep | auth_admin_keep | auth_admin_keep | challenge |
+| org.freedesktop.NetworkManager.settings.modify.own | auth_self_keep | yes | yes | authorized |
+| org.freedesktop.NetworkManager.settings.modify.system | auth_admin_keep | auth_admin_keep | auth_admin_keep | **authorized** (правило Ubuntu) |
+| org.freedesktop.NetworkManager.sleep-wake | no | no | no | not authorized |
+| org.freedesktop.NetworkManager.wifi.scan | auth_admin | yes | yes | authorized |
+| org.freedesktop.NetworkManager.wifi.share.open | no | no | yes | authorized |
+| org.freedesktop.NetworkManager.wifi.share.protected | no | no | yes | authorized |
+
+`settings.modify.system` дозволено правилом
+`/usr/share/polkit-1/rules.d/org.freedesktop.NetworkManager.rules`:
+
+```js
+if (action.id == "org.freedesktop.NetworkManager.settings.modify.system" &&
+    subject.local && subject.active &&
+    (subject.isInGroup ("sudo") || subject.isInGroup ("netdev"))) {
+    return polkit.Result.YES;
+}
+```
+
+Для користувача поза `sudo`/`netdev` діє `auth_admin_keep`. Той самий процес поза сесією
+(`sudo -u brama`) отримує challenge:
+
+```
+## in session (systemd-run --user):
+org.freedesktop.NetworkManager.settings.modify.system: rc=0
+org.fedoraproject.FirewallD1.config.info: rc=2
+org.fedoraproject.FirewallD1.info: rc=0
+## no session (sudo -u brama):
+org.freedesktop.NetworkManager.settings.modify.system: rc=2
+org.fedoraproject.FirewallD1.config.info: rc=2
+org.fedoraproject.FirewallD1.info: rc=0
+```
+
+### 2.2 firewalld: в Ubuntu встановлено «серверну» політику
+
+firewalld постачає два варіанти політики; Ubuntu вибирає серверний (вищий пріоритет у
+`update-alternatives`):
+
+```
+$ update-alternatives --display org.fedoraproject.FirewallD1.policy
+org.fedoraproject.FirewallD1.policy - auto mode
+  link currently points to /usr/share/polkit-1/actions/org.fedoraproject.FirewallD1.server.policy.choice
+/usr/share/polkit-1/actions/org.fedoraproject.FirewallD1.desktop.policy.choice - priority 10
+/usr/share/polkit-1/actions/org.fedoraproject.FirewallD1.server.policy.choice - priority 20
+```
+
+Варіант desktop відрізняється лише `*.info`-діями (`config.info`, `direct.info`,
+`policies.info` = `yes`); `config`, `all`, `direct`, `policies` — `auth_admin_keep` в обох.
+
+Яку дію вимагає кожен метод (код `/usr/lib/python3/dist-packages/firewall/server/*.py`; методи без
+власного декоратора отримують `default_polkit_auth_required = PK_ACTION_CONFIG`). Без пароля доступні
+лише методи з дією `info`:
+
+| Дія | Методи (вибірка) |
+| --- | --- |
+| `info` (yes) | `getDefaultZone`, `getZones`, `getActiveZones`, `getZoneOfInterface`, `getZoneOfSource`, `queryPanicMode`, `listServices`, `getPolicies`, `getActivePolicies`, `getHelpers`, `getIPSets` |
+| `config.info` | **runtime-вміст зон**: `getZoneSettings2`, `getServices`, `queryService`, `getPorts`, `queryPort`, `getRichRules`, `queryMasquerade`, `getForwardPorts`, …; `getServiceSettings2`, `getPolicySettings`, **`getLogDenied`** |
+| `config` | усі зміни runtime (`addService`, `enablePanicMode`, `setLogDenied`, …) **і всі методи permanent-об'єктів, зокрема читання**: `config.getZoneNames`, `config.getZoneByName`, `config.zone.getSettings2`, а також `Properties.Get/GetAll` основного об'єкта |
+
+Перевірка викликами (поза сесією — polkit відповідає одразу, назва дії видна в помилці):
+
+```
+org.fedoraproject.FirewallD1.getDefaultZone             ('public',)
+org.fedoraproject.FirewallD1.zone.getActiveZones        ({'public': {'interfaces': ['enp5s0'], 'sources': []}},)
+org.fedoraproject.FirewallD1.queryPanicMode             (false,)
+org.fedoraproject.FirewallD1.zone.getZoneSettings2      DENIED Not Authorized(polkit): org.fedoraproject.FirewallD1.config.info
+org.fedoraproject.FirewallD1.getLogDenied               DENIED Not Authorized(polkit): org.fedoraproject.FirewallD1.config.info
+org.fedoraproject.FirewallD1.config.getZoneNames        DENIED Not Authorized(polkit): org.fedoraproject.FirewallD1.config
+org.fedoraproject.FirewallD1.config.zone.getSettings2   DENIED Not Authorized(polkit): org.fedoraproject.FirewallD1.config
+Properties.GetAll(org.fedoraproject.FirewallD1)         DENIED Not Authorized(polkit): org.fedoraproject.FirewallD1.config
+```
+
+**Запит авторизації завжди інтерактивний.** `firewall/server/decorators.py` викликає
+`CheckAuthorization(..., flags=1 /* AllowUserInteraction */, ...)` незалежно від прапорця
+`ALLOW_INTERACTIVE_AUTHORIZATION` у D-Bus-повідомленні, з тайм-аутом 60 с. У сесії читання зони
+відкриває діалог пароля GNOME Shell і висить до його закриття:
+
+```
+$ time $S gdbus call --system --timeout 70 --dest org.fedoraproject.FirewallD1 \
+    --object-path /org/fedoraproject/FirewallD1 \
+    --method org.fedoraproject.FirewallD1.zone.getZoneSettings2 public
+Error: GDBus.Error:org.freedesktop.DBus.Error.NoReply: Did not receive a reply. ...
+0.00user 0.00system 1:00.13elapsed
+$ journalctl -t polkitd
+polkitd[5900]: Operator of unix-session:1 FAILED to authenticate to gain authorization for action
+  org.fedoraproject.FirewallD1.config.info for system-bus-name::1.192 [<unknown>] (owned by unix-user:brama)
+```
+
+`auth_admin_keep` зберігає авторизацію для того самого суб'єкта (імені на шині) на кілька хвилин, тож
+довгоживучий процес питатиме пароль повторно.
+
+### 2.3 Чи змінюється `connection.zone` без пароля
+
+**Так**, для користувача в групі `sudo` або `netdev` в активній локальній сесії: Update2 проходить без
+запиту, для будь-якої зони, включно з `trusted`. Поза сесією — відмова:
+
+```
+## no session (sudo -u brama):
+Update2 refused: GDBus.Error:org.freedesktop.NetworkManager.Settings.PermissionDenied: Insufficient privileges
+## in session:
+Update2 ok: /org/freedesktop/NetworkManager/Settings/2 connection.zone='home'
+## trusted, in session:
+Update2 ok: /org/freedesktop/NetworkManager/Settings/2 connection.zone='trusted'
+trusted
+```
+
+(`tests/vm/recon/nm-set-zone.py` — той самий виклик, що робитиме застосунок: `GetSettings` → змінено
+лише `connection.zone` → `Update2(settings, flags=0x1 TO_DISK, {})`.)
+
+Чи можна звузити права до певних зон правилом polkit, не перевірялося: це залежить від того, чи
+передає NetworkManager у запит polkit подробиці зміни.
+
+## 3. Update2 з новим `connection.zone` для активного з'єднання
+
+**Так, зміна застосовується одразу**, без перепідключення: firewalld переносить інтерфейс у нову зону
+менш ніж за 0,2 с, applied connection пристрою теж оновлюється.
+
+```
+zone(nm)="" zone(firewalld)=public
+09:15:05.784  Update2 ok: /org/freedesktop/NetworkManager/Settings/2 connection.zone='home'
+09:15:05.946
+zone(nm)="home" zone(firewalld)=home        # 09:15:06.120
+$ firewall-cmd --get-active-zones
+home
+  interfaces: enp5s0
+public (default)
+applied connection zone: "zone" s "home"
+```
+
+Порожнє значення повертає інтерфейс у зону за замовчуванням (`public`).
+
+Зберігання (Ubuntu: NetworkManager пише в netplan). До першої зміни «Wired connection 1» жило лише в
+`/run/NetworkManager/system-connections/`; Update2 з `TO_DISK` створив
+`/etc/netplan/90-NM-<uuid>.yaml`, де зона лежить у `passthrough`:
+
+```yaml
+      networkmanager:
+        uuid: "007ba712-33cb-30be-b6be-61a037c9a739"
+        name: "Wired connection 1"
+        passthrough:
+          connection.zone: "home"
+```
+
+Очищення записує `connection.zone: ""`. Після перезавантаження VM зона збереглася
+(`after reboot: nm=home firewalld=home`). **Шлях об'єкта Settings після перезавантаження змінився**
+(`Settings/2` → `Settings/1`), тому з'єднання ідентифікуємо лише за UUID.
+
+## 4. Формат LogDenied (nftables-бекенд)
+
+`firewall-cmd --set-log-denied=unicast|all`; з хоста надіслано TCP SYN, UDP і broadcast на закриті
+порти VM. Префікси правил:
+
+```
+$ nft list ruleset | grep "log prefix"      # LogDenied=all
+ct state invalid log prefix "STATE_INVALID_DROP: "
+log prefix "FINAL_REJECT: "
+ip6 daddr { ... } log prefix "RFC3964_IPv4_REJECT: " reject with icmpv6 addr-unreachable
+iifname "enp5s0" log prefix "filter_IN_public_REJECT: "
+log prefix "filter_IN_public_REJECT: "
+iifname "enp5s0" oifname "enp5s0" log prefix "filter_FWD_public_REJECT: "
+meta nfproto ipv6 fib saddr . mark . iif check missing log prefix "rpfilter_DROP: " drop
+```
+
+У режимі `unicast` до кожного правила логування додано `meta pkttype host` (broadcast і multicast не
+журналюються), у режимі `all` — ні. Правило `rpfilter_DROP` логує завжди.
+
+Формат: `filter_<IN|FWD>_<зона>_<REJECT|DROP>: ` + стандартний рядок nf_log ядра
+(`IN= OUT= MAC= SRC= DST= LEN= … PROTO= SPT= DPT= …`), **з пробілом у кінці**. Ціль залежить від зони
+(`public` → `REJECT`, `drop` → `DROP`). Повідомлення ядра: `_TRANSPORT=kernel`, `SYSLOG_FACILITY=0`.
+
+Фікстури (8 реальних рядків: IPv4 і IPv6, TCP/UDP, broadcast, REJECT і DROP):
+- `crates/brama-sys/tests/fixtures/logdenied-nftables.txt` — поле `MESSAGE`, по рядку;
+- `crates/brama-sys/tests/fixtures/logdenied-nftables.jsonl` — `journalctl -k -o json` з
+  `MESSAGE, PRIORITY, SYSLOG_FACILITY, SYSLOG_IDENTIFIER, _TRANSPORT, _SOURCE_MONOTONIC_TIMESTAMP`.
+
+```
+filter_IN_public_REJECT: IN=enp5s0 OUT= MAC=00:16:3e:91:bc:62:00:16:3e:29:80:4f:08:00 SRC=10.209.73.1 DST=10.209.73.151 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=35945 DF PROTO=TCP SPT=33478 DPT=2222 WINDOW=64240 RES=0x00 SYN URGP=0 
+filter_IN_public_REJECT: IN=enp5s0 OUT= MAC=00:16:3e:91:bc:62:00:16:3e:29:80:4f:86:dd SRC=fd42:7070:c5e0:355a:0000:0000:0000:0001 DST=fd42:7070:c5e0:355a:0170:7c32:7254:96f5 LEN=80 TC=0 HOPLIMIT=64 FLOWLBL=674723 PROTO=TCP SPT=53090 DPT=4444 WINDOW=64800 RES=0x00 SYN URGP=0 
+filter_IN_drop_DROP: IN=enp5s0 OUT= MAC=00:16:3e:91:bc:62:00:16:3e:29:80:4f:08:00 SRC=10.209.73.1 DST=10.209.73.151 LEN=29 TOS=0x00 PREC=0x00 TTL=64 ID=31603 DF PROTO=UDP SPT=46190 DPT=161 LEN=9 
+```
+
+Член групи `adm` читає ці рядки без sudo:
+
+```
+$ sudo -u brama journalctl -k -g filter_IN_ -n 2 -q --no-pager
+2026-12-15T09:15:56+00:00 brama-test kernel: filter_IN_drop_DROP: IN=enp5s0 OUT= MAC=...
+```
+
+Зауваги: повторні SYN дають окремі рядки (групування «джерело → порт» це враховує); IPv6-адреси
+записано повністю, без скорочень.
+
+Після перевірки LogDenied у VM повернуто в `off`, зону — в порожню.
+
+## 5. sock_diag без привілеїв
+
+`ss` працює через `NETLINK_SOCK_DIAG`:
+
+```
+$ sudo -u brama strace -f -e trace=socket ss -H -ltn
+socket(AF_NETLINK, SOCK_RAW|SOCK_CLOEXEC, NETLINK_SOCK_DIAG) = 3
+socket(AF_NETLINK, SOCK_RAW|SOCK_CLOEXEC, NETLINK_ROUTE) = 4
+```
+
+Непривілейований користувач отримує всі слухаючі сокети системи з uid та inode (`ss` не друкує
+`uid:0`, тобто без `uid:` — root):
+
+```
+$ sudo -u brama ss -H -ltnue
+tcp LISTEN 0 4096   127.0.0.54:53   0.0.0.0:* uid:989  ino:7933  cgroup:/system.slice/systemd-resolved.service
+tcp LISTEN 0 4096      0.0.0.0:22   0.0.0.0:*          ino:16056 cgroup:/system.slice/ssh.socket
+tcp LISTEN 0 4096    127.0.0.1:631  0.0.0.0:*          ino:26771 cgroup:/system.slice/system-cups.slice/cups.service
+tcp LISTEN 0 5         0.0.0.0:8000 0.0.0.0:* uid:1000 ino:61341 cgroup:/user.slice/user-1000.slice/user@1000.service/app.slice/brama-listener.service
+tcp LISTEN 0 4096         [::]:22      [::]:*          ino:15294 cgroup:/system.slice/ssh.socket v6only:1
+udp UNCONN 0 0         0.0.0.0:5353 0.0.0.0:* uid:104  ino:24947 cgroup:/system.slice/avahi-daemon.service
+udp UNCONN 0 0       127.0.0.1:323  0.0.0.0:*          ino:24955 cgroup:/system.slice/chrony.service
+```
+
+Ім'я процесу (`-p`) — лише для власних сокетів, як і очікувалося:
+
+```
+$ sudo -u brama ss -H -ltnp
+LISTEN 0 4096   0.0.0.0:22   0.0.0.0:*
+LISTEN 0 5      0.0.0.0:8000 0.0.0.0:* users:(("python3",pid=15376,fd=3))
+```
+
+**Додаткова знахідка:** sock_diag без привілеїв повертає й cgroup сокета (`INET_DIAG_CGROUP_ID`). Звідси
+видно systemd-юніт будь-якого сокета, зокрема чужого і socket-activated (`ssh.socket`), без вгадувань за
+номером порту. Це точніше, ніж «системний процес + uid» у концепції. Як зіставляти cgroup id з юнітом
+(шлях у cgroupfs чи systemd D-Bus), вирішимо в завданні зі «Слухачами».
+
+## 6. Introspection XML і проксі zbus
+
+`dbus/` — повний XML об'єктів (`gdbus introspect --system --xml`):
+
+| Файл | Інтерфейси |
+| --- | --- |
+| `org.fedoraproject.FirewallD1.xml` | FirewallD1, .zone, .policy, .policies, .direct, .ipset |
+| `org.fedoraproject.FirewallD1.config.xml` | config, config.policies, config.direct |
+| `org.fedoraproject.FirewallD1.config.zone.xml` | config.zone |
+| `org.fedoraproject.FirewallD1.config.service.xml` | config.service |
+| `org.fedoraproject.FirewallD1.config.policy.xml` | config.policy |
+| `org.freedesktop.NetworkManager.xml` | NetworkManager |
+| `org.freedesktop.NetworkManager.Settings.xml` | Settings |
+| `org.freedesktop.NetworkManager.Settings.Connection.xml` | Settings.Connection |
+| `org.freedesktop.NetworkManager.Connection.Active.xml` | Connection.Active |
+| `org.freedesktop.NetworkManager.Device.Wired.xml` | Device, Device.Wired, Device.Statistics |
+| `org.freedesktop.systemd1.Manager.xml` | systemd1.Manager |
+| `org.freedesktop.systemd1.Socket.xml` | systemd1.Unit, systemd1.Socket |
+
+Проксі: `build-aux/generate-dbus-proxies.sh` (zbus-xmlgen 6.0.2) → `crates/brama-dbus/src/proxies/`,
+по модулю на XML-файл. У NetworkManager є застарілий метод `state` і властивість `State`; xmlgen робить
+з обох `fn state`, тож скрипт дає методу Rust-ім'я `state_method` (D-Bus-ім'я незмінне). Проксі
+проходять `clippy -D warnings`.
+
+## 7. Що це означає для архітектури (потрібне рішення)
+
+Факти з §2.2 суперечать припущенням `docs/architecture.md` («Читання runtime: `…FirewallD1.zone`»,
+«Читання/запис permanent: `config/zone/N`») і концепції («Огляд»: лічильник дозволених сервісів, банер
+runtime≠permanent; «Зони»; розрахунок експозиції в «Слухачах»):
+
+1. Без пароля застосунок бачить лише назви зон, активні зони, зону за замовчуванням і стан panic mode.
+   Вміст жодної зони (сервіси, порти) — ні runtime, ні permanent — без пароля адміністратора не читається.
+2. Читання permanent-конфігурації вимагає `config` — тієї самої дії, що й запис, і в обох варіантах
+   політики. Перемикання Ubuntu на desktop-політику цього не змінює.
+3. Будь-яке таке читання відкриває діалог пароля (firewalld не зважає на прапорець інтерактивності), тож
+   фоновий агент не може торкатися цих методів, а «оновлення лише із сигналів D-Bus + повне перечитування»
+   означатиме повторні запити пароля після закінчення `auth_admin_keep`.
+4. `getLogDenied` теж вимагає `config.info`: навіть показати, чи увімкнено LogDenied, без пароля неможливо.
+
+Варіанти, які варто обговорити в чаті проєкту (тут не реалізовано):
+- (а) Пароль один раз на запуск вікна й один процес-власник авторизації; фоновий агент працює лише з
+  NetworkManager та `info`-методами.
+- (б) Правило polkit або вибір desktop-політики дають `config.info` активній сесії. Це розширює права й
+  суперечить пункту архітектури «не встановлює правил, що розширюють права», а permanent все одно
+  лишається за `config`.
+- (в) Повідомити upstream firewalld / Ubuntu про `default_polkit_auth_required = PK_ACTION_CONFIG` для
+  getter-ів permanent-об'єктів.

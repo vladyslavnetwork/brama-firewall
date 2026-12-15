@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.vladyslavnetwork.BramaFirewall</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Brama Firewall</name>
+  <summary>See what is visible from outside and control the firewall</summary>
+  <description>
+    <p>Brama Firewall is a GNOME interface for firewalld. It answers one question: what on this computer can be reached from the network right now, who is knocking, and why.</p>
+  </description>
+  <developer id="io.github.vladyslavnetwork">
+    <name translate="no">vladyslavnetwork</name>
+  </developer>
+  <url type="homepage">https://github.com/vladyslavnetwork/brama-firewall</url>
+  <url type="bugtracker">https://github.com/vladyslavnetwork/brama-firewall/issues</url>
+  <url type="vcs-browser">https://github.com/vladyslavnetwork/brama-firewall</url>
+  <launchable type="desktop-id">io.github.vladyslavnetwork.BramaFirewall.desktop</launchable>
+  <translation type="gettext">brama-firewall</translation>
+  <content_rating type="oars-1.1"/>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <releases>
+    <release version="0.1.0" date="2026-12-15" type="development">
+      <description>
+        <p>Project skeleton.</p>
+      </description>
+    </release>
+  </releases>
+</component>

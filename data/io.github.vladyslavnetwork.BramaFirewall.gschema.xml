@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="brama-firewall">
+  <schema id="io.github.vladyslavnetwork.BramaFirewall" path="/io/github/vladyslavnetwork/BramaFirewall/">
+    <key name="language" type="s">
+      <default>''</default>
+      <summary>Interface language</summary>
+      <description>Language code of the interface (for example “uk” or “de”). An empty value follows the system language. Applied on the next start.</description>
+    </key>
+    <key name="background" type="b">
+      <default>false</default>
+      <summary>Run in the background</summary>
+      <description>Start at login without a window, watch for new networks and keep running when the window is closed.</description>
+    </key>
+  </schema>
+</schemalist>

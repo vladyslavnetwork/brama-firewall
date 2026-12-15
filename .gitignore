@@ -1,0 +1,6 @@
+/build/
+/_build/
+/target/
+*.ui~
+*.blp~
+/po/*.pot

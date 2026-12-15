@@ -1,0 +1,27 @@
+#cloud-config
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# First-boot configuration of the brama-test VM.
+# The test user mirrors the first user of an Ubuntu desktop install
+# (adm, sudo, …) and gets uid 1000 so that files in the shared /src
+# folder have the same owner inside and outside the VM.
+users:
+  - name: brama
+    gecos: Brama Test
+    uid: 1000
+    groups: [adm, sudo, cdrom, dip, plugdev]
+    shell: /bin/bash
+    lock_passwd: false
+# Test-only password for the isolated VM (GDM / polkit prompts).
+chpasswd:
+  expire: false
+  users:
+    - name: brama
+      password: brama
+      type: text
+# The network is handed over to NetworkManager in provision.sh, the way it is
+# on a desktop install, so cloud-init must not write its own netplan config.
+write_files:
+  - path: /etc/cloud/cloud.cfg.d/99-brama-disable-network-config.cfg
+    content: |
+      network: {config: disabled}

@@ -1,0 +1,107 @@
+# Ukrainian translation for brama-firewall.
+# Copyright (C) 2026 Brama Firewall contributors
+# This file is distributed under the same license as the brama-firewall package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: brama-firewall\n"
+"Report-Msgid-Bugs-To: https://github.com/vladyslavnetwork/brama-firewall/"
+"issues\n"
+"POT-Creation-Date: 2026-12-15 10:59+0200\n"
+"PO-Revision-Date: 2026-12-15 11:00+0200\n"
+"Last-Translator: vladyslavnetwork\n"
+"Language-Team: Ukrainian\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.desktop.in:2
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:6
+#: data/ui/window.blp:6 data/ui/window.blp:22 src/main.rs:38
+msgid "Brama Firewall"
+msgstr "Брама"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.desktop.in:3
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:7
+msgid "See what is visible from outside and control the firewall"
+msgstr "Що видно ззовні — і керування брандмауером"
+
+#. Translators: Search terms to find this application. Do NOT translate or localize the semicolons. The list MUST also end with a semicolon.
+#: data/io.github.vladyslavnetwork.BramaFirewall.desktop.in:10
+msgid "firewall;firewalld;network;port;security;zone;"
+msgstr ""
+"firewall;firewalld;network;port;security;zone;брандмауер;мережа;порт;безпека;"
+"зона;брама;"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:5
+msgid "Interface language"
+msgstr "Мова інтерфейсу"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:6
+msgid ""
+"Language code of the interface (for example “uk” or “de”). An empty value "
+"follows the system language. Applied on the next start."
+msgstr ""
+"Код мови інтерфейсу (наприклад, «uk» або «de»). Порожнє значення — мова "
+"системи. Застосовується під час наступного запуску."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:10
+msgid "Run in the background"
+msgstr "Працювати у фоні"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:11
+msgid ""
+"Start at login without a window, watch for new networks and keep running "
+"when the window is closed."
+msgstr ""
+"Запускатися під час входу без вікна, стежити за новими мережами й не "
+"завершуватися після закриття вікна."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:9
+msgid ""
+"Brama Firewall is a GNOME interface for firewalld. It answers one question: "
+"what on this computer can be reached from the network right now, who is "
+"knocking, and why."
+msgstr ""
+"Брама — інтерфейс GNOME для firewalld. Вона відповідає на одне питання: що "
+"на цьому комп'ютері зараз доступно з мережі, хто стукає і чому."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:31
+msgid "Project skeleton."
+msgstr "Каркас проєкту."
+
+#: data/ui/window.blp:47 data/ui/window.blp:130 data/ui/window.blp:136
+#: data/ui/window.blp:139
+msgid "Overview"
+msgstr "Огляд"
+
+#: data/ui/window.blp:63 data/ui/window.blp:145 data/ui/window.blp:149
+msgid "Zones"
+msgstr "Зони"
+
+#: data/ui/window.blp:79 data/ui/window.blp:156 data/ui/window.blp:160
+msgid "Listeners"
+msgstr "Слухачі"
+
+#: data/ui/window.blp:95 data/ui/window.blp:167 data/ui/window.blp:171
+msgid "Log"
+msgstr "Журнал"
+
+#: data/ui/window.blp:140
+msgid "What is visible from outside and who is knocking"
+msgstr "Що видно ззовні і хто стукає"
+
+#: data/ui/window.blp:150
+msgid "Services and ports allowed in each zone"
+msgstr "Сервіси й порти, дозволені в кожній зоні"
+
+#: data/ui/window.blp:161
+msgid "Programs waiting for incoming connections"
+msgstr "Програми, що чекають на вхідні з'єднання"
+
+#: data/ui/window.blp:172
+msgid "Connections blocked by the firewall"
+msgstr "З'єднання, заблоковані брандмауером"

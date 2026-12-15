@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Placeholder icon. SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <rect x="12" y="20" width="104" height="96" rx="12" fill="#3584e4"/>
+  <rect x="12" y="104" width="104" height="12" rx="6" fill="#1c71d8"/>
+  <path d="M40 104V64a24 24 0 0 1 48 0v40z" fill="#241f31"/>
+  <path d="M28 32h16v8H28zm28 0h16v8H56zm28 0h16v8H84z" fill="#99c1f1"/>
+</svg>

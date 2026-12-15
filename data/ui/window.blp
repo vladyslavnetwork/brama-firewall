@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+using Gtk 4.0;
+using Adw 1;
+
+template $BramaWindow: Adw.ApplicationWindow {
+  title: _("Brama Firewall");
+  default-width: 960;
+  default-height: 640;
+  width-request: 360;
+  height-request: 294;
+
+  Adw.Breakpoint {
+    condition ("max-width: 600sp")
+
+    setters {
+      split_view.collapsed: true;
+    }
+  }
+
+  content: Adw.NavigationSplitView split_view {
+    sidebar: Adw.NavigationPage {
+      title: _("Brama Firewall");
+      tag: "sidebar";
+
+      child: Adw.ToolbarView {
+        [top]
+        Adw.HeaderBar {}
+
+        content: ScrolledWindow {
+          hscrollbar-policy: never;
+
+          child: ListBox sidebar_list {
+            selection-mode: browse;
+
+            styles [
+              "navigation-sidebar",
+            ]
+
+            ListBoxRow {
+              name: "overview";
+
+              child: Box {
+                spacing: 12;
+
+                Image {
+                  icon-name: "security-high-symbolic";
+                }
+
+                Label {
+                  label: _("Overview");
+                  xalign: 0;
+                }
+              };
+            }
+
+            ListBoxRow {
+              name: "zones";
+
+              child: Box {
+                spacing: 12;
+
+                Image {
+                  icon-name: "network-wired-symbolic";
+                }
+
+                Label {
+                  label: _("Zones");
+                  xalign: 0;
+                }
+              };
+            }
+
+            ListBoxRow {
+              name: "listeners";
+
+              child: Box {
+                spacing: 12;
+
+                Image {
+                  icon-name: "network-transmit-receive-symbolic";
+                }
+
+                Label {
+                  label: _("Listeners");
+                  xalign: 0;
+                }
+              };
+            }
+
+            ListBoxRow {
+              name: "log";
+
+              child: Box {
+                spacing: 12;
+
+                Image {
+                  icon-name: "document-open-recent-symbolic";
+                }
+
+                Label {
+                  label: _("Log");
+                  xalign: 0;
+                }
+              };
+            }
+          };
+        };
+      };
+    };
+
+    content: Adw.NavigationPage content_page {
+      title: _("Overview");
+      tag: "content";
+
+      child: Adw.ToolbarView {
+        [top]
+        Adw.HeaderBar {}
+
+        content: Stack stack {
+          transition-type: crossfade;
+
+          StackPage {
+            name: "overview";
+            title: _("Overview");
+
+            child: Adw.StatusPage {
+              icon-name: "security-high-symbolic";
+              title: _("Overview");
+              description: _("What is visible from outside and who is knocking");
+            };
+          }
+
+          StackPage {
+            name: "zones";
+            title: _("Zones");
+
+            child: Adw.StatusPage {
+              icon-name: "network-wired-symbolic";
+              title: _("Zones");
+              description: _("Services and ports allowed in each zone");
+            };
+          }
+
+          StackPage {
+            name: "listeners";
+            title: _("Listeners");
+
+            child: Adw.StatusPage {
+              icon-name: "network-transmit-receive-symbolic";
+              title: _("Listeners");
+              description: _("Programs waiting for incoming connections");
+            };
+          }
+
+          StackPage {
+            name: "log";
+            title: _("Log");
+
+            child: Adw.StatusPage {
+              icon-name: "document-open-recent-symbolic";
+              title: _("Log");
+              description: _("Connections blocked by the firewall");
+            };
+          }
+        };
+      };
+    };
+  };
+}

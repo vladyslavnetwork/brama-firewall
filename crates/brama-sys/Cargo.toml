@@ -1,0 +1,15 @@
+[package]
+name = "brama-sys"
+description = "Readers for listening sockets (sock_diag), /proc and the kernel journal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+
+[lints]
+workspace = true
