@@ -98,6 +98,9 @@ mod tests {
             interface: Some(interface.into()),
             configured_zone: zone.map(str::to_owned),
             effective_zone: None,
+            external: false,
+            shared: false,
+            activated: true,
         }
     }
 

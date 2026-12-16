@@ -214,9 +214,11 @@ impl BramaJournalPage {
         self.imp().backends.replace(Some(backends.clone()));
         let page = self.downgrade();
         backends.journal.connect_changed(move || {
-            if let Some(page) = page.upgrade() {
-                page.schedule_render();
-            }
+            let Some(page) = page.upgrade() else {
+                return false;
+            };
+            page.schedule_render();
+            true
         });
         backends.journal.set_period(self.period());
         self.reload();

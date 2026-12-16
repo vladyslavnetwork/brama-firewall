@@ -12,6 +12,7 @@ cargo_build = find_program(meson.project_source_root() / 'build-aux' / 'cargo-bu
 cargo_env = environment()
 cargo_env.set('CARGO_HOME', meson.project_build_root() / 'cargo-home')
 cargo_env.set('BRAMA_LOCALEDIR', localedir)
+cargo_env.set('BRAMA_BIN_PATH', bindir / meson.project_name())
 cargo_env.set('BRAMA_RESOURCES_FILE', pkgdatadir / 'resources.gresource')
 
 custom_target(

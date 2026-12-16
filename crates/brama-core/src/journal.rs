@@ -16,7 +16,7 @@ use crate::zone_rules::Protocol;
 /// Microseconds since the Unix epoch, as the journal stores time.
 pub type Usec = u64;
 
-const MINUTE: Usec = 60_000_000;
+pub(crate) const MINUTE: Usec = 60_000_000;
 
 /// The firewall chain that refused the packet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

@@ -1,23 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod actions;
+mod agent;
+mod application;
 mod backends;
 mod config;
 mod journal_page;
 mod journal_watch;
 mod labels;
 mod listeners_page;
+mod network_question;
 mod overview_page;
 mod watch;
 mod window;
 mod zone_switcher;
 mod zones_page;
 
-use adw::prelude::*;
-use gettextrs::gettext;
 use gtk::{gio, glib};
-
-use crate::window::BramaWindow;
 
 /// Binds the message catalogue. The locale itself is set by GTK when it is
 /// initialised (in `startup`), so no translated string may be looked up
@@ -47,22 +46,5 @@ fn main() -> glib::ExitCode {
     };
     gio::resources_register(&resources);
 
-    let app = adw::Application::builder()
-        .application_id(config::APP_ID)
-        .resource_base_path(config::RESOURCE_BASE_PATH)
-        .build();
-
-    app.connect_startup(|_| {
-        glib::set_application_name(&gettext("Brama Firewall"));
-    });
-
-    app.connect_activate(|app| {
-        let window = match app.active_window() {
-            Some(window) => window,
-            None => BramaWindow::new(app).upcast(),
-        };
-        window.present();
-    });
-
-    app.run()
+    application::run()
 }

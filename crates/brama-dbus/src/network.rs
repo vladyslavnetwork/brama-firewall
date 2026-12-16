@@ -42,6 +42,13 @@ const NM_PATH: &str = "/org/freedesktop/NetworkManager";
 const SETTINGS_PATH: &str = "/org/freedesktop/NetworkManager/Settings";
 /// `NM_SETTINGS_UPDATE2_FLAG_TO_DISK`
 const UPDATE2_TO_DISK: u32 = 0x1;
+/// `NM_ACTIVATION_STATE_FLAG_EXTERNAL`: set up by someone else, NetworkManager
+/// only shows it (docs/recon.md §10.2).
+const ACTIVATION_STATE_FLAG_EXTERNAL: u32 = 0x80;
+/// `NM_SETTINGS_CONNECTION_FLAG_EXTERNAL`
+const SETTINGS_CONNECTION_FLAG_EXTERNAL: u32 = 0x8;
+/// `NM_ACTIVE_CONNECTION_STATE_ACTIVATED`
+const ACTIVE_CONNECTION_STATE_ACTIVATED: u32 = 2;
 
 #[derive(Debug, Clone)]
 pub struct NetworkManager {
@@ -85,7 +92,10 @@ impl NetworkManager {
 
         let settings: ConnectionProxy<'_> =
             nm_proxy!(self, ConnectionProxy<'_>, active.connection().await?)?;
-        let configured_zone = zone_from_settings(&settings.get_settings().await?)?;
+        let values = settings.get_settings().await?;
+        let configured_zone = zone_from_settings(&values)?;
+        let external = active.state_flags().await? & ACTIVATION_STATE_FLAG_EXTERNAL != 0
+            || settings.flags().await? & SETTINGS_CONNECTION_FLAG_EXTERNAL != 0;
 
         Ok(NetConnection {
             uuid,
@@ -94,6 +104,9 @@ impl NetworkManager {
             interface,
             configured_zone,
             effective_zone: None,
+            external,
+            shared: is_shared(&values),
+            activated: active.state().await? == ACTIVE_CONNECTION_STATE_ACTIVATED,
         })
     }
 
@@ -114,6 +127,18 @@ fn zone_from_settings(
         detail: format!("connection.zone: {err}"),
     })?;
     Ok(Some(zone.to_owned()).filter(|z| !z.is_empty()))
+}
+
+/// `ipv4.method` or `ipv6.method` is `shared`: the connection shares this
+/// computer's network out. A value of another type is not «shared».
+fn is_shared(settings: &HashMap<String, HashMap<String, zbus::OwnedVariant>>) -> bool {
+    ["ipv4", "ipv6"].iter().any(|group| {
+        settings
+            .get(*group)
+            .and_then(|g| g.get("method"))
+            .and_then(|method| <&str>::try_from(&**method).ok())
+            == Some("shared")
+    })
 }
 
 impl NetworkBackend for NetworkManager {
@@ -228,5 +253,25 @@ mod tests {
         );
         assert!(zone_from_settings(&settings(Some(zbus::Variant::from(7u32)))).is_err());
         assert_eq!(zone_from_settings(&HashMap::new()).ok(), Some(None));
+    }
+
+    #[test]
+    fn shared_connections() {
+        let method = |group: &str, value: &str| {
+            let mut settings = settings(None);
+            settings.insert(
+                group.to_owned(),
+                HashMap::from([(
+                    "method".to_owned(),
+                    zbus::OwnedVariant::try_from(zbus::Variant::from(value))
+                        .expect("plain string converts"),
+                )]),
+            );
+            settings
+        };
+        assert!(is_shared(&method("ipv4", "shared")));
+        assert!(is_shared(&method("ipv6", "shared")));
+        assert!(!is_shared(&method("ipv4", "auto")));
+        assert!(!is_shared(&settings(None)));
     }
 }

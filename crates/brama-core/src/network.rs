@@ -9,6 +9,8 @@ pub enum ConnectionKind {
     Wifi,
     Vpn,
     WireGuard,
+    /// Mobile broadband (GSM or CDMA).
+    Mobile,
     Bridge,
     Loopback,
     Other(String),
@@ -21,6 +23,7 @@ impl ConnectionKind {
             "802-11-wireless" => Self::Wifi,
             "vpn" => Self::Vpn,
             "wireguard" => Self::WireGuard,
+            "gsm" | "cdma" => Self::Mobile,
             "bridge" => Self::Bridge,
             "loopback" => Self::Loopback,
             other => Self::Other(other.to_owned()),
@@ -40,6 +43,16 @@ pub struct NetConnection {
     pub configured_zone: Option<String>,
     /// Zone firewalld applies to the interface; `None` when it has none.
     pub effective_zone: Option<String>,
+    /// NetworkManager only shows this connection: it was set up by someone
+    /// else, like the bridges of LXD or Docker, or loopback
+    /// (`NM_ACTIVATION_STATE_FLAG_EXTERNAL`, `NM_SETTINGS_CONNECTION_FLAG_EXTERNAL`;
+    /// docs/recon.md §10.2).
+    pub external: bool,
+    /// Shares this computer's connection out (`ipv4.method` or
+    /// `ipv6.method` = `shared`); NetworkManager puts it in `nm-shared`.
+    pub shared: bool,
+    /// Fully activated, not still connecting.
+    pub activated: bool,
 }
 
 impl NetConnection {
@@ -56,6 +69,12 @@ impl NetConnection {
             return false;
         }
         self.expected_zone(default_zone) != self.effective_zone.as_deref()
+    }
+
+    /// A network the user set up or joined, as opposed to one that
+    /// NetworkManager only shows, one shared out, or loopback.
+    pub fn is_users(&self) -> bool {
+        !self.external && !self.shared && self.kind != ConnectionKind::Loopback
     }
 
     /// Everything coming in is accepted on this connection. The LXD bridge is
@@ -83,6 +102,9 @@ pub(crate) fn connection(
         interface: interface.map(str::to_owned),
         configured_zone: configured.map(str::to_owned),
         effective_zone: effective.map(str::to_owned),
+        external: false,
+        shared: false,
+        activated: true,
     }
 }
 
@@ -105,6 +127,8 @@ mod tests {
             ConnectionKind::from_nm_type("wireguard"),
             ConnectionKind::WireGuard
         );
+        assert_eq!(ConnectionKind::from_nm_type("gsm"), ConnectionKind::Mobile);
+        assert_eq!(ConnectionKind::from_nm_type("cdma"), ConnectionKind::Mobile);
         assert_eq!(
             ConnectionKind::from_nm_type("bridge"),
             ConnectionKind::Bridge

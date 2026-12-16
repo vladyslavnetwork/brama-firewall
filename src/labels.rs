@@ -27,6 +27,7 @@ pub fn connection_kind(kind: &ConnectionKind) -> String {
         ConnectionKind::Wifi => gettext("Wi-Fi"),
         ConnectionKind::Vpn => gettext("VPN"),
         ConnectionKind::WireGuard => "WireGuard".to_owned(),
+        ConnectionKind::Mobile => gettext("Mobile broadband"),
         ConnectionKind::Bridge => gettext("Bridge"),
         ConnectionKind::Loopback => gettext("Loopback"),
         ConnectionKind::Other(nm_type) => nm_type.clone(),

@@ -644,3 +644,167 @@ filter_zone_public_HOST_ICMP_BLOCK:                               # новий �
 - `ip_forward=0`;
 - тестового користувача `brama-noadm` залишено до сценарію 7 завдання 06 і видалено після нього
   (`docs/tests/06-manual.md`).
+
+## 10. Фоновий режим, нові мережі, сповіщення (завдання 07, п. 0)
+
+VM `brama-test`: Ubuntu 26.04.1, gnome-session 50.1, gnome-shell 50.1, systemd 259.9,
+xdg-desktop-portal 1.21.1 (+ xdg-desktop-portal-gnome 50.0), NetworkManager 1.54.3, 2026-12-16.
+
+### 10.1 Автозапуск: умова GSettings не працює, портал Background працює
+
+**(а) `/etc/xdg/autostart/…desktop` з `AutostartCondition=GSettings …`.**
+
+- **Хто запускає автозапуск.** У сесії GNOME 50 це робить сам `gnome-session-service`
+  (`GsmManager: *** Adding autostart apps …`; процес потрапляє в scope
+  `app-gnome-<id>-<pid>.scope`, «Application launched by gnome-session-service»). Ціль systemd
+  `xdg-desktop-autostart.target` у сесії неактивна.
+- **`gnome-session-service`.** У рядках бінарника є `X-GNOME-Autostart-enabled` і
+  `X-systemd-skip`, але немає `AutostartCondition`.
+- **Перевірка на практиці** (повторний вхід після перезавантаження, ключ `background=false`).
+  Тестовий `~/.config/autostart/cond-test.desktop` з
+  `AutostartCondition=GSettings io.github.vladyslavnetwork.BramaFirewall background` усе одно
+  запустився:
+  `/tmp/cond-test-ran: Wed Dec 16 18:14:32 UTC 2026`. **Умова ігнорується.**
+- **`systemd-xdg-autostart-generator`** (для сесій, що ним користуються) перетворює умову на
+  `ExecCondition=gnome-systemd-autostart-condition …`. Цього бінарника в 26.04 немає: пакет
+  `gnome-session-bin` 50.1 містить лише `gnome-session`, `-ctl`, `-init-worker`, `-service`.
+  Тестовий файл (у тимчасовому `XDG_CONFIG_DIRS`, не в `/etc`):
+
+  ```
+  cond-test.desktop: ExecCondition executable gnome-systemd-autostart-condition not found, unit will not be started automatically: No such file or directory
+  cond-test.desktop: symlinking app-cond\x2dtest@autostart.service in xdg-desktop-autostart.target/.wants…
+  ```
+
+  У згенерованому юніті умову лише закоментовано
+  (`# ExecCondition using gnome-systemd-autostart-condition skipped due to missing binary.`), а
+  `Wants=` створено, тобто юніт теж стартує завжди.
+- **Як обходить Ubuntu.** Єдиний системний файл з такою умовою (`orca-autostart.desktop`) має
+  `X-systemd-skip=true`.
+
+Спосіб (а) ключа не враховує, тому відкинутий.
+
+**(б) Портал `org.freedesktop.portal.Background`.** Перевірено скриптом
+`tests/vm/recon/background-portal.py`:
+
+- спершу `org.freedesktop.host.portal.Registry.Register(app_id)` — так портал знає ідентифікатор
+  застосунку поза пісочницею;
+- потім `RequestBackground("", {autostart, commandline: [brama-firewall, --background]})`.
+
+Відповідь приходить одразу, без діалогу:
+
+```
+response: {'code': 0, 'results': {'background': True, 'autostart': True}}
+autostart file: io.github.vladyslavnetwork.BramaFirewall.desktop
+[Desktop Entry]
+Type=Application
+Name=Brama Firewall
+X-XDP-Autostart=io.github.vladyslavnetwork.BramaFirewall
+Exec=brama-firewall --background
+```
+
+- Файл пише сам портал у `~/.config/autostart`; `Name` бере з установленого .desktop.
+- `autostart: false` → `{'background': True, 'autostart': False}`, файл видалено.
+- Запису в PermissionStore для застосунку поза пісочницею немає (`No entry for background`).
+
+**Рішення:** портал (б).
+
+- Застосунок за кожного запуску й за кожної зміни ключа `background` викликає
+  `RequestBackground(autostart = background)`. Сам він файлів не пише.
+- Ключ можна змінити, коли процесу немає (`gsettings set`). Тоді файл лишається до наступного
+  запуску, тому процес, запущений з `--background` при `background=false`, синхронізує автозапуск
+  і завершується.
+- Meson для автозапуску нічого не встановлює: портал бере назву з .desktop, який уже
+  встановлюється.
+
+### 10.2 Згенеровані («зовнішні») з'єднання NM
+
+Перевірено скриптом `tests/vm/recon/nm-flags.py`. Стенд:
+
+- міст `brt0` з адресою, як `lxdbr0`/`docker0`, з veth у ньому;
+- окремий veth з адресою;
+- veth, яким керує NM: `nmcli connection add type ethernet ifname vext1`;
+- спільне з'єднання `ipv4.method=shared`.
+
+```
+'brt0' type=bridge if=brt0 zone='' settings.flags=UNSAVED|NM_GENERATED|VOLATILE|EXTERNAL state_flags=IS_MASTER|…|EXTERNAL
+'lo' type=loopback if=lo zone='' settings.flags=UNSAVED|NM_GENERATED|VOLATILE|EXTERNAL state_flags=…|EXTERNAL
+'brama-test-eth' type=802-3-ethernet if=vext1 zone='' ipv4.method=manual settings.flags=0 state_flags=LAYER2_READY|IP4_READY|IP6_READY
+'brama-test-shared' type=802-3-ethernet if=vtest1 zone='' ipv4.method=shared settings.flags=0 …
+'Wired connection 1' type=802-3-ethernet if=enp5s0 zone='' ipv4.method=auto settings.flags=0 …
+```
+
+- **Надійна ознака:**
+  - `Connection.Active.StateFlags & 0x80` (`NM_ACTIVATION_STATE_FLAG_EXTERNAL`);
+  - продубльована в `Settings.Connection.Flags & 0x8` (`NM_SETTINGS_CONNECTION_FLAG_EXTERNAL`,
+    разом із `NM_GENERATED` 0x2).
+  - Brama перевіряє обидва прапорці: досить будь-якого.
+- **veth, якими NM не керує** (у Ubuntu veth типово `unmanaged`), узагалі не стають активними
+  з'єднаннями.
+- **Зовнішній міст** у firewalld лишається без зони (`no zone`): NM не передає firewalld інтерфейси
+  зовнішніх з'єднань.
+- **Спільне з'єднання:** NM сам кладе його в зону `nm-shared`. Питати про нього не можна:
+  `ipv4.method=shared` (або `ipv6.method=shared`).
+- **Мережі, створені netplan/nmcli** (як у «Wired connection 1»), мають прапорці 0: це з'єднання
+  користувача.
+
+### 10.3 `gio::Notification` з кнопками в GNOME Shell 50
+
+Перевірено скриптом `tests/vm/recon/notify.py` від імені застосунку з установленим .desktop.
+Shell отримує сповіщення через `org.gtk.Notifications` (`GtkNotificationDaemonNotification`).
+
+- **Кнопки:**
+  - звичайне сповіщення показує банер без кнопок, кнопки з'являються після наведення чи
+    розгортання;
+  - з 5 кнопок показано **3** перші («Home / Work / Public»), тож три кнопки — межа.
+- **Дія з параметром:** натиск «Work» → у процесі `app.classify ('uuid-1', 'work')`, тобто дія
+  з `(ss)` доходить.
+  - GApplication мусить бути унікальним (ім'я на шині): з `NON_UNIQUE` дії не надходять.
+- **Терміновий пріоритет** (`URGENT`) показує сповіщення одразу розгорнутим.
+- **Процесу немає** (завершився після надсилання): натиск кнопки нічого не робить, у журналі
+  Shell:
+  `Failed to activate action for io.github.vladyslavnetwork.BramaFirewall: … ServiceUnknown: The name … was not provided by any .service files`.
+
+Отже, щоб дії працювали без процесу, застосунок має бути D-Bus-активованим:
+
+- `DBusActivatable=true` у .desktop;
+- `share/dbus-1/services/io.github.vladyslavnetwork.BramaFirewall.service` з
+  `Exec=… --gapplication-service`;
+- обидва файли встановлює Meson.
+
+### 10.4 Сигнали firewalld про зону інтерфейсу
+
+`gdbus monitor --system --dest org.fedoraproject.FirewallD1` від користувача `brama` (без пароля,
+без розблокування) під час змін:
+
+```
+firewall-cmd --zone=home --change-interface=vext1
+  → zone.ZoneChanged ('home', 'vext1'), zone.ZoneOfInterfaceChanged ('home', 'vext1')
+nmcli connection modify brama-test-eth connection.zone work
+  → zone.ZoneChanged ('work', 'vext1'), zone.ZoneOfInterfaceChanged ('work', 'vext1')
+nmcli connection modify brama-test-eth connection.zone ""
+  → zone.ZoneOfInterfaceChanged ('public', 'vext1')
+```
+
+- Сигнали надходять непривілейованому процесу; `getZoneOfInterface` — метод `info`.
+- Той самий сигнал firewalld шле і тоді, коли зону змінює NM. Тому зміну «поза NM» видно лише
+  порівнянням:
+  - ефективна зона ≠ `connection.zone` (або зоні за замовчуванням), і це стабільно після того,
+    як надійшли сигнали обох служб.
+  - Між сигналом `Updated` від NM і сигналом firewalld стан тимчасово розходиться, тож фон
+    перечитує стан після короткої паузи без сигналів.
+
+### 10.5 Режим паніки й перезавантаження firewalld (додатково до завдання 06)
+
+```
+# firewall-cmd --panic-on
+# gdbus call --system … -m org.fedoraproject.FirewallD1.setLogDenied unicast
+# firewall-cmd --query-panic        → yes
+# firewall-cmd --reload
+# firewall-cmd --query-panic        → yes
+```
+
+Режим паніки переживає перезавантаження, спричинене зміною LogDenied. Окреме попередження в
+діалозі LogDenied не потрібне. Після перевірки: `--panic-off`, LogDenied `off`.
+
+Стенд для сценаріїв завдання 07 (`brt0`, veth, з'єднання `brama-test-*`) прибирається після
+сценаріїв (`docs/tests/07-manual.md`).

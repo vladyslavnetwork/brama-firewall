@@ -16,7 +16,7 @@ use adw::subclass::prelude::*;
 use brama_core::{
     AccessLevel, Allowed, Banner, FirewallState, NetConnection, Overview, Period, SwitcherState,
 };
-use brama_dbus::{FirewallBackend, NetworkBackend};
+use brama_dbus::FirewallBackend;
 use brama_sys::Snapshot;
 use gettextrs::{gettext, ngettext};
 use gtk::glib;
@@ -195,9 +195,11 @@ impl BramaOverviewPage {
         self.imp().backends.replace(Some(backends.clone()));
         let page = self.downgrade();
         backends.journal.connect_changed(move || {
-            if let Some(page) = page.upgrade() {
-                page.render_blocked();
-            }
+            let Some(page) = page.upgrade() else {
+                return false;
+            };
+            page.render_blocked();
+            true
         });
         self.reload();
 
@@ -463,7 +465,7 @@ impl BramaOverviewPage {
             #[weak(rename_to = page)]
             self,
             async move {
-                if let Err(err) = backends.network.set_zone(&uuid, &zone).await {
+                if let Err(err) = backends.set_network_zone(&uuid, &zone).await {
                     page.toast(
                         &gettext("Could not change the zone: {error}")
                             .replace("{error}", &err.to_string()),

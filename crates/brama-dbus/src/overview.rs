@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Reads everything the «Overview» shows, within the current access level.
 
-use brama_core::{ConnectionKind, Overview};
+use brama_core::{ConnectionKind, NetConnection, Overview};
 
 use crate::{AuthorityBackend, FirewallBackend, NetworkBackend, Result};
 
@@ -55,6 +55,35 @@ where
     })
 }
 
+/// The active connections as the background process compares them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActiveNetworks {
+    /// Every active connection, with the zone firewalld applies.
+    pub connections: Vec<NetConnection>,
+    pub default_zone: Option<String>,
+}
+
+/// Reads the active connections and the zones firewalld applies to them.
+/// Only `info` methods of firewalld and NetworkManager properties: it never
+/// needs a password, so the background process may call it.
+pub async fn load_connections<F, N>(firewall: &F, network: &N) -> Result<ActiveNetworks>
+where
+    F: FirewallBackend,
+    N: NetworkBackend,
+{
+    let default_zone = Some(firewall.default_zone().await?).filter(|z| !z.is_empty());
+    let mut connections = network.active_connections().await?;
+    for connection in &mut connections {
+        if let Some(interface) = &connection.interface {
+            connection.effective_zone = firewall.zone_of_interface(interface).await?;
+        }
+    }
+    Ok(ActiveNetworks {
+        connections,
+        default_zone,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -70,6 +99,9 @@ mod tests {
             interface: Some(interface.into()),
             configured_zone: zone.map(Into::into),
             effective_zone: None,
+            external: false,
+            shared: false,
+            activated: true,
         }
     }
 
@@ -92,6 +124,23 @@ mod tests {
             ],
         );
         (firewall, network)
+    }
+
+    #[test]
+    fn background_reads_info_only() {
+        let (firewall, network) = setup();
+        let state = block_on(load_connections(&firewall, &network)).expect("loads");
+        assert_eq!(state.default_zone.as_deref(), Some("public"));
+        let zones: Vec<_> = state
+            .connections
+            .iter()
+            .map(|c| (c.uuid.as_str(), c.effective_zone.as_deref()))
+            .collect();
+        assert_eq!(
+            zones,
+            vec![("a", Some("home")), ("b", Some("work")), ("lo", None)]
+        );
+        assert_eq!(firewall.config_info_calls(), 0, "no config.info call");
     }
 
     #[test]

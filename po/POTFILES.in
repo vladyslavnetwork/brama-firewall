@@ -15,3 +15,6 @@ src/overview_page.rs
 src/window.rs
 src/zone_switcher.rs
 src/zones_page.rs
+src/agent.rs
+src/application.rs
+src/network_question.rs

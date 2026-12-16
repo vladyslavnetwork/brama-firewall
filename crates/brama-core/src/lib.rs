@@ -9,6 +9,7 @@ pub mod listeners;
 pub mod network;
 pub mod overview;
 pub mod runtime_only;
+pub mod zone_alerts;
 pub mod zone_choice;
 pub mod zone_rules;
 pub mod zones;
@@ -23,10 +24,14 @@ pub use listeners::{
     Exposure, FirewallState, Interface, InterfaceVerdict, Listener, ListenerFix, Owner, Path,
     Process, Reason, ServicePorts, Socket, Visibility, also_closed, visibility,
 };
-pub use network::{ConnectionKind, NetConnection};
+pub use network::{ConnectionKind, NetConnection, TRUSTED_ZONE};
 pub use overview::{Banner, Overview, Warning};
 pub use runtime_only::{
     RuleOwner, RuntimeOnly, SettingValue, Settings, lost_interfaces, runtime_only,
+};
+pub use zone_alerts::{
+    Alert, AlertSource, NetworkWatch, OWN_CHANGE_TTL, OwnChanges, WatchEvent, classify_zone_change,
+    should_ask,
 };
 pub use zone_choice::{SwitcherState, ZoneChoice};
 pub use zone_rules::{

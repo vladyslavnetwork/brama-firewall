@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
 use adw::subclass::prelude::*;
+use brama_core::NetConnection;
 use gettextrs::gettext;
 use gtk::{gio, glib};
 
 use crate::backends::Backends;
 use crate::journal_page::BramaJournalPage;
+use crate::labels;
 use crate::listeners_page::BramaListenersPage;
 use crate::overview_page::BramaOverviewPage;
 use crate::zones_page::BramaZonesPage;
@@ -37,6 +40,8 @@ mod imp {
         pub content_page: TemplateChild<adw::NavigationPage>,
         #[template_child]
         pub stack: TemplateChild<gtk::Stack>,
+        /// The open «What is this network?» dialog and its connection.
+        pub question: RefCell<Option<(String, adw::AlertDialog)>>,
     }
 
     #[glib::object_subclass]
@@ -95,9 +100,8 @@ mod imp {
                 #[weak]
                 obj,
                 async move {
-                    match Backends::connect().await {
+                    match Backends::shared().await {
                         Ok(backends) => {
-                            let backends = Rc::new(backends);
                             obj.imp().overview_page.set_backends(backends.clone());
                             obj.imp().zones_page.set_backends(backends.clone());
                             obj.imp().listeners_page.set_backends(backends.clone());
@@ -128,7 +132,7 @@ mod imp {
         }
 
         /// Selects the sidebar row of a page, which shows it.
-        fn select_page(&self, name: &str) {
+        pub(super) fn select_page(&self, name: &str) {
             let mut index = 0;
             while let Some(row) = self.sidebar_list.row_at_index(index) {
                 if row.widget_name() == name {
@@ -172,5 +176,105 @@ impl BramaWindow {
 
     pub fn add_toast(&self, toast: adw::Toast) {
         self.imp().toast_overlay.add_toast(toast);
+    }
+
+    /// Shows a page by its sidebar name, like `win.show-page`.
+    pub fn show_section(&self, name: &str) {
+        self.imp().select_page(name);
+    }
+
+    /// «What is this network?» for a network that just connected.
+    pub fn ask_network(&self, connection: &NetConnection, backends: Rc<Backends>) {
+        let imp = self.imp();
+        if let Some((uuid, dialog)) = imp.question.take() {
+            if uuid == connection.uuid {
+                imp.question.replace(Some((uuid, dialog)));
+                return;
+            }
+            dialog.close();
+        }
+        let uuid = connection.uuid.clone();
+        let dialog = crate::network_question::present(
+            self,
+            connection,
+            glib::clone!(
+                #[weak(rename_to = window)]
+                self,
+                #[strong]
+                uuid,
+                move |choice| {
+                    let backends = backends.clone();
+                    let uuid = uuid.clone();
+                    glib::spawn_future_local(async move {
+                        if let Err(err) = backends.set_network_zone(&uuid, choice.zone()).await {
+                            window.add_toast(adw::Toast::new(
+                                &gettext("Could not change the zone: {error}")
+                                    .replace("{error}", &err.to_string()),
+                            ));
+                        }
+                    });
+                }
+            ),
+        );
+        dialog.connect_closed(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move |closed| {
+                let imp = window.imp();
+                let current = imp.question.take();
+                // Keep a newer dialog.
+                if let Some((uuid, dialog)) = current
+                    && dialog != *closed
+                {
+                    imp.question.replace(Some((uuid, dialog)));
+                }
+            }
+        ));
+        imp.question.replace(Some((uuid, dialog)));
+    }
+
+    /// The zone of `uuid` was chosen elsewhere, or it disconnected.
+    pub fn answered(&self, uuid: &str) {
+        let open = self.imp().question.borrow().clone();
+        if let Some((open, dialog)) = open
+            && open == uuid
+        {
+            dialog.close();
+        }
+    }
+
+    /// Why a zone changed outside NetworkManager and how to return it.
+    /// Brama does not change zones of interfaces past NetworkManager
+    /// (docs/architecture.md).
+    pub fn explain_zone(&self, network: &str, interface: &str, zone: &str, expected: &str) {
+        let zone = if zone.is_empty() {
+            gettext("No zone")
+        } else {
+            labels::zone(zone)
+        };
+        let expected = if expected.is_empty() {
+            gettext("Not chosen")
+        } else {
+            labels::zone(expected)
+        };
+        let body = gettext(
+            "Something moved the interface {interface} of “{network}” to the zone “{zone}” directly in firewalld, not through NetworkManager. Brama does not change zones past NetworkManager.\n\nTo return the zone “{expected}”, reconnect to the network: NetworkManager applies its zone again. Restarting the firewall rules does the same, with the administrator password:",
+        )
+        .replace("{interface}", interface)
+        .replace("{network}", network)
+        .replace("{zone}", &zone)
+        .replace("{expected}", &expected);
+        let dialog = adw::AlertDialog::new(
+            Some(&gettext("Zone Changed Outside NetworkManager")),
+            Some(&body),
+        );
+        let command = gtk::Label::builder()
+            .label("sudo firewall-cmd --reload")
+            .selectable(true)
+            .css_classes(["monospace"])
+            .build();
+        dialog.set_extra_child(Some(&command));
+        dialog.add_response("close", &gettext("Close"));
+        dialog.present(Some(self));
     }
 }

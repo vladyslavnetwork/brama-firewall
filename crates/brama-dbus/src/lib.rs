@@ -13,6 +13,7 @@ pub mod listeners;
 pub mod log_denied;
 pub mod network;
 pub mod overview;
+pub mod portal;
 pub mod proxies;
 mod signals;
 pub mod zones;
@@ -29,7 +30,8 @@ pub use firewall::{
 pub use listeners::{ServiceCache, load_firewall_state};
 pub use log_denied::{LOG_DENIED_VALUES, runtime_only_rules};
 pub use network::{NetworkBackend, NetworkEvent, NetworkManager};
-pub use overview::load_overview;
+pub use overview::{ActiveNetworks, load_connections, load_overview};
+pub use portal::request_background;
 pub use zones::{ZoneData, load_zone};
 
 /// Stream of change notifications from a backend.

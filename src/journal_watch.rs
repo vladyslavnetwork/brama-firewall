@@ -44,7 +44,7 @@ pub struct JournalWatch {
     /// an older one is thrown away.
     generation: Cell<u64>,
     running: Cell<bool>,
-    listeners: RefCell<Vec<Box<dyn Fn()>>>,
+    listeners: RefCell<Vec<Box<dyn Fn() -> bool>>>,
 }
 
 impl std::fmt::Debug for JournalWatch {
@@ -93,15 +93,19 @@ impl JournalWatch {
         self.broadcasts.borrow().clone()
     }
 
-    /// Calls `callback` whenever the state or the packets change.
-    pub fn connect_changed(&self, callback: impl Fn() + 'static) {
+    /// Calls `callback` whenever the state or the packets change, until it
+    /// returns `false` (its page is gone: windows come and go while the
+    /// process lives in the background).
+    pub fn connect_changed(&self, callback: impl Fn() -> bool + 'static) {
         self.listeners.borrow_mut().push(Box::new(callback));
     }
 
     fn changed(&self) {
-        for listener in self.listeners.borrow().iter() {
-            listener();
-        }
+        // A listener may subscribe another one; none is borrowed meanwhile.
+        let mut kept: Vec<_> = self.listeners.take().into_iter().filter(|l| l()).collect();
+        let mut listeners = self.listeners.borrow_mut();
+        kept.append(&mut listeners);
+        *listeners = kept;
     }
 
     fn kept(&self) -> Period {

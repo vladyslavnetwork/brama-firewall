@@ -19,3 +19,9 @@ pub const RESOURCES_FILE: &str = match option_env!("BRAMA_RESOURCES_FILE") {
     Some(file) => file,
     None => "/usr/share/brama-firewall/resources.gresource",
 };
+
+/// The installed binary, for autostart.
+pub const BIN_PATH: &str = match option_env!("BRAMA_BIN_PATH") {
+    Some(path) => path,
+    None => "/usr/bin/brama-firewall",
+};

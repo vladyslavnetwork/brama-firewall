@@ -7,7 +7,7 @@
       <description>Language code of the interface (for example “uk” or “de”). An empty value follows the system language. Applied on the next start.</description>
     </key>
     <key name="background" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Run in the background</summary>
       <description>Start at login without a window, watch for new networks and keep running when the window is closed.</description>
     </key>
