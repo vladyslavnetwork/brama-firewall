@@ -1,0 +1,38 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+# The crates come from the second orig tarball (vendor/, see
+# src/meson.build); Cargo must never reach the network. Meson puts CARGO_HOME
+# inside the build directory.
+export CARGO_NET_OFFLINE = true
+
+# Line tables for the -dbgsym package (backtraces); the release profile has
+# none by default.
+export CARGO_PROFILE_RELEASE_DEBUG = line-tables-only
+# No build path in the binary (panic locations, vendored sources).
+export RUSTFLAGS += --remap-path-prefix=$(CURDIR)=/usr/src/brama-firewall
+
+ifneq (,$(filter parallel=%,$(DEB_BUILD_OPTIONS)))
+export CARGO_BUILD_JOBS = $(patsubst parallel=%,%,$(filter parallel=%,$(DEB_BUILD_OPTIONS)))
+endif
+
+%:
+	dh $@ --buildsystem=meson
+
+override_dh_auto_configure:
+	dh_auto_configure -- -Dprofile=default
+
+# The «core» suite (domain logic, the D-Bus layer against in-memory backends),
+# translations, desktop file, metainfo and schema. The «system» suite reads the
+# running kernel and is left to the test VM (tests/vm/).
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	meson test -C obj-$(DEB_HOST_GNU_TYPE) --no-rebuild --print-errorlogs --no-suite system
+endif
+
+# dh_clean removes *.orig files; the vendored crates ship Cargo.toml.orig,
+# listed in their .cargo-checksum.json, and Cargo refuses a crate without it.
+override_dh_clean:
+	dh_clean -Xvendor/

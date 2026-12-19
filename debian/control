@@ -1,0 +1,44 @@
+Source: brama-firewall
+Section: net
+Maintainer: Vladyslav Verkhusha <vladyslav.network@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ meson (>= 1.4),
+ rustc (>= 1.93),
+ cargo (>= 1.93),
+ pkgconf,
+ blueprint-compiler,
+ libgtk-4-dev (>= 4.22),
+ libadwaita-1-dev (>= 1.9),
+ libsystemd-dev,
+ gettext,
+ desktop-file-utils,
+ appstream,
+ libglib2.0-bin,
+Standards-Version: 4.7.3
+Homepage: https://github.com/vladyslavnetwork/brama-firewall
+Vcs-Browser: https://github.com/vladyslavnetwork/brama-firewall
+Vcs-Git: https://github.com/vladyslavnetwork/brama-firewall.git
+
+Package: brama-firewall
+Architecture: any
+Depends:
+ firewalld,
+ network-manager,
+ polkitd,
+ xdg-desktop-portal-gnome | xdg-desktop-portal-backend,
+ ${shlibs:Depends},
+ ${misc:Depends},
+Description: GNOME app for firewalld: what is reachable from the network
+ Brama Firewall answers one question: what on this computer can be reached
+ from the network right now, who is knocking, and why.
+ .
+ It shows the current network and its firewalld zone, the services and ports
+ each zone allows, the programs that listen and whether other computers can
+ reach them, and the connection attempts the firewall refused. In the
+ background it asks what a new network is and warns when something else
+ changes its zone.
+ .
+ Brama never runs as root: it talks to firewalld and NetworkManager over
+ D-Bus and asks for the administrator password through polkit only after a
+ button is pressed.

@@ -1,0 +1,10 @@
+version=4
+# Releases on GitHub carry two tarballs: the sources and the vendored crates
+# (component «vendor»), both made by scripts/make-release-tarballs.sh.
+opts="searchmode=plain" \
+  https://api.github.com/repos/vladyslavnetwork/brama-firewall/releases?per_page=50 \
+  https://github.com/vladyslavnetwork/brama-firewall/releases/download/v[\d.]+/@PACKAGE@-(\d[\d.]*)\.tar\.xz
+opts="searchmode=plain,component=vendor" \
+  https://api.github.com/repos/vladyslavnetwork/brama-firewall/releases?per_page=50 \
+  https://github.com/vladyslavnetwork/brama-firewall/releases/download/v[\d.]+/@PACKAGE@-(\d[\d.]*)-vendor\.tar\.xz \
+  same
