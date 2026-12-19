@@ -1,0 +1,75 @@
+name: Bug report
+description: Something in Brama Firewall does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Brama Firewall. A wrong «reachable from outside» verdict has its own form, and vulnerabilities go privately (see SECURITY.md).
+  - type: input
+    id: brama
+    attributes:
+      label: Brama version
+      description: "Main menu → About, or `apt policy brama-firewall`"
+      placeholder: 0.1.0-0ppa1~resolute1
+    validations:
+      required: true
+  - type: input
+    id: ubuntu
+    attributes:
+      label: Ubuntu version
+      description: "`lsb_release -ds`"
+      placeholder: Ubuntu 26.04 LTS
+    validations:
+      required: true
+  - type: input
+    id: firewalld
+    attributes:
+      label: firewalld version
+      description: "`firewall-cmd --version`"
+    validations:
+      required: true
+  - type: dropdown
+    id: polkit
+    attributes:
+      label: polkit policy of firewalld
+      description: "`update-alternatives --query org.fedoraproject.FirewallD1.policy` shows the chosen file in the «Value:» line (…server.policy.choice or …desktop.policy.choice)."
+      options:
+        - server (Ubuntu's default)
+        - desktop
+        - I don't know
+    validations:
+      required: true
+  - type: dropdown
+    id: ufw
+    attributes:
+      label: Is ufw active?
+      description: "`sudo ufw status`"
+      options:
+        - "No (Status: inactive, or ufw not installed)"
+        - "Yes (Status: active)"
+        - I don't know
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the Zones page
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Screenshots help. Errors Brama printed, if any: `journalctl --user -b | grep -i brama`.
+    validations:
+      required: true

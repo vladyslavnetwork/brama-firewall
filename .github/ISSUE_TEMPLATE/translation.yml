@@ -1,0 +1,37 @@
+name: Translation
+description: A wrong, unclear or missing translation.
+labels: [translation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Only the Ukrainian translation has been read by a native speaker so far. Corrections to the others are very welcome. A pull request against `po/LANG.po` works too.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - German (de)
+        - Spanish (es)
+        - French (fr)
+        - Italian (it)
+        - Polish (pl)
+        - Portuguese (pt)
+        - Ukrainian (uk)
+        - Other, a new language
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where
+      description: The page or dialog, and the text as it appears now. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested translation
+      description: And why, if it is not obvious (a term used by GNOME in your language, a wrong meaning, a too long text).
+    validations:
+      required: true

@@ -1,0 +1,65 @@
+name: Wrong «reachable from outside» verdict
+description: Brama says a program is or is not reachable from the network, and a real connection says otherwise.
+labels: [bug, verdict]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is the most important kind of bug. If Brama says something is **not** reachable but an attacker could reach it, and you think it can be exploited, please report it privately instead (Security tab → Report a vulnerability).
+  - type: input
+    id: brama
+    attributes:
+      label: Brama version
+      placeholder: 0.1.0-0ppa1~resolute1
+    validations:
+      required: true
+  - type: input
+    id: firewalld
+    attributes:
+      label: firewalld version
+      description: "`firewall-cmd --version`"
+    validations:
+      required: true
+  - type: textarea
+    id: verdict
+    attributes:
+      label: What Brama shows
+      description: The program, the address and port, and the verdict on the Listeners page (a screenshot is fine).
+    validations:
+      required: true
+  - type: textarea
+    id: sockets
+    attributes:
+      label: Listening sockets
+      description: |
+        Output of `sudo ss -tulpn`. You may remove lines of programs that have nothing to do with the problem, and replace user names or PIDs of other people's processes with `…`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: zones
+    attributes:
+      label: Zones
+      description: "Output of `sudo firewall-cmd --get-active-zones` and `sudo firewall-cmd --list-all --zone=ZONE` for the zone of the interface."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: Connection test
+      description: |
+        From **another** computer on the same network, for example `nc -vz ADDRESS PORT` (TCP) or `nc -vzu ADDRESS PORT` (UDP), and what it printed. Say which network both computers were on.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: ufw
+    attributes:
+      label: Is ufw active?
+      options:
+        - "No"
+        - "Yes"
+        - I don't know
+    validations:
+      required: true

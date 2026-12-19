@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/vladyslavnetwork/brama-firewall/security/advisories/new
+    about: Security problems go privately, see SECURITY.md. Please do not open a public issue.
+  - name: Security policy
+    url: https://github.com/vladyslavnetwork/brama-firewall/blob/main/SECURITY.md
+    about: What counts as a vulnerability and what to expect.

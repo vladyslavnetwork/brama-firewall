@@ -883,3 +883,104 @@ VM `brama-test`: Ubuntu 26.04.1, glibc 2.43, GTK 4.22, libadwaita 1.9, 2026-12-1
   `DoAction`, як Orca), `quit()` усередині активації кнопки знищує вікна до того, як GTK зібрав
   відповідь, і процес падає (`g_variant_new: expected GVariant of type '(so)'`, SIGABRT). Тому
   завершення відкладено до простою головного циклу (`idle_add_local_once`).
+
+## 12. Пакування (завдання 09, п. 0)
+
+### Rust у resolute
+
+- `rustc` і `cargo` в архіві resolute — **1.93.1ubuntu1** (є також пакети `rustc-1.91`, `-1.92`,
+  `-1.93`, `-1.97` з версійними іменами). Усі перевірки завдань 01–09 у VM `brama-test` ішли саме
+  на 1.93.1, тож MSRV 1.93 у `Cargo.toml` (`rust-version = "1.93"`) правильний і в
+  `Build-Depends` стоїть `rustc (>= 1.93), cargo (>= 1.93)`.
+- `cargo-deny` новіший за 0.21.0 потребує rustc 1.95; у VM для перевірки ліцензій поставлено
+  `cargo-deny@0.21.0` (не потрапляє в пакет і не впливає на збірку).
+
+### Залежності збірки в resolute
+
+| Пакет | Версія | Потрібно |
+| --- | --- | --- |
+| meson | 1.10.1 | ≥ 1.4 (`meson_version`) |
+| blueprint-compiler | 0.19.0 | — |
+| libgtk-4-dev | 4.22.4 | ≥ 4.22 |
+| libadwaita-1-dev | 1.9.1 | ≥ 1.9 |
+| libsystemd-dev | 259.9 | — |
+| gettext | 0.23.2 | — |
+| desktop-file-utils | 0.28 | тест `validate-desktop` |
+| appstream | 1.1.2 | тест `validate-metainfo` |
+
+Усі в main/universe resolute; sbuild із чистого chroot (`mmdebstrap --variant=buildd`,
+main + universe) зібрав пакет (див. `docs/tests/09-release.md`).
+
+### ID застосунку
+
+- `io.github.vladyslavnetwork.BramaFirewall` однаковий у всіх 105 входженнях: gschema,
+  `.desktop.in`, `metainfo.xml.in`, D-Bus `.service.in`, іконки (scalable і symbolic), шлях
+  ресурсів `/io/github/vladyslavnetwork/BramaFirewall/`, `src/config.rs`. Перейменування не
+  потрібне.
+- Автозапуск через портал Background і кнопки сповіщень перевірені із цим ID у завданнях 07–08.
+- `appstreamcli validate --pedantic` дає одне pedantic-зауваження `cid-contains-uppercase-letter`.
+  Це формат ID, який Flathub вимагає для проєктів на GitHub (`io.github.user.AppName`), і ID
+  фіксується до випуску, тож зауваження лишається свідомо. Помилок і попереджень немає.
+
+### Ліцензії
+
+- `LICENSE` — повний текст GPL-3 (sha256 збігається з `/usr/share/common-licenses/GPL-3`).
+- SPDX `GPL-3.0-or-later` однаковий у `Cargo.toml` (робочий простір і всі crates), `meson.build`,
+  `metainfo` (`project_license`) і «Про програму» (`gtk::License::Gpl30`, GTK показує «version 3
+  or later»).
+- Залежності: 141 crate. `cargo deny --offline check licenses` з `deny.toml` → «licenses ok».
+
+  | Ліцензія (SPDX з Cargo.toml) | Crates |
+  | --- | --- |
+  | `MIT OR Apache-2.0` / `Apache-2.0 OR MIT` / `MIT/Apache-2.0` | 78 |
+  | `MIT` | 52 |
+  | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | 3 |
+  | `Apache-2.0 WITH LLVM-exception` | 1 |
+  | `Apache-2.0` | 1 |
+  | `Unlicense OR MIT` (aho-corasick, memchr) | 2 |
+  | `LGPL-2.1-or-later WITH GCC-exception-2.0` (systemd 0.11.1, libsystemd-sys 0.10.0) | 2 |
+  | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` (r-efi) | 1 |
+  | `(MIT OR Apache-2.0) AND Unicode-3.0` (unicode-ident) | 1 |
+
+  Усі сумісні з GPL-3.0-or-later; замінювати нічого не довелося. Apache-2.0 сумісна з GPL-3 (не з
+  GPL-2); LGPL-2.1+ з винятком для лінкування дозволяє статичне лінкування в GPL-3-програму.
+- `debian/copyright` генерується з `Cargo.toml` вендорених crates скриптом
+  `scripts/gen-copyright.py` (ті самі поля `license`, що перевіряє cargo deny). Невідомий
+  ідентифікатор ліцензії зупиняє скрипт.
+
+### Вендоринг
+
+- `cargo vendor --locked --versioned-dirs` дає 141 crate, 12.8 МБ у `.tar.xz`. Два зайві
+  вкладення прибрано скриптом `scripts/make-release-tarballs.sh` (з правкою
+  `.cargo-checksum.json`, поле `package` лишається, тож перевірка проти `Cargo.lock` працює):
+  - `gettext-sys-*/gettext-1.0.tar.xz` (10 МБ) — вбудований вихідний код GNU gettext; з feature
+    `gettext-system` не використовується;
+  - `winapi-{x86_64,i686}-pc-windows-gnu-*/lib/` — ~2800 готових Windows-бібліотек `.a`
+    (~106 МБ без стиснення); на Linux не потрібні, а прекомпільовані бінарники в orig-тарболі
+    небажані.
+  Після цього — 10.0 МБ. Три порожні `.a` у тестових фікстурах `system-deps` лишаються.
+- `.cargo/config.toml` не може їхати у vendor-тарболі: dpkg-source розпаковує компонент
+  `vendor` у `vendor/`, а не в корінь. Тому Meson сам передає Cargo `--offline` і
+  `--config source.crates-io.replace-with="vendored-sources"` /
+  `source.vendored-sources.directory=…`, якщо в корені є `vendor/` (`src/meson.build`). Без
+  `vendor/` збірка для розробки йде як раніше.
+- `dh_clean` за замовчуванням видаляє `*.orig`; крейти з crates.io містять `Cargo.toml.orig`,
+  записаний у `.cargo-checksum.json`, і Cargo відмовляється збирати крейт без нього. Тому
+  `debian/rules` викликає `dh_clean -Xvendor/`.
+
+### ufw на чистій Ubuntu 26.04 desktop
+
+Чиста VM `brama-clean` (образ `ubuntu:26.04` + `ubuntu-desktop-minimal`, `tests/vm/provision-clean.sh`):
+
+- ufw встановлено, `ufw status` → `inactive`, у `/etc/ufw/ufw.conf` — `ENABLED=no`.
+- Проте `ufw.service` увімкнено і він **`ActiveState=active`, `SubState=exited`**: це oneshot з
+  `RemainAfterExit=yes`, `ExecStart=/usr/lib/ufw/ufw-init start quiet`, а `ufw-init` нічого не
+  робить, коли `ENABLED=no`.
+- **Висновок:** стан юніта systemd по D-Bus сам по собі не каже, чи ufw фільтрує — на
+  кожній чистій Ubuntu він «active». Завдання 09 припускало перевірку лише через systemd; це
+  дало б хибне попередження всім. Brama вважає ufw активним, коли `ufw.service` активний
+  (systemd `GetUnit` → `ActiveState`, без root) **і** в `/etc/ufw/ufw.conf` стоїть
+  `ENABLED=yes` (файл `-rw-r--r-- root`, читається будь-ким; `ufw enable`/`disable` міняють саме
+  його). Код: `brama_core::ufw`, `brama_dbus::systemd`, `brama_sys::read_ufw_conf`.
+- firewalld на чистій системі не встановлено; GDM і NetworkManager активні («Wired connection 1»
+  на `enp5s0`).
