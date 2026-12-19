@@ -1,0 +1,1327 @@
+# Portuguese translation of Brama Firewall.
+# This file is distributed under the same license as the brama-firewall package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: brama-firewall\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-19 08:06+0000\n"
+"PO-Revision-Date: 2026-12-19 12:00+0000\n"
+"Last-Translator: Brama Firewall contributors\n"
+"Language-Team: Portuguese\n"
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.desktop.in:2
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:6
+#: data/ui/window.blp:6 data/ui/window.blp:23 src/application.rs:112
+#: src/application.rs:363
+msgid "Brama Firewall"
+msgstr "Brama Firewall"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.desktop.in:3
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:7
+msgid "See what is visible from outside and control the firewall"
+msgstr "Veja o que é visível de fora e controle a firewall"
+
+#. Translators: Search terms to find this application. Do NOT translate or localize the semicolons. The list MUST also end with a semicolon.
+#: data/io.github.vladyslavnetwork.BramaFirewall.desktop.in:10
+msgid "firewall;firewalld;network;port;security;zone;"
+msgstr "firewall;firewalld;network;port;security;zone;rede;porta;segurança;zona;"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:6
+msgid "Interface language"
+msgstr "Idioma da interface"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:7
+msgid ""
+"Language code of the interface (for example “uk” or “de”). An empty value "
+"follows the system language. Applied on the next start."
+msgstr ""
+"Código do idioma da interface (por exemplo, «uk» ou «de»). Um valor vazio "
+"segue o idioma do sistema. Aplica-se no próximo arranque."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:11
+msgid "Run in the background"
+msgstr "Executar em segundo plano"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:12
+msgid ""
+"Start at login without a window, watch for new networks and keep running "
+"when the window is closed."
+msgstr ""
+"Iniciar ao entrar na sessão sem janela, vigiar redes novas e continuar a "
+"executar quando a janela é fechada."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:9
+msgid ""
+"Brama Firewall is a GNOME interface for firewalld. It answers one question: "
+"what on this computer can be reached from the network right now, who is "
+"knocking, and why."
+msgstr ""
+"O Brama Firewall é uma interface GNOME para o firewalld. Responde a uma "
+"pergunta: o que neste computador está acessível a partir da rede neste "
+"momento, quem está a bater à porta e porquê."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:31
+msgid "Project skeleton."
+msgstr "Esqueleto do projeto."
+
+#: data/ui/journal.blp:26
+msgid ""
+"Who knocked: connections the firewall refused, grouped by sender and port."
+msgstr ""
+"Quem bateu à porta: ligações recusadas pela firewall, agrupadas por "
+"remetente e porta."
+
+#: data/ui/journal.blp:36 src/preferences.rs:127 src/preferences.rs:131
+msgid "Logging"
+msgstr "Registo"
+
+#: data/ui/journal.blp:39 src/preferences.rs:137
+msgid "Logging of refused packets"
+msgstr "Registo de pacotes recusados"
+
+#: data/ui/journal.blp:45 data/ui/listeners.blp:46 data/ui/zones.blp:116
+#: src/overview_page.rs:367 src/preferences.rs:141
+msgid "Unlock"
+msgstr "Desbloquear"
+
+#: data/ui/journal.blp:56 src/preferences.rs:147
+msgid "Change…"
+msgstr "Alterar…"
+
+#: data/ui/journal.blp:63
+msgid "Filter"
+msgstr "Filtro"
+
+#: data/ui/journal.blp:66
+msgid "Period"
+msgstr "Período"
+
+#: data/ui/journal.blp:70
+msgid "Last 15 minutes"
+msgstr "Últimos 15 minutos"
+
+#: data/ui/journal.blp:71
+msgid "Last hour"
+msgstr "Última hora"
+
+#: data/ui/journal.blp:72
+msgid "Last 24 hours"
+msgstr "Últimas 24 horas"
+
+#: data/ui/journal.blp:73
+msgid "Last 7 days"
+msgstr "Últimos 7 dias"
+
+#: data/ui/journal.blp:79
+msgid "Zone"
+msgstr "Zona"
+
+#: data/ui/journal.blp:83
+msgid "Search by IP address"
+msgstr "Procurar por endereço IP"
+
+#: data/ui/journal.blp:88
+msgid "Hide broadcasts"
+msgstr "Ocultar difusões"
+
+#: data/ui/journal.blp:89
+msgid "Packets to everyone on the network, such as device discovery"
+msgstr "Pacotes para todos na rede, como a descoberta de dispositivos"
+
+#: data/ui/journal.blp:95
+msgid "Refused Packets"
+msgstr "Pacotes recusados"
+
+#: data/ui/journal.blp:107
+msgid "The System Journal Is Not Readable"
+msgstr "O diário do sistema não é legível"
+
+#: data/ui/journal.blp:132
+msgid "Could Not Read the Journal"
+msgstr "Não foi possível ler o diário"
+
+#: data/ui/listeners.blp:22
+msgid ""
+"Programs waiting for incoming connections, and whether other computers can "
+"reach them through the current zones."
+msgstr ""
+"Programas à espera de ligações de entrada, e se outros computadores os "
+"conseguem alcançar através das zonas atuais."
+
+#: data/ui/listeners.blp:32
+msgid "Visible from the Network"
+msgstr "Visíveis a partir da rede"
+
+#: data/ui/listeners.blp:37
+msgid "Possibly Visible"
+msgstr "Possivelmente visíveis"
+
+#: data/ui/listeners.blp:42 src/listeners_page.rs:324
+msgid "Unknown"
+msgstr "Desconhecido"
+
+#: data/ui/listeners.blp:57
+msgid "Listening, but Blocked"
+msgstr "À escuta, mas bloqueados"
+
+#: data/ui/listeners.blp:62
+msgid "Only on This Computer"
+msgstr "Apenas neste computador"
+
+#: data/ui/listeners.blp:68
+msgid "Nothing Is Listening"
+msgstr "Nada está à escuta"
+
+#: data/ui/listeners.blp:69
+msgid "No program waits for incoming connections."
+msgstr "Nenhum programa espera ligações de entrada."
+
+#: data/ui/overview.blp:27
+msgid "Current Network"
+msgstr "Rede atual"
+
+#: data/ui/overview.blp:46
+msgid "No Network"
+msgstr "Sem rede"
+
+#: data/ui/overview.blp:47
+msgid "This computer is not connected to a network."
+msgstr "Este computador não está ligado a nenhuma rede."
+
+#: data/ui/overview.blp:55
+msgid "Other Connections"
+msgstr "Outras ligações"
+
+#: data/ui/overview.blp:60
+msgid "Status"
+msgstr "Estado"
+
+#: data/ui/overview.blp:63
+msgid "Services allowed in this zone"
+msgstr "Serviços permitidos nesta zona"
+
+#: data/ui/overview.blp:71 data/ui/overview.blp:96
+msgid "Hidden by the system policy. Unlock to see it."
+msgstr "Oculto pela política do sistema. Desbloqueie para ver."
+
+#: data/ui/overview.blp:85
+msgid "Programs visible from the network"
+msgstr "Programas visíveis a partir da rede"
+
+#: data/ui/overview.blp:114
+msgid "Refused in the last hour"
+msgstr "Recusados na última hora"
+
+#: data/ui/overview.blp:115 src/overview_page.rs:339
+msgid "Packets"
+msgstr "Pacotes"
+
+#: data/ui/overview.blp:140 src/overview_page.rs:600
+msgid "Block Everything"
+msgstr "Bloquear tudo"
+
+#: data/ui/window.blp:33
+msgid "Main Menu"
+msgstr "Menu principal"
+
+#: data/ui/window.blp:59 data/ui/window.blp:121 data/ui/window.blp:133
+msgid "Overview"
+msgstr "Vista geral"
+
+#: data/ui/window.blp:76 data/ui/window.blp:140
+msgid "Zones"
+msgstr "Zonas"
+
+#: data/ui/window.blp:93 data/ui/window.blp:147
+msgid "Listeners"
+msgstr "Programas à escuta"
+
+#: data/ui/window.blp:110 data/ui/window.blp:154
+msgid "Log"
+msgstr "Registo"
+
+#: data/ui/window.blp:168
+msgid "_Preferences"
+msgstr "_Preferências"
+
+#: data/ui/window.blp:173
+msgid "_About Brama Firewall"
+msgstr "_Acerca do Brama Firewall"
+
+#: data/ui/zones.blp:29 src/labels.rs:10
+msgid "Home"
+msgstr "Casa"
+
+#: data/ui/zones.blp:34 src/labels.rs:11
+msgid "Work"
+msgstr "Trabalho"
+
+#: data/ui/zones.blp:39 src/labels.rs:12
+msgid "Public"
+msgstr "Pública"
+
+#: data/ui/zones.blp:44
+msgid "Others"
+msgstr "Outras"
+
+#: data/ui/zones.blp:50
+msgid "Other zones"
+msgstr "Outras zonas"
+
+#: data/ui/zones.blp:77
+msgid ""
+"This zone accepts every incoming connection. Use it only for networks you "
+"trust completely."
+msgstr ""
+"Esta zona aceita todas as ligações de entrada. Use-a apenas para redes em "
+"que confie totalmente."
+
+#: data/ui/zones.blp:97
+msgid "Zones of this list are shown read-only."
+msgstr "As zonas desta lista são mostradas apenas para leitura."
+
+#: data/ui/zones.blp:113
+msgid "The rules of this zone are hidden by the system policy"
+msgstr "As regras desta zona estão ocultas pela política do sistema"
+
+#: data/ui/zones.blp:143
+msgid ""
+"These are the rules in effect now. Whether they are saved for the next start "
+"is shown after unlocking."
+msgstr ""
+"Estas são as regras em vigor agora. Se estão guardadas para o próximo "
+"arranque é mostrado depois de desbloquear."
+
+#: data/ui/zones.blp:152
+msgid "Services"
+msgstr "Serviços"
+
+#: data/ui/zones.blp:156
+msgid "Add Service…"
+msgstr "Adicionar serviço…"
+
+#: data/ui/zones.blp:166
+msgid "Ports"
+msgstr "Portas"
+
+#: data/ui/zones.blp:170
+msgid "Add Port…"
+msgstr "Adicionar porta…"
+
+#: data/ui/zones.blp:180
+msgid "Advanced"
+msgstr "Avançado"
+
+#: data/ui/zones.blp:181
+msgid "Read-only"
+msgstr "Apenas leitura"
+
+#: src/actions.rs:30 src/actions.rs:44 src/actions.rs:51
+#: src/overview_page.rs:571 src/log_denied.rs:117 src/log_denied.rs:170
+msgid "Not unlocked"
+msgstr "Não desbloqueado"
+
+#: src/actions.rs:54 src/log_denied.rs:173
+msgid "The change failed: {error}"
+msgstr "A alteração falhou: {error}"
+
+#: src/actions.rs:58
+msgid "The change applies after the next start, but not now: {error}"
+msgstr "A alteração aplica-se após o próximo arranque, mas não agora: {error}"
+
+#: src/actions.rs:61
+msgid "The change applies now, but not after the next start: {error}"
+msgstr "A alteração aplica-se agora, mas não após o próximo arranque: {error}"
+
+#: src/journal_page.rs:174
+msgid ""
+"To read the kernel journal, your account must be in the group “adm”, like "
+"the first account of Ubuntu by default. An administrator can add it with "
+"this command; it applies after you log in again."
+msgstr ""
+"Para ler o diário do kernel, a sua conta tem de pertencer ao grupo «adm», "
+"como a primeira conta do Ubuntu por predefinição. Um administrador pode "
+"adicioná-la com este comando; aplica-se depois de voltar a entrar na sessão."
+
+#: src/journal_page.rs:304 src/listeners_page.rs:227
+msgid "Could not read the firewall state: {error}"
+msgstr "Não foi possível ler o estado da firewall: {error}"
+
+#: src/journal_page.rs:381
+msgid "All zones"
+msgstr "Todas as zonas"
+
+#: src/journal_page.rs:483
+msgid "Reading the journal…"
+msgstr "A ler o diário…"
+
+#: src/journal_page.rs:484
+msgid "No refused packets in this period."
+msgstr "Nenhum pacote recusado neste período."
+
+#: src/journal_page.rs:487
+msgid "{count} refused packet"
+msgid_plural "{count} refused packets"
+msgstr[0] "{count} pacote recusado"
+msgstr[1] "{count} pacotes recusados"
+
+#: src/journal_page.rs:501
+msgid "{count} more group is not shown; narrow the filter"
+msgid_plural "{count} more groups are not shown; narrow the filter"
+msgstr[0] "Mais {count} grupo não é mostrado; restrinja o filtro"
+msgstr[1] "Mais {count} grupos não são mostrados; restrinja o filtro"
+
+#: src/journal_page.rs:553
+msgid "broadcast"
+msgstr "difusão"
+
+#: src/journal_page.rs:595
+msgid "Allow this port in the zone {zone}"
+msgstr "Permitir esta porta na zona {zone}"
+
+#: src/journal_page.rs:599
+msgid "Allow…"
+msgstr "Permitir…"
+
+#: src/journal_page.rs:696
+msgid "Nobody listens on this port"
+msgstr "Ninguém está à escuta nesta porta"
+
+#: src/journal_page.rs:698
+msgid "Without the firewall the connection would be refused as well."
+msgstr "Sem a firewall, a ligação também seria recusada."
+
+#: src/journal_page.rs:713 src/listeners_page.rs:482
+msgid "System process"
+msgstr "Processo do sistema"
+
+#: src/journal_page.rs:715
+msgid "Listening: {program}"
+msgstr "À escuta: {program}"
+
+#: src/journal_page.rs:737 src/listeners_page.rs:555
+msgid "Allow {socket} in {zone}?"
+msgstr "Permitir {socket} em {zone}?"
+
+#: src/journal_page.rs:742 src/listeners_page.rs:560
+msgid ""
+"Other computers on networks in this zone will be able to connect to it. "
+"Opened for 1 hour, it closes by itself."
+msgstr ""
+"Outros computadores nas redes desta zona poderão ligar-se. Aberto durante 1 "
+"hora, fecha-se sozinho."
+
+#: src/journal_page.rs:745 src/listeners_page.rs:536 src/listeners_page.rs:563
+#: src/overview_page.rs:599 src/zones_page.rs:650 src/log_denied.rs:86
+#: src/log_denied.rs:146
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/journal_page.rs:746 src/listeners_page.rs:564
+msgid "For 1 Hour"
+msgstr "Durante 1 hora"
+
+#: src/journal_page.rs:747 src/listeners_page.rs:565
+msgid "Permanently"
+msgstr "Permanentemente"
+
+#: src/journal_page.rs:876
+msgid "Invalid packets"
+msgstr "Pacotes inválidos"
+
+#: src/journal_page.rs:877
+msgid "Spoofed sources"
+msgstr "Origens falsificadas"
+
+#: src/journal_page.rs:878 src/overview_page.rs:658 src/overview_page.rs:670
+#: src/window.rs:251
+msgid "No zone"
+msgstr "Sem zona"
+
+#: src/journal_page.rs:879
+msgid "6to4 addresses"
+msgstr "Endereços 6to4"
+
+#: src/journal_page.rs:886
+msgid ""
+"The packet belongs to no valid connection, such as a reply to nothing or "
+"impossible TCP flags. firewalld drops these in every zone."
+msgstr ""
+"O pacote não pertence a nenhuma ligação válida, como uma resposta a nada ou "
+"flags TCP impossíveis. O firewalld descarta-os em todas as zonas."
+
+#: src/journal_page.rs:889
+msgid ""
+"The sender’s address is not reachable through the interface the packet came "
+"in on, which is typical for forged addresses. firewalld drops these in every "
+"zone."
+msgstr ""
+"O endereço do remetente não é alcançável pela interface por onde o pacote "
+"chegou, o que é típico de endereços falsificados. O firewalld descarta-os em "
+"todas as zonas."
+
+#: src/journal_page.rs:892
+msgid "No zone took the packet, so the last rule of the firewall refused it."
+msgstr ""
+"Nenhuma zona aceitou o pacote, por isso a última regra da firewall recusou-o."
+
+#: src/journal_page.rs:895
+msgid ""
+"IPv6 packets with 6to4 addresses of private IPv4 networks are refused in "
+"every zone."
+msgstr ""
+"Os pacotes IPv6 com endereços 6to4 de redes IPv4 privadas são recusados em "
+"todas as zonas."
+
+#: src/labels.rs:27
+msgid "Wired"
+msgstr "Com fios"
+
+#: src/labels.rs:28
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/labels.rs:29
+msgid "VPN"
+msgstr "VPN"
+
+#: src/labels.rs:31
+msgid "Mobile broadband"
+msgstr "Banda larga móvel"
+
+#: src/labels.rs:32
+msgid "Bridge"
+msgstr "Ponte"
+
+#: src/labels.rs:33
+msgid "Loopback"
+msgstr "Loopback"
+
+#: src/labels.rs:42
+msgid "External bridge"
+msgstr "Ponte externa"
+
+#: src/labels.rs:43
+msgid "External connection"
+msgstr "Ligação externa"
+
+#: src/labels.rs:49
+msgid "Trusted (all incoming allowed)"
+msgstr "De confiança (tudo o que entra é permitido)"
+
+#: src/labels.rs:56
+msgid "Remote login (SSH)"
+msgstr "Acesso remoto (SSH)"
+
+#: src/labels.rs:57
+msgid "Finding devices on the local network (mDNS)"
+msgstr "Descoberta de dispositivos na rede local (mDNS)"
+
+#: src/labels.rs:58
+msgid "Access to Windows shared folders and printers"
+msgstr "Acesso a pastas e impressoras partilhadas do Windows"
+
+#: src/labels.rs:59
+msgid "Automatic IPv6 address (DHCPv6)"
+msgstr "Endereço IPv6 automático (DHCPv6)"
+
+#: src/labels.rs:60
+msgid "Phone connection (KDE Connect, GSConnect)"
+msgstr "Ligação ao telemóvel (KDE Connect, GSConnect)"
+
+#: src/labels.rs:61
+msgid "Web server (HTTP)"
+msgstr "Servidor web (HTTP)"
+
+#: src/labels.rs:62
+msgid "Secure web server (HTTPS)"
+msgstr "Servidor web seguro (HTTPS)"
+
+#: src/labels.rs:63
+msgid "Cockpit web console"
+msgstr "Consola web Cockpit"
+
+#: src/labels.rs:64
+msgid "Printer sharing (IPP)"
+msgstr "Partilha de impressoras (IPP)"
+
+#: src/labels.rs:65
+msgid "Network printing (IPP client)"
+msgstr "Impressão em rede (cliente IPP)"
+
+#: src/labels.rs:72 src/labels.rs:75
+msgid "Everything else incoming is refused"
+msgstr "Tudo o resto que entra é recusado"
+
+#: src/labels.rs:73
+msgid "All incoming traffic is allowed"
+msgstr "Todo o tráfego de entrada é permitido"
+
+#: src/labels.rs:74
+msgid "Everything else incoming is dropped silently"
+msgstr "Tudo o resto que entra é descartado em silêncio"
+
+#: src/labels.rs:90 src/zones_page.rs:876
+msgid "only until restart"
+msgstr "apenas até reiniciar"
+
+#: src/labels.rs:97
+msgid "temporarily, until {time}"
+msgstr "temporariamente, até às {time}"
+
+#: src/listeners_page.rs:266
+msgid "Could not read the listening sockets: {error}"
+msgstr "Não foi possível ler os sockets à escuta: {error}"
+
+#: src/listeners_page.rs:316
+msgid "{count} socket"
+msgid_plural "{count} sockets"
+msgstr[0] "{count} socket"
+msgstr[1] "{count} sockets"
+
+#: src/listeners_page.rs:322
+msgid "Unknown — the Zone Rules Are Hidden"
+msgstr "Desconhecido — as regras das zonas estão ocultas"
+
+#: src/listeners_page.rs:414
+msgid "{zone} (default zone)"
+msgstr "{zone} (zona predefinida)"
+
+#: src/listeners_page.rs:416
+msgid "no zone"
+msgstr "sem zona"
+
+#: src/listeners_page.rs:437
+msgid "Close in {zone}…"
+msgstr "Fechar em {zone}…"
+
+#: src/listeners_page.rs:438
+msgid "Close Port in {zone}"
+msgstr "Fechar a porta em {zone}"
+
+#: src/listeners_page.rs:439
+msgid "Allow in {zone}…"
+msgstr "Permitir em {zone}…"
+
+#: src/listeners_page.rs:481
+msgid "Unknown program"
+msgstr "Programa desconhecido"
+
+#: src/listeners_page.rs:511
+msgid "Other computers will no longer reach {socket} through the zone {zone}."
+msgstr ""
+"Os outros computadores deixarão de alcançar {socket} através da zona {zone}."
+
+#: src/listeners_page.rs:523
+msgid "Turning off the service {service} also closes: {ports}."
+msgstr "Desativar o serviço {service} também fecha: {ports}."
+
+#: src/listeners_page.rs:530
+msgid "Close {service} in {zone}?"
+msgstr "Fechar {service} em {zone}?"
+
+#: src/listeners_page.rs:537 src/window.rs:277
+msgid "Close"
+msgstr "Fechar"
+
+#: src/listeners_page.rs:645
+msgid "Also reachable through route_localnet"
+msgstr "Também alcançável através de route_localnet"
+
+#: src/listeners_page.rs:647
+msgid "Reachable through route_localnet"
+msgstr "Alcançável através de route_localnet"
+
+#: src/listeners_page.rs:650
+msgid ""
+"These interfaces accept packets for 127.0.0.0/8 (route_localnet is on, as "
+"Docker or kube-proxy set it). A sender on them that routes such packets "
+"through this computer reaches the socket."
+msgstr ""
+"Estas interfaces aceitam pacotes para 127.0.0.0/8 (route_localnet está "
+"ativo, como o Docker ou o kube-proxy o configuram). Um remetente nelas que "
+"encaminhe esses pacotes através deste computador alcança o socket."
+
+#: src/listeners_page.rs:655
+msgid "Also reachable through routing"
+msgstr "Também alcançável através de encaminhamento"
+
+#: src/listeners_page.rs:657
+msgid "Reachable through routing"
+msgstr "Alcançável através de encaminhamento"
+
+#: src/listeners_page.rs:660
+msgid ""
+"Through these interfaces only if a sender on them routes through this "
+"computer, for example containers, virtual machines or VPN peers."
+msgstr ""
+"Através destas interfaces só se um remetente nelas encaminhar através deste "
+"computador, por exemplo contentores, máquinas virtuais ou pares VPN."
+
+#: src/listeners_page.rs:681
+msgid "through routing only"
+msgstr "apenas através de encaminhamento"
+
+#: src/listeners_page.rs:684
+msgid "only on {interface}"
+msgstr "apenas em {interface}"
+
+#: src/listeners_page.rs:690
+msgid "user {uid}"
+msgstr "utilizador {uid}"
+
+#: src/listeners_page.rs:693
+msgid "PID {pid}"
+msgstr "PID {pid}"
+
+#: src/listeners_page.rs:705
+msgid "Listens only on this computer’s own address"
+msgstr "Escuta apenas no endereço próprio deste computador"
+
+#: src/listeners_page.rs:706
+msgid "No network interface can reach it"
+msgstr "Nenhuma interface de rede o consegue alcançar"
+
+#: src/listeners_page.rs:707
+msgid "Bound to an address no interface has"
+msgstr "Associado a um endereço que nenhuma interface tem"
+
+#: src/listeners_page.rs:708
+msgid "Blocked: panic mode blocks all connections"
+msgstr "Bloqueado: o modo de pânico bloqueia todas as ligações"
+
+#: src/listeners_page.rs:709
+msgid "The zone’s rules are hidden by the system policy"
+msgstr "As regras da zona estão ocultas pela política do sistema"
+
+#: src/listeners_page.rs:710
+msgid "The interface is in no zone"
+msgstr "A interface não está em nenhuma zona"
+
+#: src/listeners_page.rs:711
+msgid "Allowed: the zone allows all incoming connections"
+msgstr "Permitido: a zona permite todas as ligações de entrada"
+
+#: src/listeners_page.rs:713
+msgid "Allowed by the service {service}"
+msgstr "Permitido pelo serviço {service}"
+
+#: src/listeners_page.rs:716
+msgid "Allowed by the port {port}"
+msgstr "Permitido pela porta {port}"
+
+#: src/listeners_page.rs:719
+msgid "Allowed: the zone allows the whole protocol {protocol}"
+msgstr "Permitido: a zona permite todo o protocolo {protocol}"
+
+#: src/listeners_page.rs:722
+msgid "The zone has advanced rules — check them manually"
+msgstr "A zona tem regras avançadas — verifique-as manualmente"
+
+#: src/listeners_page.rs:723
+msgid "The zone {zone} allows it for its source addresses"
+msgstr "A zona {zone} permite-o para os seus endereços de origem"
+
+#: src/listeners_page.rs:726
+msgid "The zone allows the service {service}, whose ports could not be read"
+msgstr "A zona permite o serviço {service}, cujas portas não foi possível ler"
+
+#: src/listeners_page.rs:729
+msgid "Blocked: no rule of the zone allows it"
+msgstr "Bloqueado: nenhuma regra da zona o permite"
+
+#: src/overview_page.rs:262
+msgid "Could not read the network state: {error}"
+msgstr "Não foi possível ler o estado da rede: {error}"
+
+#: src/overview_page.rs:329
+msgid "Packet"
+msgid_plural "Packets"
+msgstr[0] "Pacote"
+msgstr[1] "Pacotes"
+
+#: src/overview_page.rs:337
+msgid "The system journal is not readable"
+msgstr "O diário do sistema não é legível"
+
+#: src/overview_page.rs:353
+msgid "Panic mode: all network traffic is blocked"
+msgstr "Modo de pânico: todo o tráfego de rede está bloqueado"
+
+#: src/overview_page.rs:354
+msgid "Turn Off"
+msgstr "Desativar"
+
+#: src/overview_page.rs:359
+msgid ""
+"“{network}” is in the trusted zone: all incoming connections are allowed"
+msgstr ""
+"«{network}» está na zona de confiança: todas as ligações de entrada são "
+"permitidas"
+
+#: src/overview_page.rs:366
+msgid "Rule details are hidden by the system policy"
+msgstr "Os detalhes das regras estão ocultos pela política do sistema"
+
+#: src/overview_page.rs:433
+msgid "Everything allowed"
+msgstr "Tudo permitido"
+
+#: src/overview_page.rs:477 src/window.rs:211
+msgid "Could not change the zone: {error}"
+msgstr "Não foi possível alterar a zona: {error}"
+
+#: src/overview_page.rs:579
+msgid "Could not turn off panic mode: {error}"
+msgstr "Não foi possível desativar o modo de pânico: {error}"
+
+#: src/overview_page.rs:592
+msgid "Block All Network Traffic?"
+msgstr "Bloquear todo o tráfego de rede?"
+
+#: src/overview_page.rs:595
+msgid ""
+"Every connection is cut at once, in both directions: VPN, SSH sessions, LXD "
+"containers and virtual machines, downloads and calls. Nothing gets in or out "
+"until panic mode is turned off.\n"
+"\n"
+"The block is temporary and ends with a reboot."
+msgstr ""
+"Todas as ligações são cortadas de imediato, nos dois sentidos: VPN, sessões "
+"SSH, contentores LXD e máquinas virtuais, transferências e chamadas. Nada "
+"entra nem sai até o modo de pânico ser desativado.\n"
+"\n"
+"O bloqueio é temporário e termina ao reiniciar."
+
+#: src/overview_page.rs:626
+msgid "Could not turn on panic mode: {error}"
+msgstr "Não foi possível ativar o modo de pânico: {error}"
+
+#: src/overview_page.rs:669
+msgid "Zone: {zone}"
+msgstr "Zona: {zone}"
+
+#: src/window.rs:112
+msgid "Could not connect to the system bus: {error}"
+msgstr "Não foi possível ligar ao barramento do sistema: {error}"
+
+#: src/window.rs:256 src/agent.rs:234
+msgid "Not chosen"
+msgstr "Não escolhida"
+
+#: src/window.rs:261
+msgid ""
+"Something moved the interface {interface} of “{network}” to the zone "
+"“{zone}” directly in firewalld, not through NetworkManager. Brama does not "
+"change zones past NetworkManager.\n"
+"\n"
+"To return the zone “{expected}”, reconnect to the network: NetworkManager "
+"applies its zone again. Restarting the firewall rules does the same, with "
+"the administrator password:"
+msgstr ""
+"Algo moveu a interface {interface} de «{network}» para a zona «{zone}» "
+"diretamente no firewalld, e não através do NetworkManager. O Brama não "
+"altera zonas contornando o NetworkManager.\n"
+"\n"
+"Para voltar à zona «{expected}», volte a ligar-se à rede: o NetworkManager "
+"aplica de novo a sua zona. Recarregar as regras da firewall faz o mesmo, com "
+"a palavra-passe de administrador:"
+
+#: src/window.rs:268
+msgid "Zone Changed Outside NetworkManager"
+msgstr "Zona alterada fora do NetworkManager"
+
+#: src/zone_switcher.rs:136
+msgid "Not chosen yet: the default zone “{zone}” applies."
+msgstr "Ainda não escolhida: aplica-se a zona predefinida «{zone}»."
+
+#: src/zone_switcher.rs:138
+msgid "Not chosen yet: the default zone applies."
+msgstr "Ainda não escolhida: aplica-se a zona predefinida."
+
+#: src/zone_switcher.rs:141
+msgid "This network is in the “{zone}” zone, which is none of these choices."
+msgstr "Esta rede está na zona «{zone}», que não é nenhuma destas opções."
+
+#: src/zone_switcher.rs:148
+msgid ""
+"The firewall applies the “{effective}” zone to {interface}, not “{expected}”."
+msgstr ""
+"A firewall aplica a zona «{effective}» a {interface}, e não «{expected}»."
+
+#: src/zone_switcher.rs:153
+msgid "The firewall applies no zone to {interface}."
+msgstr "A firewall não aplica nenhuma zona a {interface}."
+
+#: src/zone_switcher.rs:156
+msgid "The firewall applies the “{effective}” zone to {interface}."
+msgstr "A firewall aplica a zona «{effective}» a {interface}."
+
+#: src/zones_page.rs:271
+msgid "Could not read the zone: {error}"
+msgstr "Não foi possível ler a zona: {error}"
+
+#: src/zones_page.rs:376
+msgid "No services allowed"
+msgstr "Nenhum serviço permitido"
+
+#: src/zones_page.rs:394
+msgid "No ports opened"
+msgstr "Nenhuma porta aberta"
+
+#: src/zones_page.rs:480
+msgid "Remove port {port}"
+msgstr "Remover a porta {port}"
+
+#: src/zones_page.rs:530
+msgid "Save"
+msgstr "Guardar"
+
+#: src/zones_page.rs:531
+msgid "Save {item}"
+msgstr "Guardar {item}"
+
+#: src/zones_page.rs:535
+msgid "Remove"
+msgstr "Remover"
+
+#: src/zones_page.rs:536
+msgid "Remove {item}"
+msgstr "Remover {item}"
+
+#: src/zones_page.rs:542 src/log_denied.rs:87
+msgid "Apply"
+msgstr "Aplicar"
+
+#: src/zones_page.rs:543
+msgid "Apply {item}"
+msgstr "Aplicar {item}"
+
+#: src/zones_page.rs:547
+msgid "Delete"
+msgstr "Eliminar"
+
+#: src/zones_page.rs:548
+msgid "Delete {item}"
+msgstr "Eliminar {item}"
+
+#: src/zones_page.rs:629
+msgid "Port or range, e.g. 8080 or 6000-6010"
+msgstr "Porta ou intervalo, p. ex. 8080 ou 6000-6010"
+
+#: src/zones_page.rs:633
+msgid "Port"
+msgstr "Porta"
+
+#: src/zones_page.rs:635
+msgid "Protocol"
+msgstr "Protocolo"
+
+#: src/zones_page.rs:648
+msgid "Add Port"
+msgstr "Adicionar porta"
+
+#: src/zones_page.rs:650 src/zones_page.rs:829
+msgid "Add"
+msgstr "Adicionar"
+
+#: src/zones_page.rs:737
+msgid "Open for 1 hour only"
+msgstr "Abrir apenas durante 1 hora"
+
+#: src/zones_page.rs:738
+msgid "Not saved; closes again by itself"
+msgstr "Não guardado; volta a fechar-se sozinho"
+
+#: src/zones_page.rs:746
+msgid "Search services"
+msgstr "Procurar serviços"
+
+#: src/zones_page.rs:774
+msgid "Add Service"
+msgstr "Adicionar serviço"
+
+#: src/zones_page.rs:808
+msgid "Could not list the services: {error}"
+msgstr "Não foi possível listar os serviços: {error}"
+
+#: src/zones_page.rs:833
+msgid "Add {item}"
+msgstr "Adicionar {item}"
+
+#: src/zones_page.rs:877
+msgid "saved, but not active"
+msgstr "guardado, mas não ativo"
+
+#: src/zones_page.rs:885
+msgid "No active connection uses this zone."
+msgstr "Nenhuma ligação ativa usa esta zona."
+
+#: src/zones_page.rs:891
+msgid "{connection} (no zone chosen, so the default zone applies)"
+msgstr ""
+"{connection} (sem zona escolhida, por isso aplica-se a zona predefinida)"
+
+#: src/zones_page.rs:898
+msgid "Used by: {connections}"
+msgstr "Usada por: {connections}"
+
+#: src/zones_page.rs:913
+msgid "Masquerading"
+msgstr "Mascaramento"
+
+#: src/zones_page.rs:913
+msgid "On"
+msgstr "Ativo"
+
+#: src/zones_page.rs:916
+msgid "Rich rule"
+msgstr "Regra rica"
+
+#: src/zones_page.rs:925
+msgid "Port forwarding"
+msgstr "Reencaminhamento de portas"
+
+#: src/zones_page.rs:931
+msgid "Allowed protocols"
+msgstr "Protocolos permitidos"
+
+#: src/zones_page.rs:936
+msgid "Source"
+msgstr "Origem"
+
+#: src/zones_page.rs:940
+msgid "Blocked ICMP types"
+msgstr "Tipos ICMP bloqueados"
+
+#: src/zones_page.rs:949
+msgid "Enter a port."
+msgstr "Introduza uma porta."
+
+#: src/zones_page.rs:950
+msgid "Enter a number, or two numbers joined by a dash."
+msgstr "Introduza um número, ou dois números unidos por um hífen."
+
+#: src/zones_page.rs:951
+msgid "Ports are numbered from 1 to 65535."
+msgstr "As portas são numeradas de 1 a 65535."
+
+#: src/zones_page.rs:952
+msgid "The range must start with the smaller number."
+msgstr "O intervalo tem de começar pelo número menor."
+
+#: src/zones_page.rs:953
+msgid "Choose TCP or UDP."
+msgstr "Escolha TCP ou UDP."
+
+#: src/agent.rs:207
+msgid "You connected to “{network}”"
+msgstr "Ligou-se a «{network}»"
+
+#: src/agent.rs:211
+msgid ""
+"What is this network? Until you choose, the default zone “{zone}” applies."
+msgstr "Que rede é esta? Até escolher, aplica-se a zona predefinida «{zone}»."
+
+#: src/agent.rs:214
+msgid "What is this network? Until you choose, the default zone applies."
+msgstr "Que rede é esta? Até escolher, aplica-se a zona predefinida."
+
+#: src/agent.rs:242
+msgid "Zone of “{network}” changed to “{zone}” not through Brama"
+msgstr "Zona de «{network}» alterada para «{zone}» sem ser através do Brama"
+
+#: src/agent.rs:244
+msgid "Zone of “{network}” cleared not through Brama"
+msgstr "Zona de «{network}» limpa sem ser através do Brama"
+
+#: src/agent.rs:247
+msgid "Zone of “{network}” changed to “{zone}” outside NetworkManager"
+msgstr "Zona de «{network}» alterada para «{zone}» fora do NetworkManager"
+
+#: src/agent.rs:257
+msgid ""
+"Everything coming in from this network is now allowed: any device on it can "
+"reach every service of this computer."
+msgstr ""
+"Tudo o que entra desta rede é agora permitido: qualquer dispositivo nela "
+"consegue alcançar todos os serviços deste computador."
+
+#: src/agent.rs:262
+msgid "Changed in NetworkManager; before, it was “{zone}”."
+msgstr "Alterada no NetworkManager; antes era «{zone}»."
+
+#: src/agent.rs:267
+msgid ""
+"The interface {interface} was moved directly in firewalld; NetworkManager "
+"means it to be in “{zone}”."
+msgstr ""
+"A interface {interface} foi movida diretamente no firewalld; segundo o "
+"NetworkManager, deve estar em «{zone}»."
+
+#: src/agent.rs:283
+msgid "Return “{zone}”"
+msgstr "Repor «{zone}»"
+
+#: src/agent.rs:284
+msgid "Clear the Zone Again"
+msgstr "Limpar de novo a zona"
+
+#: src/agent.rs:292 src/agent.rs:306
+msgid "Open"
+msgstr "Abrir"
+
+#: src/application.rs:199
+msgid "Watch for new networks and zone changes made not through Brama"
+msgstr ""
+"Vigiar redes novas e alterações de zona feitas sem ser através do Brama"
+
+#: src/application.rs:352
+msgid "Could not change the zone"
+msgstr "Não foi possível alterar a zona"
+
+#. Translators: your names, one per line, or «Brama Firewall contributors».
+#: src/application.rs:374
+msgid "translator-credits"
+msgstr "Colaboradores do Brama Firewall"
+
+#: src/network_question.rs:20
+msgid ""
+"Your own network. Devices on it may find this computer and use what it "
+"shares."
+msgstr ""
+"A sua própria rede. Os dispositivos nela podem encontrar este computador e "
+"usar o que ele partilha."
+
+#: src/network_question.rs:23
+msgid "The network of an organization you know, such as your office."
+msgstr "A rede de uma organização que conhece, como o seu escritório."
+
+#: src/network_question.rs:26
+msgid ""
+"A café, a hotel or any network you do not know. The least is let in from it."
+msgstr ""
+"Um café, um hotel ou qualquer rede que não conheça. Dela entra o mínimo."
+
+#: src/network_question.rs:38
+msgid "You Connected to “{network}”"
+msgstr "Ligou-se a «{network}»"
+
+#: src/network_question.rs:40
+msgid ""
+"What is this network? Its zone decides what other devices on it may reach on "
+"this computer. Until you choose, the default zone applies."
+msgstr ""
+"Que rede é esta? A sua zona decide o que os outros dispositivos nela podem "
+"alcançar neste computador. Até escolher, aplica-se a zona predefinida."
+
+#: src/network_question.rs:52
+msgid "{zone} (recommended)"
+msgstr "{zone} (recomendada)"
+
+#: src/network_question.rs:74
+msgid "Not Now"
+msgstr "Agora não"
+
+#: src/network_question.rs:75
+msgid "Choose"
+msgstr "Escolher"
+
+#: src/log_denied.rs:37
+msgid "Log Refused Packets?"
+msgstr "Registar os pacotes recusados?"
+
+#: src/log_denied.rs:39
+msgid ""
+"Refused packets are written to the system journal, and the “Log” page shows "
+"them."
+msgstr ""
+"Os pacotes recusados são escritos no diário do sistema, e a página «Registo» "
+"mostra-os."
+
+#: src/log_denied.rs:48
+msgid "Packets to this computer (recommended)"
+msgstr "Pacotes para este computador (recomendado)"
+
+#: src/log_denied.rs:49
+msgid "Connection attempts addressed to this computer."
+msgstr "Tentativas de ligação dirigidas a este computador."
+
+#: src/log_denied.rs:53
+msgid "All packets"
+msgstr "Todos os pacotes"
+
+#: src/log_denied.rs:55
+msgid ""
+"Also broadcasts to everyone on the network. On public networks they fill the "
+"journal with device discovery and similar noise."
+msgstr ""
+"Também as difusões para todos na rede. Em redes públicas enchem o diário com "
+"descoberta de dispositivos e ruído semelhante."
+
+#: src/log_denied.rs:60
+msgid "Off"
+msgstr "Desativado"
+
+#: src/log_denied.rs:61
+msgid "Nothing is written; the “Log” page stays empty."
+msgstr "Nada é escrito; a página «Registo» fica vazia."
+
+#: src/log_denied.rs:128
+msgid "Could not read the rules that would be lost: {error}"
+msgstr "Não foi possível ler as regras que se perderiam: {error}"
+
+#: src/log_denied.rs:138
+msgid ""
+"Changing the logging restarts the firewall rules. These rules are not saved "
+"and will be lost:"
+msgstr ""
+"Alterar o registo recarrega as regras da firewall. Estas regras não estão "
+"guardadas e serão perdidas:"
+
+#: src/log_denied.rs:145
+msgid "Unsaved Rules Will Be Lost"
+msgstr "Regras não guardadas serão perdidas"
+
+#: src/log_denied.rs:147
+msgid "Change and Lose Them"
+msgstr "Alterar e perdê-las"
+
+#: src/log_denied.rs:167
+msgid "Logging: {state}"
+msgstr "Registo: {state}"
+
+#: src/log_denied.rs:183
+msgid "Off — refused packets are not written down"
+msgstr "Desativado — os pacotes recusados não são anotados"
+
+#: src/log_denied.rs:184
+msgid "Packets to this computer"
+msgstr "Pacotes para este computador"
+
+#: src/log_denied.rs:185
+msgid "Broadcasts only"
+msgstr "Apenas difusões"
+
+#: src/log_denied.rs:186
+msgid "Multicasts only"
+msgstr "Apenas multidifusões"
+
+#: src/log_denied.rs:187
+msgid "All packets, including broadcasts"
+msgstr "Todos os pacotes, incluindo difusões"
+
+#: src/log_denied.rs:194
+msgid "Logging state unknown — the system policy hides it until you unlock"
+msgstr ""
+"Estado do registo desconhecido — a política do sistema oculta-o até "
+"desbloquear"
+
+#: src/log_denied.rs:199
+msgid "Zone {zone}"
+msgstr "Zona {zone}"
+
+#: src/log_denied.rs:200
+msgid "Policy {policy}"
+msgstr "Política {policy}"
+
+#: src/log_denied.rs:203
+msgid "interface {item} goes back to the zone {zone}"
+msgstr "a interface {item} volta à zona {zone}"
+
+#: src/log_denied.rs:205
+msgid "interface {item} leaves the zone"
+msgstr "a interface {item} sai da zona"
+
+#: src/log_denied.rs:206
+msgid "service {item}"
+msgstr "serviço {item}"
+
+#: src/log_denied.rs:207
+msgid "port {item}"
+msgstr "porta {item}"
+
+#: src/log_denied.rs:208
+msgid "protocol {item}"
+msgstr "protocolo {item}"
+
+#: src/log_denied.rs:209
+msgid "source port {item}"
+msgstr "porta de origem {item}"
+
+#: src/log_denied.rs:210
+msgid "source {item}"
+msgstr "origem {item}"
+
+#: src/log_denied.rs:211
+msgid "rule {item}"
+msgstr "regra {item}"
+
+#: src/log_denied.rs:212
+msgid "port forwarding {item}"
+msgstr "reencaminhamento de portas {item}"
+
+#: src/log_denied.rs:213
+msgid "blocked ICMP type {item}"
+msgstr "tipo ICMP bloqueado {item}"
+
+#: src/preferences.rs:40
+msgid "General"
+msgstr "Geral"
+
+#: src/preferences.rs:46
+msgid "Interface"
+msgstr "Interface"
+
+#: src/preferences.rs:48
+msgid "Same as System"
+msgstr "Igual ao sistema"
+
+#: src/preferences.rs:55
+msgid "Interface Language"
+msgstr "Idioma da interface"
+
+#: src/preferences.rs:85
+msgid "The language changes after a restart"
+msgstr "O idioma muda depois de reiniciar"
+
+#: src/preferences.rs:86
+msgid "Restart"
+msgstr "Reiniciar"
+
+#: src/preferences.rs:98
+msgid "Background"
+msgstr "Segundo plano"
+
+#: src/preferences.rs:101
+msgid "Run in the Background"
+msgstr "Executar em segundo plano"
+
+#: src/preferences.rs:103
+msgid ""
+"Starts at login without a window to ask about new networks and tell about "
+"zone changes made not through Brama. Turning it off also removes it from "
+"autostart."
+msgstr ""
+"Inicia ao entrar na sessão sem janela para perguntar sobre redes novas e "
+"avisar de alterações de zona feitas sem ser através do Brama. Desativar "
+"também o retira do arranque automático."
+
+#: src/preferences.rs:117
+msgid ""
+"Standard buttons and dialogs stay in English until the package {package} is "
+"installed"
+msgstr ""
+"Os botões e diálogos padrão ficam em inglês até o pacote {package} ser "
+"instalado"
+
+#: src/preferences.rs:133
+msgid "Refused packets help to see who knocks; the “Log” page shows them."
+msgstr ""
+"Os pacotes recusados mostram quem bate à porta; a página «Registo» mostra-os."

@@ -9,6 +9,8 @@
 //!   (docs/recon.md §10.1).
 //! - The actions of notifications are D-Bus activatable, so they work even
 //!   when no process is running (docs/recon.md §10.3).
+//! - «Restart» (after a change of language) ends `run` and gives `main` what
+//!   to start in place of this process (docs/recon.md §11.3).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -33,9 +35,44 @@ struct Brama {
     settings: RefCell<Option<gio::Settings>>,
     hold: RefCell<Option<gio::ApplicationHoldGuard>>,
     agent: RefCell<Option<Rc<Agent>>>,
+    /// The session bus connection that owns the application's name.
+    connection: RefCell<Option<gio::DBusConnection>>,
+    /// Set by «Restart»: the arguments of the process to start.
+    restart: RefCell<Option<Vec<String>>>,
 }
 
-pub fn run() -> glib::ExitCode {
+/// What `main` starts in place of this process after `run`.
+pub struct Restart {
+    pub args: Vec<String>,
+    /// To give up the application's name before the new process asks for it.
+    pub connection: Option<gio::DBusConnection>,
+}
+
+impl Restart {
+    /// Releases the name and waits for the bus to confirm it, so the new
+    /// process becomes the primary instance, not a remote of this one.
+    pub fn release_name(&self) {
+        let Some(connection) = &self.connection else {
+            return;
+        };
+        let result = connection.call_sync(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "ReleaseName",
+            Some(&(config::APP_ID,).to_variant()),
+            None,
+            gio::DBusCallFlags::NONE,
+            -1,
+            gio::Cancellable::NONE,
+        );
+        if let Err(err) = result {
+            eprintln!("brama-firewall: cannot release the bus name: {err}");
+        }
+    }
+}
+
+pub fn run() -> (glib::ExitCode, Option<Restart>) {
     let app = adw::Application::builder()
         .application_id(config::APP_ID)
         .resource_base_path(config::RESOURCE_BASE_PATH)
@@ -86,12 +123,19 @@ pub fn run() -> glib::ExitCode {
         show_window(app);
     });
 
-    app.run()
+    let code = app.run();
+    let restart = brama.restart.take().map(|args| Restart {
+        args,
+        connection: brama.connection.take(),
+    });
+    (code, restart)
 }
 
 impl Brama {
     fn startup(self: &Rc<Self>, app: &adw::Application) {
+        self.connection.replace(app.dbus_connection());
         self.add_actions(app);
+        app.set_accels_for_action("app.preferences", &["<Control>comma"]);
 
         // A missing schema would abort the process in gio::Settings::new.
         let schema = gio::SettingsSchemaSource::default()
@@ -240,7 +284,53 @@ impl Brama {
             })
             .build();
 
-        app.add_action_entries([classify, ask, revert, overview, explain]);
+        let preferences = gio::ActionEntry::builder("preferences")
+            .activate(move |app: &adw::Application, _, _| {
+                crate::preferences::present(&show_window(app));
+            })
+            .build();
+
+        let about = gio::ActionEntry::builder("about")
+            .activate(move |app: &adw::Application, _, _| {
+                present_about(&show_window(app));
+            })
+            .build();
+
+        // The same process starts again: with its window if one is shown,
+        // otherwise in the background.
+        let b = Rc::downgrade(self);
+        let restart = gio::ActionEntry::builder("restart")
+            .activate(move |app: &adw::Application, _, _| {
+                let Some(b) = b.upgrade() else {
+                    return;
+                };
+                let shown = agent::windows(app).iter().any(|w| w.is_visible());
+                let args = if shown {
+                    Vec::new()
+                } else {
+                    vec!["--background".to_owned()]
+                };
+                b.restart.replace(Some(args));
+                // Not from inside the activation: the button that triggered
+                // it (a toast's, for one) is still handling the event, and an
+                // accessibility client that pressed it still waits for the
+                // reply. Quitting here destroys the windows under them, and
+                // GTK aborts building that reply.
+                let app = app.clone();
+                glib::idle_add_local_once(move || app.quit());
+            })
+            .build();
+
+        app.add_action_entries([
+            classify,
+            ask,
+            revert,
+            overview,
+            explain,
+            preferences,
+            about,
+            restart,
+        ]);
     }
 }
 
@@ -271,4 +361,25 @@ fn set_zone(app: &adw::Application, uuid: String, zone: String) {
         }
         drop(guard);
     });
+}
+
+fn present_about(parent: &BramaWindow) {
+    let repository = "https://github.com/vladyslavnetwork/brama-firewall";
+    let about = adw::AboutDialog::builder()
+        .application_name(gettext("Brama Firewall"))
+        .application_icon(config::APP_ID)
+        .version(config::VERSION)
+        .developer_name("Vladyslav Verkhusha")
+        .developers(["Vladyslav Verkhusha"])
+        .copyright("© 2026 Vladyslav Verkhusha")
+        .license_type(gtk::License::Gpl30)
+        .website(repository)
+        .issue_url(format!("{repository}/issues"))
+        .build();
+    // Translators: your names, one per line, or «Brama Firewall contributors».
+    let translators = gettext("translator-credits");
+    if translators != "translator-credits" {
+        about.set_translator_credits(&translators);
+    }
+    about.present(Some(parent));
 }

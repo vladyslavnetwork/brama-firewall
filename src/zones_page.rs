@@ -349,6 +349,12 @@ impl BramaZonesPage {
         match &data.view {
             None => imp.rules_stack.set_visible_child_name("locked"),
             Some(view) => {
+                if let Some(backends) = self.backends() {
+                    let zone = selection.zone();
+                    backends.reconcile_timed(|z, item| {
+                        (z == zone).then(|| view.runtime.contains(item))
+                    });
+                }
                 imp.rules_stack.set_visible_child_name("rules");
                 imp.runtime_note.set_visible(view.permanent.is_none());
 
@@ -424,10 +430,10 @@ impl BramaZonesPage {
             let ports: Vec<String> = info.ports.iter().map(Port::to_string).collect();
             subtitle = format!("{subtitle} · {}", ports.join(", "));
         }
-        if let Some(note) = presence.and_then(presence_note) {
+        let item = ZoneItem::Service(service.to_owned());
+        if let Some(note) = presence.and_then(|p| self.presence_note(selection, &item, p)) {
             subtitle = format!("{subtitle} — {note}");
         }
-        let item = ZoneItem::Service(service.to_owned());
 
         if !selection.editable() {
             let row = adw::ActionRow::builder()
@@ -462,11 +468,11 @@ impl BramaZonesPage {
 
     fn port_row(&self, selection: &ZoneSelection, port: Port, presence: Presence) -> gtk::Widget {
         let row = adw::ActionRow::builder().title(port.to_string()).build();
-        if let Some(note) = presence_note(presence) {
+        let item = ZoneItem::Port(port);
+        if let Some(note) = self.presence_note(selection, &item, presence) {
             row.set_subtitle(&note);
         }
         if selection.editable() {
-            let item = ZoneItem::Port(port);
             self.add_divergence_buttons(&row, &item, Some(presence), &port.to_string());
             let remove = gtk::Button::builder()
                 .icon_name("user-trash-symbolic")
@@ -486,6 +492,24 @@ impl BramaZonesPage {
             row.add_suffix(&remove);
         }
         row.upcast()
+    }
+
+    /// «only until restart», or the time a rule Brama opened for a while
+    /// closes.
+    fn presence_note(
+        &self,
+        selection: &ZoneSelection,
+        item: &ZoneItem,
+        presence: Presence,
+    ) -> Option<String> {
+        if presence == Presence::Known(LayerState::RuntimeOnly)
+            && let Some(until) = self
+                .backends()
+                .and_then(|b| b.timed_until(selection.zone(), item))
+        {
+            return Some(labels::temporary_until(until));
+        }
+        presence_note(presence)
     }
 
     /// [Save] [Remove] for a runtime-only element, [Apply] [Delete] for a

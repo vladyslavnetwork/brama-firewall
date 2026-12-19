@@ -77,16 +77,20 @@ impl NetConnection {
         !self.external && !self.shared && self.kind != ConnectionKind::Loopback
     }
 
-    /// Everything coming in is accepted on this connection. The LXD bridge is
-    /// in `trusted` by design and is not a reason to warn.
-    pub fn is_trusted(&self) -> bool {
+    /// firewalld accepts everything coming in on this connection.
+    pub fn in_trusted_zone(&self) -> bool {
         self.effective_zone.as_deref() == Some(TRUSTED_ZONE)
-            && self.interface.as_deref() != Some(LXD_BRIDGE)
+    }
+
+    /// A network of the user's that accepts everything coming in: a reason
+    /// to warn. Connections set up by others (the bridges of LXD or Docker)
+    /// are in `trusted` by their own design and only shown.
+    pub fn is_trusted(&self) -> bool {
+        self.in_trusted_zone() && self.is_users()
     }
 }
 
 pub const TRUSTED_ZONE: &str = "trusted";
-const LXD_BRIDGE: &str = "lxdbr0";
 
 #[cfg(test)]
 pub(crate) fn connection(
@@ -166,7 +170,21 @@ mod tests {
         // Effective zone decides, not the configured one.
         assert!(connection("a", Some("eth0"), None, Some("trusted")).is_trusted());
         assert!(!connection("a", Some("eth0"), Some("trusted"), Some("public")).is_trusted());
-        assert!(!connection("a", Some("lxdbr0"), Some("trusted"), Some("trusted")).is_trusted());
+        let bridge = NetConnection {
+            kind: ConnectionKind::Bridge,
+            external: true,
+            ..connection("b", Some("br0"), None, Some("trusted"))
+        };
+        assert!(bridge.in_trusted_zone());
+        assert!(!bridge.is_trusted());
+        // The same bridge set up by the user is a reason to warn.
+        assert!(
+            NetConnection {
+                external: false,
+                ..bridge
+            }
+            .is_trusted()
+        );
         assert!(!connection("a", Some("eth0"), Some("home"), Some("home")).is_trusted());
     }
 }

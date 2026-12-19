@@ -25,3 +25,9 @@ pub const BIN_PATH: &str = match option_env!("BRAMA_BIN_PATH") {
     Some(path) => path,
     None => "/usr/bin/brama-firewall",
 };
+
+/// The version Meson builds; Cargo's for a plain `cargo build`.
+pub const VERSION: &str = match option_env!("BRAMA_VERSION") {
+    Some(version) => version,
+    None => env!("CARGO_PKG_VERSION"),
+};

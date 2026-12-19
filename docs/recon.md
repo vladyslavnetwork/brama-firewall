@@ -808,3 +808,78 @@ nmcli connection modify brama-test-eth connection.zone ""
 
 Стенд для сценаріїв завдання 07 (`brt0`, veth, з'єднання `brama-test-*`) прибирається після
 сценаріїв (`docs/tests/07-manual.md`).
+
+## 11. Мова інтерфейсу, переклади GTK, перезапуск (завдання 08, п. 0)
+
+VM `brama-test`: Ubuntu 26.04.1, glibc 2.43, GTK 4.22, libadwaita 1.9, 2026-12-19.
+
+### 11.1 `LANGUAGE` і локаль C
+
+`/etc/default/locale` у VM — `LANG=C.UTF-8`; `locale -a`: `C`, `C.utf8`, `POSIX`,
+`en_US.utf8`, `uk_UA.utf8`. Перевірка — `gettext -d brama-firewall Overview` з `LANGUAGE=uk`
+(каталог `uk` встановлено):
+
+| Середовище | Результат |
+|---|---|
+| `LANG=C.UTF-8` | Overview |
+| `LANG=C` | Overview |
+| без `LANG` | Overview |
+| `LANG=de_DE.UTF-8` (локаль не згенеровано) | Overview |
+| `LANG=en_US.UTF-8` | Огляд |
+| `LANG=C.UTF-8 LC_MESSAGES=uk_UA.UTF-8` | Огляд |
+| `LANG=C.UTF-8 LC_MESSAGES=en_US.UTF-8` | Огляд |
+| `LANG=en_US.UTF-8 LC_MESSAGES=C.UTF-8` | Overview |
+| `LANG=en_US.UTF-8 LC_ALL=C.UTF-8` | Overview |
+
+- glibc ігнорує `LANGUAGE`, коли локаль повідомлень — C/POSIX або не встановлена. Самого
+  `LANGUAGE` замало: потрібна ще встановлена локаль у `LC_MESSAGES`, причому будь-яка, не
+  обов'язково тієї ж мови. `LC_ALL` перекриває `LC_MESSAGES`.
+- **Потоки.** Ключ `language` читається з GSettings. У python gi `Gio.Settings.new(…)` піднімає
+  кількість потоків у `/proc/self/task` з 1 до 4 (gmain, gdbus, dconf). Після читання ключа
+  `setenv` уже небезпечний (`std::env::set_var` у Rust 2024 — `unsafe`, і саме через інші
+  потоки). Припущення архітектури «встановити `LANGUAGE` на початку `main()` до будь-яких
+  потоків» нездійсненне: ключ не прочитати без потоків.
+- **Рішення (погоджене з автором):** `main()` спершу читає ключ. Якщо потрібне середовище
+  відрізняється від поточного, процес замінює себе (`exec`) тим самим бінарником з тими самими
+  аргументами й новим середовищем. `unsafe` немає. Оригінальні значення змінних зберігаються в
+  `BRAMA_SYSTEM_*`, тож повернення до «Як у системі» відновлює їх точно.
+
+### 11.2 Переклади GTK і libadwaita
+
+- **У VM (хмарний образ)** немає жодного `language-pack*`, а отже й `gtk40.mo`, `libadwaita.mo`
+  навіть для uk. Стандартні кнопки («Cancel», «Website», «Credits»…) лишаються англійськими.
+- **Пакети:**
+  - `language-pack-gnome-<мова>-base` містять
+    `/usr/share/locale-langpack/<мова>/LC_MESSAGES/{gtk40,gtk40-properties,libadwaita}.mo`;
+    перевірено для de, pl, pt (pt — і `pt`, і `pt_BR`).
+  - Метапакет `language-pack-gnome-de` (1:26.04+20260818) тягне `language-pack-gnome-de-base` і
+    `language-pack-de`.
+  - Розмір: de-base завантажується ~2,3 МБ, після встановлення ~9,5 МБ.
+- `check-language-support -l de` пропонує `language-pack-gnome-de` і `language-pack-de`. Brama
+  показує назву `language-pack-gnome-<мова>`, коли `libadwaita.mo` немає ні в
+  `/usr/share/locale-langpack`, ні в `/usr/share/locale`.
+- Встановлення пакетів генерує локалі (`de_DE.utf8`, `pl_PL.utf8`, …); видалення (`purge`)
+  прибирає їх, і `locale -a` повертається до початкового.
+
+### 11.3 Перезапуск унікального застосунку
+
+- Порядок: дія `app.restart` запам'ятовує аргументи й завершує головний цикл; після
+  `app.run()` `main()` синхронно викликає `org.freedesktop.DBus.ReleaseName(APP_ID)` на з'єднанні
+  застосунку, а потім робить `exec` себе.
+  - Явний `ReleaseName` потрібен, бо glib звільняє ім'я асинхронно. Без нього новий образ процесу
+    міг би застати ім'я зайнятим і стати «віддаленим» екземпляром самого себе.
+- **Перевірка в сесії:**
+  - PID 8276 до й після `exec` той самий;
+  - `busctl --user status io.github.vladyslavnetwork.BramaFirewall` → власник PID 8276;
+  - вікно українською при `LANG=C.UTF-8`; у `/proc/8276/environ`: `LANGUAGE=uk`,
+    `LC_MESSAGES=uk_UA.UTF-8`, `BRAMA_SYSTEM_LOCALE=1`, `BRAMA_SYSTEM_LANG=C.UTF-8`,
+    `BRAMA_SYSTEM_LANGUAGE=`.
+- **Назад до «Як у системі» + перезапуск:** `LANG=C.UTF-8`, `LANGUAGE=` точно як було,
+  `BRAMA_SYSTEM_*` зникли.
+- **PID той самий** → тимчасовий дозвіл polkit (5 хв) не втрачається: суб'єкт polkit — PID +
+  час старту процесу, `exec` їх не змінює. Після перезапуску пароль не питається (сценарій 4
+  у `docs/tests/08-manual.md`).
+- **Знахідка під час сценаріїв:** коли «Перезапустити» натискає клієнт доступності (AT-SPI
+  `DoAction`, як Orca), `quit()` усередині активації кнопки знищує вікна до того, як GTK зібрав
+  відповідь, і процес падає (`g_variant_new: expected GVariant of type '(so)'`, SIGABRT). Тому
+  завершення відкладено до простою головного циклу (`idle_add_local_once`).

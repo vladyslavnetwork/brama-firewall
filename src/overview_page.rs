@@ -406,8 +406,15 @@ impl BramaOverviewPage {
             let row = adw::ActionRow::builder()
                 .title(&connection.name)
                 .subtitle(other_subtitle(connection))
-                .activatable(true)
                 .build();
+            // NetworkManager does not choose the zone of a connection it
+            // only shows (an LXD or Docker bridge): nothing to open.
+            if !connection.is_users() {
+                imp.others_group.add(&row);
+                imp.other_rows.borrow_mut().push(row);
+                continue;
+            }
+            row.set_activatable(true);
             row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
             let uuid = connection.uuid.clone();
             row.connect_activated(glib::clone!(
@@ -642,6 +649,22 @@ fn connection_subtitle(connection: &NetConnection) -> String {
 }
 
 fn other_subtitle(connection: &NetConnection) -> String {
+    if connection.external {
+        // «External bridge · Trusted (all incoming allowed)»
+        let kind = labels::external_kind(&connection.kind);
+        let zone = match &connection.effective_zone {
+            Some(_) if connection.in_trusted_zone() => labels::trusted_zone_note(),
+            Some(zone) => labels::zone(zone),
+            None => gettext("No zone"),
+        };
+        // Its name is usually the interface; the title shows it already.
+        return match &connection.interface {
+            Some(interface) if *interface != connection.name => {
+                format!("{interface} · {kind} · {zone}")
+            }
+            _ => format!("{kind} · {zone}"),
+        };
+    }
     let zone = match &connection.effective_zone {
         Some(zone) => gettext("Zone: {zone}").replace("{zone}", &labels::zone(zone)),
         None => gettext("No zone"),

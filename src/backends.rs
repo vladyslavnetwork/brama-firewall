@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
-use brama_core::OwnChanges;
+use brama_core::{OwnChanges, TimedRule, ZoneItem, timed};
 use brama_dbus::{FirewallD, NetworkBackend, NetworkManager, PolkitAuthority, ServiceCache};
 use brama_sys::Snapshot;
 use gtk::gio;
@@ -33,6 +33,8 @@ pub struct Backends {
     /// Zone changes Brama made itself, so the background agent does not
     /// take them for someone else's.
     pub own_changes: Rc<RefCell<OwnChanges>>,
+    /// Rules Brama opened «for 1 hour» (`timed.json`).
+    pub timed: Rc<RefCell<Vec<TimedRule>>>,
 }
 
 impl Backends {
@@ -46,6 +48,7 @@ impl Backends {
             sockets: Arc::new(Mutex::new(brama_sys::Reader::new())),
             journal: JournalWatch::new(),
             own_changes: Rc::default(),
+            timed: Rc::new(RefCell::new(crate::timed_store::load())),
         })
     }
 
@@ -66,6 +69,34 @@ impl Backends {
         self.network.set_zone(uuid, zone).await
     }
 
+    /// Notes a rule opened for `seconds` from now.
+    pub fn record_timed(&self, zone: &str, item: &ZoneItem, seconds: u32) {
+        let rule = TimedRule {
+            zone: zone.to_owned(),
+            item: item.clone(),
+            until: unix_now() + i64::from(seconds),
+        };
+        let mut rules = self.timed.borrow_mut();
+        timed::record(&mut rules, rule);
+        save_timed(&rules);
+    }
+
+    /// When a rule Brama opened closes; `None` for any other rule.
+    pub fn timed_until(&self, zone: &str, item: &ZoneItem) -> Option<i64> {
+        timed::until(&self.timed.borrow(), zone, item, unix_now())
+    }
+
+    /// Drops the notes firewalld no longer agrees with; `present` as in
+    /// `brama_core::timed::reconcile`.
+    pub fn reconcile_timed(&self, present: impl Fn(&str, &ZoneItem) -> Option<bool>) {
+        let mut rules = self.timed.borrow_mut();
+        let kept = timed::reconcile(&rules, unix_now(), present);
+        if kept != *rules {
+            *rules = kept;
+            save_timed(&rules);
+        }
+    }
+
     /// Reads the listening sockets and interfaces off the main thread.
     pub async fn read_sockets(&self) -> Result<Snapshot, String> {
         let reader = self.sockets.clone();
@@ -75,5 +106,20 @@ impl Backends {
         })
         .await
         .map_err(|_| "socket reader failed".to_owned())?
+    }
+}
+
+/// Seconds since 1970, as the notes of timed rules keep them.
+pub fn unix_now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .and_then(|elapsed| i64::try_from(elapsed.as_secs()).ok())
+        .unwrap_or_default()
+}
+
+fn save_timed(rules: &[TimedRule]) {
+    if let Err(err) = crate::timed_store::save(rules) {
+        eprintln!("brama-firewall: cannot save the timed rules: {err}");
     }
 }

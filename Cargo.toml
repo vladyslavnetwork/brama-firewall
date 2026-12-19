@@ -45,6 +45,12 @@ adw = { package = "libadwaita", version = "0.9", features = ["v1_9"] }
 gettext-rs = { version = "0.9", features = ["gettext-system"] }
 # g_unix_fd_add: waking on the journal's descriptor (docs/recon.md §9.2).
 glib-unix = "0.22"
+# g_get_user_state_dir (GLib 2.72; Ubuntu 26.04 ships 2.88), the same crate
+# as gtk::glib.
+glib = { version = "0.22", features = ["v2_72"] }
+# The notes of rules opened for a while (`$XDG_STATE_HOME/brama-firewall/timed.json`).
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 brama-core.workspace = true
 brama-dbus.workspace = true
 brama-sys.workspace = true

@@ -183,6 +183,14 @@ pub struct ZoneRules {
 }
 
 impl ZoneRules {
+    /// Whether the zone has this service or port (or range) itself.
+    pub fn contains(&self, item: &ZoneItem) -> bool {
+        match item {
+            ZoneItem::Service(service) => self.services.contains(service),
+            ZoneItem::Port(port) => self.ports.contains(port),
+        }
+    }
+
     /// What the overview says is allowed in this zone.
     pub fn allowed(&self) -> Allowed {
         match self.target {
@@ -374,6 +382,15 @@ mod tests {
             ports: ports.to_vec(),
             ..ZoneRules::default()
         }
+    }
+
+    #[test]
+    fn contains_items() {
+        let zone = rules(&["ssh"], &[tcp(8080)]);
+        assert!(zone.contains(&ZoneItem::Service("ssh".into())));
+        assert!(!zone.contains(&ZoneItem::Service("mdns".into())));
+        assert!(zone.contains(&ZoneItem::Port(tcp(8080))));
+        assert!(!zone.contains(&ZoneItem::Port(tcp(8081))));
     }
 
     #[test]

@@ -25,7 +25,15 @@ template $BramaWindow: Adw.ApplicationWindow {
 
         child: Adw.ToolbarView {
           [top]
-          Adw.HeaderBar {}
+          Adw.HeaderBar {
+            [end]
+            MenuButton {
+              primary: true;
+              icon-name: "open-menu-symbolic";
+              tooltip-text: _("Main Menu");
+              menu-model: primary_menu;
+            }
+          }
 
           content: ScrolledWindow {
             hscrollbar-policy: never;
@@ -152,4 +160,18 @@ template $BramaWindow: Adw.ApplicationWindow {
       };
     };
   };
+}
+
+menu primary_menu {
+  section {
+    item {
+      label: _("_Preferences");
+      action: "app.preferences";
+    }
+
+    item {
+      label: _("_About Brama Firewall");
+      action: "app.about";
+    }
+  }
 }

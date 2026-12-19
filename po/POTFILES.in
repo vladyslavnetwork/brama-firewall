@@ -18,3 +18,6 @@ src/zones_page.rs
 src/agent.rs
 src/application.rs
 src/network_question.rs
+src/language.rs
+src/log_denied.rs
+src/preferences.rs

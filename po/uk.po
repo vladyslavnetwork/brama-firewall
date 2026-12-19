@@ -1,12 +1,11 @@
-# Ukrainian translation for brama-firewall.
-# Copyright (C) 2026 Brama Firewall contributors
+# Ukrainian translation of Brama Firewall.
 # This file is distributed under the same license as the brama-firewall package.
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: brama-firewall\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 18:15+0000\n"
+"POT-Creation-Date: 2026-12-19 08:06+0000\n"
 "PO-Revision-Date: 2026-12-15 11:00+0200\n"
 "Last-Translator: vladyslavnetwork\n"
 "Language-Team: Ukrainian\n"
@@ -19,7 +18,8 @@ msgstr ""
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.desktop.in:2
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:6
-#: data/ui/window.blp:6 data/ui/window.blp:23 src/application.rs:75
+#: data/ui/window.blp:6 data/ui/window.blp:23 src/application.rs:112
+#: src/application.rs:363
 msgid "Brama Firewall"
 msgstr "Брама"
 
@@ -77,20 +77,20 @@ msgstr ""
 "Хто стукає: з'єднання, які відхилив фаєрвол, згруповані за відправником і "
 "портом."
 
-#: data/ui/journal.blp:36
+#: data/ui/journal.blp:36 src/preferences.rs:127 src/preferences.rs:131
 msgid "Logging"
 msgstr "Журналювання"
 
-#: data/ui/journal.blp:39
+#: data/ui/journal.blp:39 src/preferences.rs:137
 msgid "Logging of refused packets"
 msgstr "Запис відхилених пакетів"
 
 #: data/ui/journal.blp:45 data/ui/listeners.blp:46 data/ui/zones.blp:116
-#: src/overview_page.rs:367
+#: src/overview_page.rs:367 src/preferences.rs:141
 msgid "Unlock"
 msgstr "Розблокувати"
 
-#: data/ui/journal.blp:56
+#: data/ui/journal.blp:56 src/preferences.rs:147
 msgid "Change…"
 msgstr "Змінити…"
 
@@ -162,7 +162,7 @@ msgstr "Видно ззовні"
 msgid "Possibly Visible"
 msgstr "Можливо видно"
 
-#: data/ui/listeners.blp:42 src/listeners_page.rs:320
+#: data/ui/listeners.blp:42 src/listeners_page.rs:324
 msgid "Unknown"
 msgstr "Не відомо"
 
@@ -222,35 +222,47 @@ msgstr "Відхилено за останню годину"
 msgid "Packets"
 msgstr "Пакети"
 
-#: data/ui/overview.blp:140 src/overview_page.rs:593
+#: data/ui/overview.blp:140 src/overview_page.rs:600
 msgid "Block Everything"
 msgstr "Заблокувати все"
 
-#: data/ui/window.blp:51 data/ui/window.blp:113 data/ui/window.blp:125
+#: data/ui/window.blp:33
+msgid "Main Menu"
+msgstr "Головне меню"
+
+#: data/ui/window.blp:59 data/ui/window.blp:121 data/ui/window.blp:133
 msgid "Overview"
 msgstr "Огляд"
 
-#: data/ui/window.blp:68 data/ui/window.blp:132
+#: data/ui/window.blp:76 data/ui/window.blp:140
 msgid "Zones"
 msgstr "Зони"
 
-#: data/ui/window.blp:85 data/ui/window.blp:139
+#: data/ui/window.blp:93 data/ui/window.blp:147
 msgid "Listeners"
 msgstr "Слухачі"
 
-#: data/ui/window.blp:102 data/ui/window.blp:146
+#: data/ui/window.blp:110 data/ui/window.blp:154
 msgid "Log"
 msgstr "Журнал"
 
-#: data/ui/zones.blp:29 src/labels.rs:9
+#: data/ui/window.blp:168
+msgid "_Preferences"
+msgstr "_Налаштування"
+
+#: data/ui/window.blp:173
+msgid "_About Brama Firewall"
+msgstr "_Про програму"
+
+#: data/ui/zones.blp:29 src/labels.rs:10
 msgid "Home"
 msgstr "Дім"
 
-#: data/ui/zones.blp:34 src/labels.rs:10
+#: data/ui/zones.blp:34 src/labels.rs:11
 msgid "Work"
 msgstr "Робота"
 
-#: data/ui/zones.blp:39 src/labels.rs:11
+#: data/ui/zones.blp:39 src/labels.rs:12
 msgid "Public"
 msgstr "Публічна"
 
@@ -310,20 +322,20 @@ msgstr "Розширене"
 msgid "Read-only"
 msgstr "Лише для перегляду"
 
-#: src/actions.rs:30 src/actions.rs:41 src/actions.rs:48
-#: src/journal_page.rs:909 src/journal_page.rs:977 src/overview_page.rs:564
+#: src/actions.rs:30 src/actions.rs:44 src/actions.rs:51
+#: src/overview_page.rs:571 src/log_denied.rs:117 src/log_denied.rs:170
 msgid "Not unlocked"
 msgstr "Не розблоковано"
 
-#: src/actions.rs:51 src/journal_page.rs:980
+#: src/actions.rs:54 src/log_denied.rs:173
 msgid "The change failed: {error}"
 msgstr "Зміна не вдалася: {error}"
 
-#: src/actions.rs:55
+#: src/actions.rs:58
 msgid "The change applies after the next start, but not now: {error}"
 msgstr "Зміна подіє після наступного запуску, але не зараз: {error}"
 
-#: src/actions.rs:58
+#: src/actions.rs:61
 msgid "The change applies now, but not after the next start: {error}"
 msgstr "Зміна діє зараз, але не після наступного запуску: {error}"
 
@@ -337,7 +349,7 @@ msgstr ""
 "перший обліковий запис Ubuntu за замовчуванням. Адміністратор може додати "
 "його цією командою; це діє після повторного входу."
 
-#: src/journal_page.rs:304 src/listeners_page.rs:223
+#: src/journal_page.rs:304 src/listeners_page.rs:227
 msgid "Could not read the firewall state: {error}"
 msgstr "Не вдалося прочитати стан брандмауера: {error}"
 
@@ -367,12 +379,6 @@ msgstr[0] "Ще {count} групу не показано — звузьте фі
 msgstr[1] "Ще {count} групи не показано — звузьте фільтр"
 msgstr[2] "Ще {count} груп не показано — звузьте фільтр"
 
-#: src/journal_page.rs:520
-msgid "Logging state unknown — the system policy hides it until you unlock"
-msgstr ""
-"Стан журналювання невідомий — системна політика приховує його, доки ви не "
-"розблокуєте"
-
 #: src/journal_page.rs:553
 msgid "broadcast"
 msgstr "широкомовні"
@@ -393,7 +399,7 @@ msgstr "На цьому порту ніхто не слухає"
 msgid "Without the firewall the connection would be refused as well."
 msgstr "Без фаєрвола з'єднання теж було б відхилено."
 
-#: src/journal_page.rs:713 src/listeners_page.rs:462
+#: src/journal_page.rs:713 src/listeners_page.rs:482
 msgid "System process"
 msgstr "Системний процес"
 
@@ -401,11 +407,11 @@ msgstr "Системний процес"
 msgid "Listening: {program}"
 msgstr "Слухає: {program}"
 
-#: src/journal_page.rs:737 src/listeners_page.rs:535
+#: src/journal_page.rs:737 src/listeners_page.rs:555
 msgid "Allow {socket} in {zone}?"
 msgstr "Дозволити {socket} у зоні «{zone}»?"
 
-#: src/journal_page.rs:742 src/listeners_page.rs:540
+#: src/journal_page.rs:742 src/listeners_page.rs:560
 msgid ""
 "Other computers on networks in this zone will be able to connect to it. "
 "Opened for 1 hour, it closes by itself."
@@ -413,103 +419,38 @@ msgstr ""
 "Інші комп'ютери в мережах цієї зони зможуть до нього під'єднатися. Відкритий "
 "на 1 годину, він закриється сам."
 
-#: src/journal_page.rs:745 src/journal_page.rs:864 src/journal_page.rs:942
-#: src/listeners_page.rs:516 src/listeners_page.rs:543 src/overview_page.rs:592
-#: src/zones_page.rs:626
+#: src/journal_page.rs:745 src/listeners_page.rs:536 src/listeners_page.rs:563
+#: src/overview_page.rs:599 src/zones_page.rs:650 src/log_denied.rs:86
+#: src/log_denied.rs:146
 msgid "Cancel"
 msgstr "Скасувати"
 
-#: src/journal_page.rs:746 src/listeners_page.rs:544
+#: src/journal_page.rs:746 src/listeners_page.rs:564
 msgid "For 1 Hour"
 msgstr "На 1 годину"
 
-#: src/journal_page.rs:747 src/listeners_page.rs:545
+#: src/journal_page.rs:747 src/listeners_page.rs:565
 msgid "Permanently"
 msgstr "Назавжди"
 
-#: src/journal_page.rs:814
-msgid "Log Refused Packets?"
-msgstr "Записувати відхилені пакети?"
-
-#: src/journal_page.rs:816
-msgid ""
-"Refused packets are written to the system journal, and this page shows them."
-msgstr ""
-"Відхилені пакети записуються в системний журнал, і ця сторінка їх показує."
-
-#: src/journal_page.rs:825
-msgid "Packets to this computer (recommended)"
-msgstr "Пакети до цього комп'ютера (рекомендовано)"
-
-#: src/journal_page.rs:826
-msgid "Connection attempts addressed to this computer."
-msgstr "Спроби з'єднатися, адресовані саме цьому комп'ютеру."
-
-#: src/journal_page.rs:830
-msgid "All packets"
-msgstr "Усі пакети"
-
-#: src/journal_page.rs:832
-msgid ""
-"Also broadcasts to everyone on the network. On public networks they fill the "
-"journal with device discovery and similar noise."
-msgstr ""
-"Також широкомовні пакети всім у мережі. У публічних мережах вони засмічують "
-"журнал пошуком пристроїв і подібним шумом."
-
-#: src/journal_page.rs:837
-msgid "Off"
-msgstr "Вимкнено"
-
-#: src/journal_page.rs:838
-msgid "Nothing is written; this page stays empty."
-msgstr "Нічого не записується; ця сторінка лишається порожньою."
-
-#: src/journal_page.rs:865 src/zones_page.rs:518
-msgid "Apply"
-msgstr "Застосувати"
-
-#: src/journal_page.rs:922
-msgid "Could not read the rules that would be lost: {error}"
-msgstr "Не вдалося прочитати правила, що зникнуть: {error}"
-
-#: src/journal_page.rs:933
-msgid ""
-"Changing the logging restarts the firewall rules. These rules are not saved "
-"and will be lost:"
-msgstr ""
-"Зміна журналювання перезавантажує правила фаєрвола. Ці правила не збережено, "
-"і вони зникнуть:"
-
-#: src/journal_page.rs:941
-msgid "Unsaved Rules Will Be Lost"
-msgstr "Незбережені правила зникнуть"
-
-#: src/journal_page.rs:943
-msgid "Change and Lose Them"
-msgstr "Змінити й втратити їх"
-
-#: src/journal_page.rs:974
-msgid "Logging: {state}"
-msgstr "Журналювання: {state}"
-
-#: src/journal_page.rs:1030
+#: src/journal_page.rs:876
 msgid "Invalid packets"
 msgstr "Недійсні пакети"
 
-#: src/journal_page.rs:1031
+#: src/journal_page.rs:877
 msgid "Spoofed sources"
 msgstr "Підроблені джерела"
 
-#: src/journal_page.rs:1032 src/overview_page.rs:647 src/window.rs:251
+#: src/journal_page.rs:878 src/overview_page.rs:658 src/overview_page.rs:670
+#: src/window.rs:251
 msgid "No zone"
 msgstr "Без зони"
 
-#: src/journal_page.rs:1033
+#: src/journal_page.rs:879
 msgid "6to4 addresses"
 msgstr "Адреси 6to4"
 
-#: src/journal_page.rs:1040
+#: src/journal_page.rs:886
 msgid ""
 "The packet belongs to no valid connection, such as a reply to nothing or "
 "impossible TCP flags. firewalld drops these in every zone."
@@ -517,7 +458,7 @@ msgstr ""
 "Пакет не належить жодному дійсному з'єднанню — наприклад, відповідь ні на що "
 "або неможливі прапорці TCP. firewalld відкидає такі пакети в усіх зонах."
 
-#: src/journal_page.rs:1043
+#: src/journal_page.rs:889
 msgid ""
 "The sender’s address is not reachable through the interface the packet came "
 "in on, which is typical for forged addresses. firewalld drops these in every "
@@ -526,227 +467,179 @@ msgstr ""
 "Адреса відправника недосяжна через інтерфейс, яким прийшов пакет, — так "
 "буває з підробленими адресами. firewalld відкидає такі пакети в усіх зонах."
 
-#: src/journal_page.rs:1046
+#: src/journal_page.rs:892
 msgid "No zone took the packet, so the last rule of the firewall refused it."
 msgstr ""
 "Пакет не потрапив у жодну зону, тож його відхилило останнє правило фаєрвола."
 
-#: src/journal_page.rs:1049
+#: src/journal_page.rs:895
 msgid ""
 "IPv6 packets with 6to4 addresses of private IPv4 networks are refused in "
 "every zone."
 msgstr ""
 "IPv6-пакети з адресами 6to4 приватних мереж IPv4 відхиляються в усіх зонах."
 
-#: src/journal_page.rs:1056
-msgid "Off — refused packets are not written down"
-msgstr "Вимкнено — відхилені пакети не записуються"
-
-#: src/journal_page.rs:1057
-msgid "Packets to this computer"
-msgstr "Пакети до цього комп'ютера"
-
-#: src/journal_page.rs:1058
-msgid "Broadcasts only"
-msgstr "Лише широкомовні"
-
-#: src/journal_page.rs:1059
-msgid "Multicasts only"
-msgstr "Лише групові (multicast)"
-
-#: src/journal_page.rs:1060
-msgid "All packets, including broadcasts"
-msgstr "Усі пакети, разом із широкомовними"
-
-#: src/journal_page.rs:1067
-msgid "Zone {zone}"
-msgstr "Зона «{zone}»"
-
-#: src/journal_page.rs:1068
-msgid "Policy {policy}"
-msgstr "Політика «{policy}»"
-
-#: src/journal_page.rs:1071
-msgid "interface {item} goes back to the zone {zone}"
-msgstr "інтерфейс {item} повернеться в зону «{zone}»"
-
-#: src/journal_page.rs:1073
-msgid "interface {item} leaves the zone"
-msgstr "інтерфейс {item} вийде із зони"
-
-#: src/journal_page.rs:1074
-msgid "service {item}"
-msgstr "сервіс {item}"
-
-#: src/journal_page.rs:1075
-msgid "port {item}"
-msgstr "порт {item}"
-
-#: src/journal_page.rs:1076
-msgid "protocol {item}"
-msgstr "протокол {item}"
-
-#: src/journal_page.rs:1077
-msgid "source port {item}"
-msgstr "порт джерела {item}"
-
-#: src/journal_page.rs:1078
-msgid "source {item}"
-msgstr "джерело {item}"
-
-#: src/journal_page.rs:1079
-msgid "rule {item}"
-msgstr "правило {item}"
-
-#: src/journal_page.rs:1080
-msgid "port forwarding {item}"
-msgstr "переспрямування порту {item}"
-
-#: src/journal_page.rs:1081
-msgid "blocked ICMP type {item}"
-msgstr "заблокований тип ICMP {item}"
-
-#: src/labels.rs:26
+#: src/labels.rs:27
 msgid "Wired"
 msgstr "Дротове"
 
-#: src/labels.rs:27
+#: src/labels.rs:28
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
-#: src/labels.rs:28
+#: src/labels.rs:29
 msgid "VPN"
 msgstr "VPN"
 
-#: src/labels.rs:30
+#: src/labels.rs:31
 msgid "Mobile broadband"
 msgstr "Мобільний інтернет"
 
-#: src/labels.rs:31
+#: src/labels.rs:32
 msgid "Bridge"
 msgstr "Міст"
 
-#: src/labels.rs:32
+#: src/labels.rs:33
 msgid "Loopback"
 msgstr "Локальна петля"
 
-#: src/labels.rs:41
+#: src/labels.rs:42
+msgid "External bridge"
+msgstr "Зовнішній міст"
+
+#: src/labels.rs:43
+msgid "External connection"
+msgstr "Зовнішнє з'єднання"
+
+#: src/labels.rs:49
+msgid "Trusted (all incoming allowed)"
+msgstr "Довірена (усе вхідне дозволено)"
+
+#: src/labels.rs:56
 msgid "Remote login (SSH)"
 msgstr "Віддалений вхід (SSH)"
 
-#: src/labels.rs:42
+#: src/labels.rs:57
 msgid "Finding devices on the local network (mDNS)"
 msgstr "Пошук пристроїв у локальній мережі (mDNS)"
 
-#: src/labels.rs:43
+#: src/labels.rs:58
 msgid "Access to Windows shared folders and printers"
 msgstr "Доступ до спільних тек і принтерів Windows"
 
-#: src/labels.rs:44
+#: src/labels.rs:59
 msgid "Automatic IPv6 address (DHCPv6)"
 msgstr "Автоматична адреса IPv6 (DHCPv6)"
 
-#: src/labels.rs:45
+#: src/labels.rs:60
 msgid "Phone connection (KDE Connect, GSConnect)"
 msgstr "Зв'язок із телефоном (KDE Connect, GSConnect)"
 
-#: src/labels.rs:46
+#: src/labels.rs:61
 msgid "Web server (HTTP)"
 msgstr "Вебсервер (HTTP)"
 
-#: src/labels.rs:47
+#: src/labels.rs:62
 msgid "Secure web server (HTTPS)"
 msgstr "Захищений вебсервер (HTTPS)"
 
-#: src/labels.rs:48
+#: src/labels.rs:63
 msgid "Cockpit web console"
 msgstr "Вебконсоль Cockpit"
 
-#: src/labels.rs:49
+#: src/labels.rs:64
 msgid "Printer sharing (IPP)"
 msgstr "Спільний доступ до принтерів (IPP)"
 
-#: src/labels.rs:50
+#: src/labels.rs:65
 msgid "Network printing (IPP client)"
 msgstr "Друк по мережі (клієнт IPP)"
 
-#: src/labels.rs:57 src/labels.rs:60
+#: src/labels.rs:72 src/labels.rs:75
 msgid "Everything else incoming is refused"
 msgstr "Решту вхідного відхиляти"
 
-#: src/labels.rs:58
+#: src/labels.rs:73
 msgid "All incoming traffic is allowed"
 msgstr "Дозволено все вхідне"
 
-#: src/labels.rs:59
+#: src/labels.rs:74
 msgid "Everything else incoming is dropped silently"
 msgstr "Решту вхідного відкидати мовчки"
 
-#: src/listeners_page.rs:262
+#: src/labels.rs:90 src/zones_page.rs:876
+msgid "only until restart"
+msgstr "лише до перезавантаження"
+
+#: src/labels.rs:97
+msgid "temporarily, until {time}"
+msgstr "тимчасово, до {time}"
+
+#: src/listeners_page.rs:266
 msgid "Could not read the listening sockets: {error}"
 msgstr "Не вдалося прочитати сокети, що слухають: {error}"
 
-#: src/listeners_page.rs:312
+#: src/listeners_page.rs:316
 msgid "{count} socket"
 msgid_plural "{count} sockets"
 msgstr[0] "{count} сокет"
 msgstr[1] "{count} сокети"
 msgstr[2] "{count} сокетів"
 
-#: src/listeners_page.rs:318
+#: src/listeners_page.rs:322
 msgid "Unknown — the Zone Rules Are Hidden"
 msgstr "Не відомо — правила зони приховані"
 
-#: src/listeners_page.rs:398
+#: src/listeners_page.rs:414
 msgid "{zone} (default zone)"
 msgstr "{zone} (зона за замовчуванням)"
 
-#: src/listeners_page.rs:400
+#: src/listeners_page.rs:416
 msgid "no zone"
 msgstr "без зони"
 
-#: src/listeners_page.rs:417
+#: src/listeners_page.rs:437
 msgid "Close in {zone}…"
 msgstr "Закрити в зоні «{zone}»…"
 
-#: src/listeners_page.rs:418
+#: src/listeners_page.rs:438
 msgid "Close Port in {zone}"
 msgstr "Закрити порт у зоні «{zone}»"
 
-#: src/listeners_page.rs:419
+#: src/listeners_page.rs:439
 msgid "Allow in {zone}…"
 msgstr "Дозволити в зоні «{zone}»…"
 
-#: src/listeners_page.rs:461
+#: src/listeners_page.rs:481
 msgid "Unknown program"
 msgstr "Невідома програма"
 
-#: src/listeners_page.rs:491
+#: src/listeners_page.rs:511
 msgid "Other computers will no longer reach {socket} through the zone {zone}."
 msgstr ""
 "Інші комп'ютери більше не зможуть дістатися до {socket} через зону «{zone}»."
 
-#: src/listeners_page.rs:503
+#: src/listeners_page.rs:523
 msgid "Turning off the service {service} also closes: {ports}."
 msgstr "Вимкнення сервісу {service} закриє також: {ports}."
 
-#: src/listeners_page.rs:510
+#: src/listeners_page.rs:530
 msgid "Close {service} in {zone}?"
 msgstr "Закрити {service} у зоні «{zone}»?"
 
-#: src/listeners_page.rs:517 src/window.rs:277
+#: src/listeners_page.rs:537 src/window.rs:277
 msgid "Close"
 msgstr "Закрити"
 
-#: src/listeners_page.rs:625
+#: src/listeners_page.rs:645
 msgid "Also reachable through route_localnet"
 msgstr "Також досяжно через route_localnet"
 
-#: src/listeners_page.rs:627
+#: src/listeners_page.rs:647
 msgid "Reachable through route_localnet"
 msgstr "Досяжно через route_localnet"
 
-#: src/listeners_page.rs:630
+#: src/listeners_page.rs:650
 msgid ""
 "These interfaces accept packets for 127.0.0.0/8 (route_localnet is on, as "
 "Docker or kube-proxy set it). A sender on them that routes such packets "
@@ -756,15 +649,15 @@ msgstr ""
 "так роблять Docker чи kube-proxy). Відправник на них, що маршрутизує такі "
 "пакети через цей комп'ютер, дістанеться сокета."
 
-#: src/listeners_page.rs:635
+#: src/listeners_page.rs:655
 msgid "Also reachable through routing"
 msgstr "Також досяжно через маршрутизацію"
 
-#: src/listeners_page.rs:637
+#: src/listeners_page.rs:657
 msgid "Reachable through routing"
 msgstr "Досяжно через маршрутизацію"
 
-#: src/listeners_page.rs:640
+#: src/listeners_page.rs:660
 msgid ""
 "Through these interfaces only if a sender on them routes through this "
 "computer, for example containers, virtual machines or VPN peers."
@@ -772,75 +665,75 @@ msgstr ""
 "Через ці інтерфейси — лише якщо відправник на них маршрутизує через цей "
 "комп'ютер, наприклад контейнери, віртуальні машини чи VPN-піри."
 
-#: src/listeners_page.rs:661
+#: src/listeners_page.rs:681
 msgid "through routing only"
 msgstr "лише через маршрутизацію"
 
-#: src/listeners_page.rs:664
+#: src/listeners_page.rs:684
 msgid "only on {interface}"
 msgstr "лише на {interface}"
 
-#: src/listeners_page.rs:670
+#: src/listeners_page.rs:690
 msgid "user {uid}"
 msgstr "користувач {uid}"
 
-#: src/listeners_page.rs:673
+#: src/listeners_page.rs:693
 msgid "PID {pid}"
 msgstr "PID {pid}"
 
-#: src/listeners_page.rs:685
+#: src/listeners_page.rs:705
 msgid "Listens only on this computer’s own address"
 msgstr "Слухає лише на власній адресі цього комп'ютера"
 
-#: src/listeners_page.rs:686
+#: src/listeners_page.rs:706
 msgid "No network interface can reach it"
 msgstr "Жоден мережевий інтерфейс до нього не веде"
 
-#: src/listeners_page.rs:687
+#: src/listeners_page.rs:707
 msgid "Bound to an address no interface has"
 msgstr "Прив'язаний до адреси, якої немає в жодного інтерфейсу"
 
-#: src/listeners_page.rs:688
+#: src/listeners_page.rs:708
 msgid "Blocked: panic mode blocks all connections"
 msgstr "Заблоковано: режим паніки блокує всі з'єднання"
 
-#: src/listeners_page.rs:689
+#: src/listeners_page.rs:709
 msgid "The zone’s rules are hidden by the system policy"
 msgstr "Правила зони приховані політикою системи"
 
-#: src/listeners_page.rs:690
+#: src/listeners_page.rs:710
 msgid "The interface is in no zone"
 msgstr "Інтерфейс не належить до жодної зони"
 
-#: src/listeners_page.rs:691
+#: src/listeners_page.rs:711
 msgid "Allowed: the zone allows all incoming connections"
 msgstr "Дозволено: зона дозволяє все вхідне"
 
-#: src/listeners_page.rs:693
+#: src/listeners_page.rs:713
 msgid "Allowed by the service {service}"
 msgstr "Дозволено сервісом {service}"
 
-#: src/listeners_page.rs:696
+#: src/listeners_page.rs:716
 msgid "Allowed by the port {port}"
 msgstr "Дозволено портом {port}"
 
-#: src/listeners_page.rs:699
+#: src/listeners_page.rs:719
 msgid "Allowed: the zone allows the whole protocol {protocol}"
 msgstr "Дозволено: зона дозволяє весь протокол {protocol}"
 
-#: src/listeners_page.rs:702
+#: src/listeners_page.rs:722
 msgid "The zone has advanced rules — check them manually"
 msgstr "У зоні є розширені правила — перевірте вручну"
 
-#: src/listeners_page.rs:703
+#: src/listeners_page.rs:723
 msgid "The zone {zone} allows it for its source addresses"
 msgstr "Зона «{zone}» дозволяє його для своїх адрес-джерел"
 
-#: src/listeners_page.rs:706
+#: src/listeners_page.rs:726
 msgid "The zone allows the service {service}, whose ports could not be read"
 msgstr "Зона дозволяє сервіс {service}, порти якого не вдалося прочитати"
 
-#: src/listeners_page.rs:709
+#: src/listeners_page.rs:729
 msgid "Blocked: no rule of the zone allows it"
 msgstr "Заблоковано: жодне правило зони його не дозволяє"
 
@@ -876,23 +769,23 @@ msgstr "«{network}» у зоні trusted: усі вхідні з'єднання
 msgid "Rule details are hidden by the system policy"
 msgstr "Деталі правил приховані політикою системи"
 
-#: src/overview_page.rs:426
+#: src/overview_page.rs:433
 msgid "Everything allowed"
 msgstr "Усе дозволено"
 
-#: src/overview_page.rs:470 src/window.rs:211
+#: src/overview_page.rs:477 src/window.rs:211
 msgid "Could not change the zone: {error}"
 msgstr "Не вдалося змінити зону: {error}"
 
-#: src/overview_page.rs:572
+#: src/overview_page.rs:579
 msgid "Could not turn off panic mode: {error}"
 msgstr "Не вдалося вимкнути режим паніки: {error}"
 
-#: src/overview_page.rs:585
+#: src/overview_page.rs:592
 msgid "Block All Network Traffic?"
 msgstr "Заблокувати весь мережевий трафік?"
 
-#: src/overview_page.rs:588
+#: src/overview_page.rs:595
 msgid ""
 "Every connection is cut at once, in both directions: VPN, SSH sessions, LXD "
 "containers and virtual machines, downloads and calls. Nothing gets in or out "
@@ -906,11 +799,11 @@ msgstr ""
 "\n"
 "Блокування тимчасове і знімається після перезавантаження."
 
-#: src/overview_page.rs:619
+#: src/overview_page.rs:626
 msgid "Could not turn on panic mode: {error}"
 msgstr "Не вдалося увімкнути режим паніки: {error}"
 
-#: src/overview_page.rs:646
+#: src/overview_page.rs:669
 msgid "Zone: {zone}"
 msgstr "Зона: {zone}"
 
@@ -974,155 +867,155 @@ msgstr "Брандмауер застосовує до {interface} зону «{e
 msgid "Could not read the zone: {error}"
 msgstr "Не вдалося прочитати зону: {error}"
 
-#: src/zones_page.rs:370
+#: src/zones_page.rs:376
 msgid "No services allowed"
 msgstr "Жодного дозволеного сервісу"
 
-#: src/zones_page.rs:388
+#: src/zones_page.rs:394
 msgid "No ports opened"
 msgstr "Жодного відкритого порту"
 
-#: src/zones_page.rs:474
+#: src/zones_page.rs:480
 msgid "Remove port {port}"
 msgstr "Видалити порт {port}"
 
-#: src/zones_page.rs:506
+#: src/zones_page.rs:530
 msgid "Save"
 msgstr "Зберегти"
 
-#: src/zones_page.rs:507
+#: src/zones_page.rs:531
 msgid "Save {item}"
 msgstr "Зберегти {item}"
 
-#: src/zones_page.rs:511
+#: src/zones_page.rs:535
 msgid "Remove"
 msgstr "Прибрати"
 
-#: src/zones_page.rs:512
+#: src/zones_page.rs:536
 msgid "Remove {item}"
 msgstr "Прибрати {item}"
 
-#: src/zones_page.rs:519
+#: src/zones_page.rs:542 src/log_denied.rs:87
+msgid "Apply"
+msgstr "Застосувати"
+
+#: src/zones_page.rs:543
 msgid "Apply {item}"
 msgstr "Застосувати {item}"
 
-#: src/zones_page.rs:523
+#: src/zones_page.rs:547
 msgid "Delete"
 msgstr "Видалити"
 
-#: src/zones_page.rs:524
+#: src/zones_page.rs:548
 msgid "Delete {item}"
 msgstr "Видалити {item}"
 
-#: src/zones_page.rs:605
+#: src/zones_page.rs:629
 msgid "Port or range, e.g. 8080 or 6000-6010"
 msgstr "Порт або діапазон, напр. 8080 чи 6000-6010"
 
-#: src/zones_page.rs:609
+#: src/zones_page.rs:633
 msgid "Port"
 msgstr "Порт"
 
-#: src/zones_page.rs:611
+#: src/zones_page.rs:635
 msgid "Protocol"
 msgstr "Протокол"
 
-#: src/zones_page.rs:624
+#: src/zones_page.rs:648
 msgid "Add Port"
 msgstr "Додати порт"
 
-#: src/zones_page.rs:626 src/zones_page.rs:805
+#: src/zones_page.rs:650 src/zones_page.rs:829
 msgid "Add"
 msgstr "Додати"
 
-#: src/zones_page.rs:713
+#: src/zones_page.rs:737
 msgid "Open for 1 hour only"
 msgstr "Відкрити лише на 1 годину"
 
-#: src/zones_page.rs:714
+#: src/zones_page.rs:738
 msgid "Not saved; closes again by itself"
 msgstr "Не зберігається; закриється само"
 
-#: src/zones_page.rs:722
+#: src/zones_page.rs:746
 msgid "Search services"
 msgstr "Пошук сервісів"
 
-#: src/zones_page.rs:750
+#: src/zones_page.rs:774
 msgid "Add Service"
 msgstr "Додати сервіс"
 
-#: src/zones_page.rs:784
+#: src/zones_page.rs:808
 msgid "Could not list the services: {error}"
 msgstr "Не вдалося отримати перелік сервісів: {error}"
 
-#: src/zones_page.rs:809
+#: src/zones_page.rs:833
 msgid "Add {item}"
 msgstr "Додати {item}"
 
-#: src/zones_page.rs:852
-msgid "only until restart"
-msgstr "лише до перезавантаження"
-
-#: src/zones_page.rs:853
+#: src/zones_page.rs:877
 msgid "saved, but not active"
 msgstr "збережено, але не активно"
 
-#: src/zones_page.rs:861
+#: src/zones_page.rs:885
 msgid "No active connection uses this zone."
 msgstr "Жодне активне з'єднання не використовує цю зону."
 
-#: src/zones_page.rs:867
+#: src/zones_page.rs:891
 msgid "{connection} (no zone chosen, so the default zone applies)"
 msgstr "{connection} (зону не вибрано, тому діє зона за замовчуванням)"
 
-#: src/zones_page.rs:874
+#: src/zones_page.rs:898
 msgid "Used by: {connections}"
 msgstr "Використовують: {connections}"
 
-#: src/zones_page.rs:889
+#: src/zones_page.rs:913
 msgid "Masquerading"
 msgstr "Маскарадинг"
 
-#: src/zones_page.rs:889
+#: src/zones_page.rs:913
 msgid "On"
 msgstr "Увімкнено"
 
-#: src/zones_page.rs:892
+#: src/zones_page.rs:916
 msgid "Rich rule"
 msgstr "Розширене правило"
 
-#: src/zones_page.rs:901
+#: src/zones_page.rs:925
 msgid "Port forwarding"
 msgstr "Переспрямування порту"
 
-#: src/zones_page.rs:907
+#: src/zones_page.rs:931
 msgid "Allowed protocols"
 msgstr "Дозволені протоколи"
 
-#: src/zones_page.rs:912
+#: src/zones_page.rs:936
 msgid "Source"
 msgstr "Джерело"
 
-#: src/zones_page.rs:916
+#: src/zones_page.rs:940
 msgid "Blocked ICMP types"
 msgstr "Заблоковані типи ICMP"
 
-#: src/zones_page.rs:925
+#: src/zones_page.rs:949
 msgid "Enter a port."
 msgstr "Введіть порт."
 
-#: src/zones_page.rs:926
+#: src/zones_page.rs:950
 msgid "Enter a number, or two numbers joined by a dash."
 msgstr "Введіть число або два числа через дефіс."
 
-#: src/zones_page.rs:927
+#: src/zones_page.rs:951
 msgid "Ports are numbered from 1 to 65535."
 msgstr "Порти мають номери від 1 до 65535."
 
-#: src/zones_page.rs:928
+#: src/zones_page.rs:952
 msgid "The range must start with the smaller number."
 msgstr "Діапазон має починатися з меншого числа."
 
-#: src/zones_page.rs:929
+#: src/zones_page.rs:953
 msgid "Choose TCP or UDP."
 msgstr "Виберіть TCP або UDP."
 
@@ -1184,13 +1077,18 @@ msgstr "Знову скинути зону"
 msgid "Open"
 msgstr "Відкрити"
 
-#: src/application.rs:155
+#: src/application.rs:199
 msgid "Watch for new networks and zone changes made not through Brama"
 msgstr "Стежити за новими мережами та змінами зон не через Brama"
 
-#: src/application.rs:268
+#: src/application.rs:352
 msgid "Could not change the zone"
 msgstr "Не вдалося змінити зону"
+
+#. Translators: your names, one per line, or «Brama Firewall contributors».
+#: src/application.rs:374
+msgid "translator-credits"
+msgstr "Учасники Brama Firewall"
 
 #: src/network_question.rs:20
 msgid ""
@@ -1233,3 +1131,195 @@ msgstr "Не зараз"
 #: src/network_question.rs:75
 msgid "Choose"
 msgstr "Вибрати"
+
+#: src/log_denied.rs:37
+msgid "Log Refused Packets?"
+msgstr "Записувати відхилені пакети?"
+
+#: src/log_denied.rs:39
+msgid ""
+"Refused packets are written to the system journal, and the “Log” page shows "
+"them."
+msgstr ""
+"Відхилені пакети записуються в системний журнал, а сторінка «Журнал» їх "
+"показує."
+
+#: src/log_denied.rs:48
+msgid "Packets to this computer (recommended)"
+msgstr "Пакети до цього комп'ютера (рекомендовано)"
+
+#: src/log_denied.rs:49
+msgid "Connection attempts addressed to this computer."
+msgstr "Спроби з'єднатися, адресовані саме цьому комп'ютеру."
+
+#: src/log_denied.rs:53
+msgid "All packets"
+msgstr "Усі пакети"
+
+#: src/log_denied.rs:55
+msgid ""
+"Also broadcasts to everyone on the network. On public networks they fill the "
+"journal with device discovery and similar noise."
+msgstr ""
+"Також широкомовні пакети всім у мережі. У публічних мережах вони засмічують "
+"журнал пошуком пристроїв і подібним шумом."
+
+#: src/log_denied.rs:60
+msgid "Off"
+msgstr "Вимкнено"
+
+#: src/log_denied.rs:61
+msgid "Nothing is written; the “Log” page stays empty."
+msgstr "Нічого не записується; сторінка «Журнал» залишається порожньою."
+
+#: src/log_denied.rs:128
+msgid "Could not read the rules that would be lost: {error}"
+msgstr "Не вдалося прочитати правила, що зникнуть: {error}"
+
+#: src/log_denied.rs:138
+msgid ""
+"Changing the logging restarts the firewall rules. These rules are not saved "
+"and will be lost:"
+msgstr ""
+"Зміна журналювання перезавантажує правила фаєрвола. Ці правила не збережено, "
+"і вони зникнуть:"
+
+#: src/log_denied.rs:145
+msgid "Unsaved Rules Will Be Lost"
+msgstr "Незбережені правила зникнуть"
+
+#: src/log_denied.rs:147
+msgid "Change and Lose Them"
+msgstr "Змінити й втратити їх"
+
+#: src/log_denied.rs:167
+msgid "Logging: {state}"
+msgstr "Журналювання: {state}"
+
+#: src/log_denied.rs:183
+msgid "Off — refused packets are not written down"
+msgstr "Вимкнено — відхилені пакети не записуються"
+
+#: src/log_denied.rs:184
+msgid "Packets to this computer"
+msgstr "Пакети до цього комп'ютера"
+
+#: src/log_denied.rs:185
+msgid "Broadcasts only"
+msgstr "Лише широкомовні"
+
+#: src/log_denied.rs:186
+msgid "Multicasts only"
+msgstr "Лише групові (multicast)"
+
+#: src/log_denied.rs:187
+msgid "All packets, including broadcasts"
+msgstr "Усі пакети, разом із широкомовними"
+
+#: src/log_denied.rs:194
+msgid "Logging state unknown — the system policy hides it until you unlock"
+msgstr ""
+"Стан журналювання невідомий — системна політика приховує його, доки ви не "
+"розблокуєте"
+
+#: src/log_denied.rs:199
+msgid "Zone {zone}"
+msgstr "Зона «{zone}»"
+
+#: src/log_denied.rs:200
+msgid "Policy {policy}"
+msgstr "Політика «{policy}»"
+
+#: src/log_denied.rs:203
+msgid "interface {item} goes back to the zone {zone}"
+msgstr "інтерфейс {item} повернеться в зону «{zone}»"
+
+#: src/log_denied.rs:205
+msgid "interface {item} leaves the zone"
+msgstr "інтерфейс {item} вийде із зони"
+
+#: src/log_denied.rs:206
+msgid "service {item}"
+msgstr "сервіс {item}"
+
+#: src/log_denied.rs:207
+msgid "port {item}"
+msgstr "порт {item}"
+
+#: src/log_denied.rs:208
+msgid "protocol {item}"
+msgstr "протокол {item}"
+
+#: src/log_denied.rs:209
+msgid "source port {item}"
+msgstr "порт джерела {item}"
+
+#: src/log_denied.rs:210
+msgid "source {item}"
+msgstr "джерело {item}"
+
+#: src/log_denied.rs:211
+msgid "rule {item}"
+msgstr "правило {item}"
+
+#: src/log_denied.rs:212
+msgid "port forwarding {item}"
+msgstr "переспрямування порту {item}"
+
+#: src/log_denied.rs:213
+msgid "blocked ICMP type {item}"
+msgstr "заблокований тип ICMP {item}"
+
+#: src/preferences.rs:40
+msgid "General"
+msgstr "Загальні"
+
+#: src/preferences.rs:46
+msgid "Interface"
+msgstr "Інтерфейс"
+
+#: src/preferences.rs:48
+msgid "Same as System"
+msgstr "Як у системі"
+
+#: src/preferences.rs:55
+msgid "Interface Language"
+msgstr "Мова інтерфейсу"
+
+#: src/preferences.rs:85
+msgid "The language changes after a restart"
+msgstr "Мову буде змінено після перезапуску"
+
+#: src/preferences.rs:86
+msgid "Restart"
+msgstr "Перезапустити"
+
+#: src/preferences.rs:98
+msgid "Background"
+msgstr "Фоновий режим"
+
+#: src/preferences.rs:101
+msgid "Run in the Background"
+msgstr "Працювати у фоні"
+
+#: src/preferences.rs:103
+msgid ""
+"Starts at login without a window to ask about new networks and tell about "
+"zone changes made not through Brama. Turning it off also removes it from "
+"autostart."
+msgstr ""
+"Запускається під час входу без вікна, щоб питати про нові мережі й "
+"повідомляти про зміни зон не через Brama. Вимкнення також прибирає "
+"автозапуск."
+
+#: src/preferences.rs:117
+msgid ""
+"Standard buttons and dialogs stay in English until the package {package} is "
+"installed"
+msgstr ""
+"Стандартні кнопки й діалоги залишаться англійською, доки не встановлено "
+"пакет {package}"
+
+#: src/preferences.rs:133
+msgid "Refused packets help to see who knocks; the “Log” page shows them."
+msgstr "Відхилені пакети показують, хто стукає; їх видно на сторінці «Журнал»."

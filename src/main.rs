@@ -8,9 +8,13 @@ mod config;
 mod journal_page;
 mod journal_watch;
 mod labels;
+mod language;
 mod listeners_page;
+mod log_denied;
 mod network_question;
 mod overview_page;
+mod preferences;
+mod timed_store;
 mod watch;
 mod window;
 mod zone_switcher;
@@ -29,6 +33,10 @@ fn init_i18n() -> Result<(), std::io::Error> {
 }
 
 fn main() -> glib::ExitCode {
+    // Starts again with the chosen interface language, if needed; before
+    // anything else, as GTK reads the locale when it starts.
+    language::ensure();
+
     // Without translations the application still works, in English.
     if let Err(err) = init_i18n() {
         eprintln!("brama-firewall: cannot set up translations: {err}");
@@ -46,5 +54,12 @@ fn main() -> glib::ExitCode {
     };
     gio::resources_register(&resources);
 
-    application::run()
+    let (code, restart) = application::run();
+    let Some(restart) = restart else {
+        return code;
+    };
+    restart.release_name();
+    let err = language::restart(&restart.args);
+    eprintln!("brama-firewall: cannot start again: {err}");
+    glib::ExitCode::FAILURE
 }

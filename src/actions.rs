@@ -30,6 +30,9 @@ pub async fn perform(
         return Some(gettext("Not unlocked"));
     }
     let failures = brama_dbus::apply_action(&backends.firewall, zone, action).await;
+    if let (ZoneAction::OpenFor(item, seconds), true) = (action, failures.is_empty()) {
+        backends.record_timed(zone, item, *seconds);
+    }
     failure_message(&failures)
 }
 

@@ -3,6 +3,7 @@
 
 use brama_core::{ConnectionKind, ZoneChoice, ZoneTarget};
 use gettextrs::gettext;
+use gtk::glib;
 
 pub fn zone_choice(choice: ZoneChoice) -> String {
     match choice {
@@ -34,6 +35,20 @@ pub fn connection_kind(kind: &ConnectionKind) -> String {
     }
 }
 
+/// The kind of a connection someone else set up, which NetworkManager only
+/// shows.
+pub fn external_kind(kind: &ConnectionKind) -> String {
+    match kind {
+        ConnectionKind::Bridge => gettext("External bridge"),
+        _ => gettext("External connection"),
+    }
+}
+
+/// The trusted zone, with what it means.
+pub fn trusted_zone_note() -> String {
+    gettext("Trusted (all incoming allowed)")
+}
+
 /// Human description of a service: our own for common ones, otherwise
 /// firewalld's short description, otherwise its name.
 pub fn service(name: &str, short: Option<&str>) -> String {
@@ -59,4 +74,25 @@ pub fn target(target: ZoneTarget) -> String {
         ZoneTarget::Drop => gettext("Everything else incoming is dropped silently"),
         ZoneTarget::Reject => gettext("Everything else incoming is refused"),
     }
+}
+
+/// «temporarily, until 15:30»; with the date when it is not today.
+pub fn temporary_until(until: i64) -> String {
+    let format = |time: &glib::DateTime, pattern: &str| {
+        time.format(pattern)
+            .map(|s| s.to_string())
+            .unwrap_or_default()
+    };
+    let (Ok(time), Ok(now)) = (
+        glib::DateTime::from_unix_local(until),
+        glib::DateTime::now_local(),
+    ) else {
+        return gettext("only until restart");
+    };
+    let at = if format(&time, "%F") == format(&now, "%F") {
+        format(&time, "%H:%M")
+    } else {
+        format(&time, "%d.%m %H:%M")
+    };
+    gettext("temporarily, until {time}").replace("{time}", &at)
 }

@@ -64,9 +64,11 @@ impl Overview {
                     name: c.name.clone(),
                 }),
         );
+        // NetworkManager does not choose the zone of connections it only
+        // shows, so there is nothing to compare for them.
         warnings.extend(
             self.connections()
-                .filter(|c| c.zone_mismatch(default_zone))
+                .filter(|c| c.is_users() && c.zone_mismatch(default_zone))
                 .map(|c| Warning::ZoneMismatch {
                     uuid: c.uuid.clone(),
                 }),
@@ -100,7 +102,7 @@ impl Overview {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::network::connection;
+    use crate::network::{ConnectionKind, connection};
 
     fn overview(
         access: AccessLevel,
@@ -172,16 +174,24 @@ mod tests {
         assert_eq!(o.banner(), None);
     }
 
+    /// A bridge set up by a container manager, in `trusted` by its design.
+    fn external_bridge() -> NetConnection {
+        NetConnection {
+            kind: ConnectionKind::Bridge,
+            external: true,
+            ..connection("x", Some("br-1a2b"), None, Some("trusted"))
+        }
+    }
+
     #[test]
     fn warnings_in_order() {
         let trusted = connection("t", Some("wlan0"), Some("trusted"), Some("trusted"));
         let mismatched = connection("m", Some("eth1"), Some("home"), Some("public"));
-        let lxd = connection("l", Some("lxdbr0"), Some("trusted"), Some("trusted"));
         let o = overview(
             AccessLevel::Locked,
             true,
             Some(mismatched.clone()),
-            vec![lxd, trusted.clone()],
+            vec![external_bridge(), trusted.clone()],
         );
         assert_eq!(
             o.warnings(),
@@ -197,11 +207,26 @@ mod tests {
     }
 
     #[test]
-    fn lxd_bridge_is_not_a_warning() {
-        let lxd = connection("l", Some("lxdbr0"), Some("trusted"), Some("trusted"));
-        let o = overview(AccessLevel::Unlocked, false, None, vec![lxd]);
+    fn external_connections_are_not_a_warning() {
+        // Not in the zone NetworkManager would choose (none), and trusted:
+        // neither is a reason to warn for a connection set up by others.
+        let o = overview(AccessLevel::Unlocked, false, None, vec![external_bridge()]);
         assert_eq!(o.warnings(), vec![]);
         assert_eq!(o.banner(), None);
+        // The user's own connection in trusted still is.
+        let mine = connection("t", Some("eth0"), Some("trusted"), Some("trusted"));
+        let o = overview(
+            AccessLevel::Unlocked,
+            false,
+            Some(mine),
+            vec![external_bridge()],
+        );
+        assert_eq!(
+            o.banner(),
+            Some(Banner::Trusted {
+                name: "Connection t".into()
+            })
+        );
     }
 
     #[test]

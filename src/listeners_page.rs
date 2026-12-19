@@ -17,7 +17,7 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use brama_core::{
     AccessLevel, Exposure, FirewallState, InterfaceVerdict, Listener, ListenerFix, Path, Reason,
-    Visibility, also_closed, visibility,
+    Visibility, ZoneItem, also_closed, visibility,
 };
 use brama_sys::Snapshot;
 use gettextrs::{gettext, ngettext};
@@ -217,6 +217,10 @@ impl BramaListenersPage {
                 imp.loading.set(false);
                 match firewall {
                     Ok(firewall) => {
+                        let zones = firewall.1.zones.as_ref();
+                        backends.reconcile_timed(|zone, item| {
+                            zones?.get(zone).map(|rules| rules.contains(item))
+                        });
                         imp.firewall.replace(Some(firewall));
                     }
                     Err(err) => page.toast(
@@ -386,6 +390,18 @@ impl BramaListenersPage {
         row
     }
 
+    /// When the service or port that lets the network in closes, if Brama
+    /// opened it for a while.
+    fn timed_until(&self, verdict: &InterfaceVerdict) -> Option<i64> {
+        let item = match &verdict.reason {
+            Reason::Service(service) => ZoneItem::Service(service.clone()),
+            Reason::Port(port) => ZoneItem::Port(*port),
+            _ => return None,
+        };
+        self.backends()?
+            .timed_until(verdict.zone.as_deref()?, &item)
+    }
+
     fn verdict_row(
         &self,
         listener: &Listener,
@@ -399,9 +415,13 @@ impl BramaListenersPage {
             }
             (None, _) => gettext("no zone"),
         };
+        let mut subtitle = reason_text(&verdict.reason);
+        if let Some(until) = self.timed_until(verdict) {
+            subtitle = format!("{subtitle} — {}", labels::temporary_until(until));
+        }
         let row = adw::ActionRow::builder()
             .title(format!("{} · {zone}", verdict.interface))
-            .subtitle(reason_text(&verdict.reason))
+            .subtitle(subtitle)
             .use_markup(false)
             .build();
         let icon = match verdict.exposure {
