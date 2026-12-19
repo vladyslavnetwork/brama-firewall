@@ -1,0 +1,43 @@
+.\" SPDX-License-Identifier: GPL-3.0-or-later
+.TH BRAMA-FIREWALL 1 2026-12-19 "Brama Firewall 0.1.0" "User Commands"
+.SH NAME
+brama-firewall \- GNOME app for firewalld: what is reachable from the network
+.SH SYNOPSIS
+.B brama-firewall
+.RB [ \-\-background ]
+.SH DESCRIPTION
+Brama Firewall answers one question: what on this computer can be reached from
+the network right now, who is knocking, and why.
+It shows the current network and its firewalld zone, the services and ports
+each zone allows, the programs that listen and whether other computers can
+reach them, and the connection attempts the firewall refused.
+.PP
+Brama never runs as root.
+It talks to firewalld and NetworkManager over D\-Bus; polkit asks for the
+administrator password only after a button that needs it is pressed.
+.PP
+Brama is a graphical application; start it from the GNOME application overview.
+.SH OPTIONS
+.TP
+.B \-\-background
+Start without a window, as the background agent that asks about new networks
+and tells about zone changes.
+This is how autostart runs Brama after it was allowed to run in the background.
+.PP
+The usual GTK options, such as
+.BR \-\-help ,
+are accepted as well.
+.SH FILES
+.TP
+.I /etc/ufw/ufw.conf
+Read to tell whether ufw filters traffic next to firewalld.
+.SH ENVIRONMENT
+The interface language follows the system unless one is chosen in Preferences.
+Settings are kept in dconf under
+.IR /io/github/vladyslavnetwork/BramaFirewall/ .
+.SH SEE ALSO
+.BR firewalld (1),
+.BR firewall\-cmd (1),
+.BR nmcli (1)
+.PP
+https://github.com/vladyslavnetwork/brama-firewall

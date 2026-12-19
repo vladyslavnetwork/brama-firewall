@@ -6,17 +6,50 @@
   <name>Brama Firewall</name>
   <summary>See what is visible from outside and control the firewall</summary>
   <description>
-    <p>Brama Firewall is a GNOME interface for firewalld. It answers one question: what on this computer can be reached from the network right now, who is knocking, and why.</p>
+    <p>Brama Firewall is a GNOME app for firewalld. It answers one question: what on this computer can be reached from the network right now, who is knocking, and why.</p>
+    <ul>
+      <li>See the current network and its zone, and switch it between Home, Work and Public</li>
+      <li>Turn services and ports on and off for each zone, or open one for an hour only</li>
+      <li>See which programs wait for connections and whether other computers can reach them</li>
+      <li>Read the connection attempts the firewall refused, grouped by sender and port</li>
+      <li>Get asked what a new network is, and warned when something else changes its zone</li>
+      <li>Block all network traffic at once with panic mode</li>
+    </ul>
+    <p>Brama never runs as root. It talks to firewalld and NetworkManager over D-Bus and asks for the administrator password through polkit only after you press a button.</p>
+    <p>This is a beta for testers. The code, tests and translations were written with AI assistance (Claude Code) under the direction and review of the author.</p>
   </description>
   <developer id="io.github.vladyslavnetwork">
-    <name translate="no">vladyslavnetwork</name>
+    <name translate="no">Vladyslav Verkhusha</name>
   </developer>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The current network, its zone and what it exposes</caption>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.0/data/screenshots/overview.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Services and ports allowed in a zone</caption>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.0/data/screenshots/zones.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Programs that listen, and whether the network reaches them</caption>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.0/data/screenshots/listeners.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Connection attempts the firewall refused</caption>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.0/data/screenshots/log.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/vladyslavnetwork/brama-firewall</url>
   <url type="bugtracker">https://github.com/vladyslavnetwork/brama-firewall/issues</url>
   <url type="vcs-browser">https://github.com/vladyslavnetwork/brama-firewall</url>
+  <url type="contribute">https://github.com/vladyslavnetwork/brama-firewall/blob/main/README.md</url>
   <launchable type="desktop-id">io.github.vladyslavnetwork.BramaFirewall.desktop</launchable>
   <translation type="gettext">brama-firewall</translation>
   <content_rating type="oars-1.1"/>
+  <branding>
+    <color type="primary" scheme_preference="light">#99c1f1</color>
+    <color type="primary" scheme_preference="dark">#1a5fb4</color>
+  </branding>
   <requires>
     <display_length compare="ge">360</display_length>
   </requires>
@@ -26,9 +59,18 @@
     <control>touch</control>
   </supports>
   <releases>
-    <release version="0.1.0" date="2026-12-15" type="development">
+    <release version="0.1.0" date="2026-12-19" type="development">
+      <url type="details">https://github.com/vladyslavnetwork/brama-firewall/releases/tag/v0.1.0</url>
       <description>
-        <p>Project skeleton.</p>
+        <p>First beta for testers.</p>
+        <ul>
+          <li>Overview of the current network, its zone and what it exposes</li>
+          <li>Zones with services, ports and rules opened for an hour</li>
+          <li>Listening programs with a verdict for every network interface</li>
+          <li>Log of refused connection attempts</li>
+          <li>Questions about new networks and warnings about zone changes, in the background</li>
+          <li>Interface in English, Ukrainian, German, French, Spanish, Italian, Polish and Portuguese</li>
+        </ul>
       </description>
     </release>
   </releases>

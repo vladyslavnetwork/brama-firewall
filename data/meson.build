@@ -47,6 +47,8 @@ install_data(
   install_dir: datadir / 'glib-2.0' / 'schemas',
 )
 
+install_man('brama-firewall.1')
+
 install_subdir(
   'icons/hicolor',
   install_dir: datadir / 'icons',
@@ -59,7 +61,7 @@ endif
 
 appstreamcli = find_program('appstreamcli', required: false)
 if appstreamcli.found()
-  test('validate-metainfo', appstreamcli, args: ['validate', '--no-net', '--explain', metainfo_file])
+  test('validate-metainfo', appstreamcli, args: ['validate', '--no-net', '--pedantic', '--explain', metainfo_file])
 endif
 
 glib_compile_schemas = find_program('glib-compile-schemas', required: false)

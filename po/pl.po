@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: brama-firewall\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 08:06+0000\n"
+"POT-Creation-Date: 2026-12-19 09:25+0000\n"
 "PO-Revision-Date: 2026-12-19 12:00+0000\n"
 "Last-Translator: Brama Firewall contributors\n"
 "Language-Team: Polish\n"
@@ -19,7 +19,7 @@ msgstr ""
 #: data/io.github.vladyslavnetwork.BramaFirewall.desktop.in:2
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:6
 #: data/ui/window.blp:6 data/ui/window.blp:23 src/application.rs:112
-#: src/application.rs:363
+#: src/application.rs:369
 msgid "Brama Firewall"
 msgstr "Brama Firewall"
 
@@ -59,16 +59,124 @@ msgstr ""
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:9
 msgid ""
-"Brama Firewall is a GNOME interface for firewalld. It answers one question: "
-"what on this computer can be reached from the network right now, who is "
-"knocking, and why."
+"Brama Firewall is a GNOME app for firewalld. It answers one question: what "
+"on this computer can be reached from the network right now, who is knocking, "
+"and why."
 msgstr ""
-"Brama Firewall to interfejs GNOME dla firewalld. Odpowiada na jedno pytanie: "
+"Brama Firewall to aplikacja GNOME dla firewalld. Odpowiada na jedno pytanie: "
 "co na tym komputerze jest teraz osiągalne z sieci, kto puka i dlaczego."
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:31
-msgid "Project skeleton."
-msgstr "Szkielet projektu."
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:11
+msgid ""
+"See the current network and its zone, and switch it between Home, Work and "
+"Public"
+msgstr ""
+"Sprawdzanie obecnej sieci i jej strefy oraz przełączanie jej między Dom, "
+"Praca i Publiczna"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:12
+msgid ""
+"Turn services and ports on and off for each zone, or open one for an hour "
+"only"
+msgstr ""
+"Włączanie i wyłączanie usług i portów dla każdej strefy lub otwieranie ich "
+"tylko na godzinę"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:13
+msgid ""
+"See which programs wait for connections and whether other computers can "
+"reach them"
+msgstr ""
+"Sprawdzanie, które programy oczekują na połączenia i czy inne komputery mogą "
+"do nich dotrzeć"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:14
+msgid ""
+"Read the connection attempts the firewall refused, grouped by sender and port"
+msgstr ""
+"Odczytywanie prób połączeń odrzuconych przez zaporę, pogrupowanych według "
+"nadawcy i portu"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:15
+msgid ""
+"Get asked what a new network is, and warned when something else changes its "
+"zone"
+msgstr ""
+"Pytanie, czym jest nowa sieć, i ostrzeżenie, gdy coś innego zmienia jej "
+"strefę"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:16
+msgid "Block all network traffic at once with panic mode"
+msgstr "Blokowanie całego ruchu sieciowego naraz w trybie paniki"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:18
+msgid ""
+"Brama never runs as root. It talks to firewalld and NetworkManager over D-"
+"Bus and asks for the administrator password through polkit only after you "
+"press a button."
+msgstr ""
+"Brama nigdy nie działa jako root. Komunikuje się z firewalld i "
+"NetworkManagerem przez D-Bus i prosi o hasło administratora przez polkit "
+"tylko po naciśnięciu przycisku."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:19
+msgid ""
+"This is a beta for testers. The code, tests and translations were written "
+"with AI assistance (Claude Code) under the direction and review of the "
+"author."
+msgstr ""
+"To wersja beta dla testerów. Kod, testy i tłumaczenia powstały z pomocą SI "
+"(Claude Code) pod kierunkiem i z weryfikacją autora."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:26
+msgid "The current network, its zone and what it exposes"
+msgstr "Obecna sieć, jej strefa i to, co udostępnia"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:30
+msgid "Services and ports allowed in a zone"
+msgstr "Usługi i porty dozwolone w strefie"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:34
+msgid "Programs that listen, and whether the network reaches them"
+msgstr "Nasłuchujące programy i to, czy sieć do nich dociera"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:38
+msgid "Connection attempts the firewall refused"
+msgstr "Próby połączeń odrzucone przez zaporę"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:65
+msgid "First beta for testers."
+msgstr "Pierwsza wersja beta dla testerów."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:67
+msgid "Overview of the current network, its zone and what it exposes"
+msgstr "Przegląd obecnej sieci, jej strefy i tego, co udostępnia"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:68
+msgid "Zones with services, ports and rules opened for an hour"
+msgstr "Strefy z usługami, portami i regułami otwartymi na godzinę"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:69
+msgid "Listening programs with a verdict for every network interface"
+msgstr "Nasłuchujące programy z oceną dla każdego interfejsu sieciowego"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:70
+msgid "Log of refused connection attempts"
+msgstr "Dziennik odrzuconych prób połączeń"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:71
+msgid ""
+"Questions about new networks and warnings about zone changes, in the "
+"background"
+msgstr "Pytania o nowe sieci i ostrzeżenia o zmianach stref, w tle"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:72
+msgid ""
+"Interface in English, Ukrainian, German, French, Spanish, Italian, Polish "
+"and Portuguese"
+msgstr ""
+"Interfejs w języku angielskim, ukraińskim, niemieckim, francuskim, "
+"hiszpańskim, włoskim, polskim i portugalskim"
 
 #: data/ui/journal.blp:26
 msgid ""
@@ -77,20 +185,20 @@ msgstr ""
 "Kto pukał: połączenia odrzucone przez zaporę, pogrupowane według nadawcy i "
 "portu."
 
-#: data/ui/journal.blp:36 src/preferences.rs:127 src/preferences.rs:131
+#: data/ui/journal.blp:36 src/preferences.rs:129 src/preferences.rs:133
 msgid "Logging"
 msgstr "Rejestrowanie"
 
-#: data/ui/journal.blp:39 src/preferences.rs:137
+#: data/ui/journal.blp:39 src/preferences.rs:139
 msgid "Logging of refused packets"
 msgstr "Rejestrowanie odrzuconych pakietów"
 
 #: data/ui/journal.blp:45 data/ui/listeners.blp:46 data/ui/zones.blp:116
-#: src/overview_page.rs:367 src/preferences.rs:141
+#: src/overview_page.rs:382 src/preferences.rs:143
 msgid "Unlock"
 msgstr "Odblokuj"
 
-#: data/ui/journal.blp:56 src/preferences.rs:147
+#: data/ui/journal.blp:56 src/preferences.rs:149
 msgid "Change…"
 msgstr "Zmień…"
 
@@ -218,11 +326,11 @@ msgstr "Programy widoczne z sieci"
 msgid "Refused in the last hour"
 msgstr "Odrzucone w ostatniej godzinie"
 
-#: data/ui/overview.blp:115 src/overview_page.rs:339
+#: data/ui/overview.blp:115 src/overview_page.rs:348
 msgid "Packets"
 msgstr "Pakiety"
 
-#: data/ui/overview.blp:140 src/overview_page.rs:600
+#: data/ui/overview.blp:140 src/overview_page.rs:635
 msgid "Block Everything"
 msgstr "Zablokuj wszystko"
 
@@ -323,7 +431,7 @@ msgid "Read-only"
 msgstr "Tylko do odczytu"
 
 #: src/actions.rs:30 src/actions.rs:44 src/actions.rs:51
-#: src/overview_page.rs:571 src/log_denied.rs:117 src/log_denied.rs:170
+#: src/overview_page.rs:586 src/log_denied.rs:117 src/log_denied.rs:170
 msgid "Not unlocked"
 msgstr "Nie odblokowano"
 
@@ -420,7 +528,7 @@ msgstr ""
 "na 1 godzinę zamknie się sam."
 
 #: src/journal_page.rs:745 src/listeners_page.rs:536 src/listeners_page.rs:563
-#: src/overview_page.rs:599 src/zones_page.rs:650 src/log_denied.rs:86
+#: src/overview_page.rs:634 src/zones_page.rs:650 src/log_denied.rs:86
 #: src/log_denied.rs:146
 msgid "Cancel"
 msgstr "Anuluj"
@@ -441,7 +549,7 @@ msgstr "Nieprawidłowe pakiety"
 msgid "Spoofed sources"
 msgstr "Sfałszowani nadawcy"
 
-#: src/journal_page.rs:878 src/overview_page.rs:658 src/overview_page.rs:670
+#: src/journal_page.rs:878 src/overview_page.rs:693 src/overview_page.rs:705
 #: src/window.rs:251
 msgid "No zone"
 msgstr "Brak strefy"
@@ -629,7 +737,7 @@ msgstr "Wyłączenie usługi {service} zamyka także: {ports}."
 msgid "Close {service} in {zone}?"
 msgstr "Zamknąć {service} w strefie {zone}?"
 
-#: src/listeners_page.rs:537 src/window.rs:277
+#: src/listeners_page.rs:537 src/overview_page.rs:621 src/window.rs:277
 msgid "Close"
 msgstr "Zamknij"
 
@@ -739,57 +847,85 @@ msgstr "Strefa zezwala na usługę {service}, której portów nie można odczyta
 msgid "Blocked: no rule of the zone allows it"
 msgstr "Zablokowane: żadna reguła strefy na to nie zezwala"
 
-#: src/overview_page.rs:262
+#: src/overview_page.rs:271
 msgid "Could not read the network state: {error}"
 msgstr "Nie można odczytać stanu sieci: {error}"
 
-#: src/overview_page.rs:329
+#: src/overview_page.rs:338
 msgid "Packet"
 msgid_plural "Packets"
 msgstr[0] "Pakiet"
 msgstr[1] "Pakiety"
 msgstr[2] "Pakietów"
 
-#: src/overview_page.rs:337
+#: src/overview_page.rs:346
 msgid "The system journal is not readable"
 msgstr "Nie można odczytać dziennika systemu"
 
-#: src/overview_page.rs:353
+#: src/overview_page.rs:362
 msgid "Panic mode: all network traffic is blocked"
 msgstr "Tryb paniki: cały ruch sieciowy jest zablokowany"
 
-#: src/overview_page.rs:354
+#: src/overview_page.rs:363
 msgid "Turn Off"
 msgstr "Wyłącz"
 
-#: src/overview_page.rs:359
+#: src/overview_page.rs:368
+msgid "ufw is active too: what Brama shows may be wrong"
+msgstr "ufw również jest włączony: to, co pokazuje Brama, może być nieprawdą"
+
+#: src/overview_page.rs:369
+msgid "Details"
+msgstr "Szczegóły"
+
+#: src/overview_page.rs:374
 msgid ""
 "“{network}” is in the trusted zone: all incoming connections are allowed"
 msgstr ""
 "„{network}” jest w strefie zaufanej: wszystkie połączenia przychodzące są "
 "dozwolone"
 
-#: src/overview_page.rs:366
+#: src/overview_page.rs:381
 msgid "Rule details are hidden by the system policy"
 msgstr "Szczegóły reguł są ukryte przez zasady systemu"
 
-#: src/overview_page.rs:433
+#: src/overview_page.rs:448
 msgid "Everything allowed"
 msgstr "Wszystko dozwolone"
 
-#: src/overview_page.rs:477 src/window.rs:211
+#: src/overview_page.rs:492 src/window.rs:211
 msgid "Could not change the zone: {error}"
 msgstr "Nie można zmienić strefy: {error}"
 
-#: src/overview_page.rs:579
+#: src/overview_page.rs:594
 msgid "Could not turn off panic mode: {error}"
 msgstr "Nie można wyłączyć trybu paniki: {error}"
 
-#: src/overview_page.rs:592
+#: src/overview_page.rs:610
+msgid "Two Firewalls Are Active"
+msgstr "Działają dwie zapory sieciowe"
+
+#: src/overview_page.rs:612
+msgid ""
+"ufw and firewalld both filter network traffic, and a connection must pass "
+"both. A port that Brama shows as reachable from outside may be blocked by "
+"ufw, and the zones chosen here are not the whole story.\n"
+"\n"
+"Brama works with firewalld only and does not change ufw. To keep firewalld "
+"alone, turn ufw off with the administrator password:"
+msgstr ""
+"ufw i firewalld filtrują ruch sieciowy, a połączenie musi przejść przez "
+"obie. Port, który Brama pokazuje jako osiągalny z zewnątrz, może być "
+"blokowany przez ufw, a wybrane tu strefy to nie cały obraz.\n"
+"\n"
+"Brama działa tylko z firewalld i nie zmienia ufw. Aby zostawić tylko "
+"firewalld, należy wyłączyć ufw z hasłem administratora:"
+
+#: src/overview_page.rs:627
 msgid "Block All Network Traffic?"
 msgstr "Zablokować cały ruch sieciowy?"
 
-#: src/overview_page.rs:595
+#: src/overview_page.rs:630
 msgid ""
 "Every connection is cut at once, in both directions: VPN, SSH sessions, LXD "
 "containers and virtual machines, downloads and calls. Nothing gets in or out "
@@ -803,11 +939,11 @@ msgstr ""
 "\n"
 "Blokada jest tymczasowa i kończy się po ponownym uruchomieniu."
 
-#: src/overview_page.rs:626
+#: src/overview_page.rs:661
 msgid "Could not turn on panic mode: {error}"
 msgstr "Nie można włączyć trybu paniki: {error}"
 
-#: src/overview_page.rs:669
+#: src/overview_page.rs:704
 msgid "Zone: {zone}"
 msgstr "Strefa: {zone}"
 
@@ -1088,12 +1224,12 @@ msgstr "Otwórz"
 msgid "Watch for new networks and zone changes made not through Brama"
 msgstr "Obserwowanie nowych sieci i zmian stref dokonanych nie przez Bramę"
 
-#: src/application.rs:352
+#: src/application.rs:358
 msgid "Could not change the zone"
 msgstr "Nie można zmienić strefy"
 
 #. Translators: your names, one per line, or «Brama Firewall contributors».
-#: src/application.rs:374
+#: src/application.rs:380
 msgid "translator-credits"
 msgstr "Współtwórcy Brama Firewall"
 
@@ -1277,39 +1413,39 @@ msgstr "przekierowanie portów {item}"
 msgid "blocked ICMP type {item}"
 msgstr "zablokowany typ ICMP {item}"
 
-#: src/preferences.rs:40
+#: src/preferences.rs:42
 msgid "General"
 msgstr "Ogólne"
 
-#: src/preferences.rs:46
+#: src/preferences.rs:48
 msgid "Interface"
 msgstr "Interfejs"
 
-#: src/preferences.rs:48
+#: src/preferences.rs:50
 msgid "Same as System"
 msgstr "Jak w systemie"
 
-#: src/preferences.rs:55
+#: src/preferences.rs:57
 msgid "Interface Language"
 msgstr "Język interfejsu"
 
-#: src/preferences.rs:85
+#: src/preferences.rs:87
 msgid "The language changes after a restart"
 msgstr "Język zmieni się po ponownym uruchomieniu"
 
-#: src/preferences.rs:86
+#: src/preferences.rs:88
 msgid "Restart"
 msgstr "Uruchom ponownie"
 
-#: src/preferences.rs:98
+#: src/preferences.rs:100
 msgid "Background"
 msgstr "Działanie w tle"
 
-#: src/preferences.rs:101
+#: src/preferences.rs:103
 msgid "Run in the Background"
 msgstr "Działanie w tle"
 
-#: src/preferences.rs:103
+#: src/preferences.rs:105
 msgid ""
 "Starts at login without a window to ask about new networks and tell about "
 "zone changes made not through Brama. Turning it off also removes it from "
@@ -1319,7 +1455,7 @@ msgstr ""
 "zmianach stref dokonanych nie przez Bramę. Wyłączenie usuwa ją także z "
 "automatycznego uruchamiania."
 
-#: src/preferences.rs:117
+#: src/preferences.rs:119
 msgid ""
 "Standard buttons and dialogs stay in English until the package {package} is "
 "installed"
@@ -1327,6 +1463,6 @@ msgstr ""
 "Standardowe przyciski i okna dialogowe pozostaną w języku angielskim, dopóki "
 "nie zostanie zainstalowany pakiet {package}"
 
-#: src/preferences.rs:133
+#: src/preferences.rs:135
 msgid "Refused packets help to see who knocks; the “Log” page shows them."
 msgstr "Odrzucone pakiety pokazują, kto puka; wyświetla je strona „Dziennik”."
