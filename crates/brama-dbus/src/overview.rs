@@ -3,18 +3,28 @@
 
 use brama_core::{ConnectionKind, NetConnection, Overview};
 
-use crate::{AuthorityBackend, FirewallBackend, NetworkBackend, Result};
+use crate::{AuthorityBackend, FirewallBackend, NetworkBackend, Result, SystemdBackend};
 
 /// Full re-read of the overview state.
 ///
 /// Calls above `info` (here: the services of the primary zone) are made only
 /// when the non-interactive polkit check done at the start of this read
 /// allows them, so reading never shows a password dialog.
-pub async fn load_overview<F, N, A>(firewall: &F, network: &N, authority: &A) -> Result<Overview>
+///
+/// `ufw_conf` is the content of [`brama_core::ufw::UFW_CONF`], `None` when
+/// there is no such file.
+pub async fn load_overview<F, N, A, S>(
+    firewall: &F,
+    network: &N,
+    authority: &A,
+    systemd: &S,
+    ufw_conf: Option<&str>,
+) -> Result<Overview>
 where
     F: FirewallBackend,
     N: NetworkBackend,
     A: AuthorityBackend,
+    S: SystemdBackend,
 {
     let access = authority.access_level().await?;
     let panic = firewall.query_panic().await?;
@@ -45,6 +55,11 @@ where
         _ => None,
     };
 
+    let ufw_active = brama_core::ufw::ufw_active(
+        systemd.unit_active(brama_core::ufw::UFW_UNIT).await?,
+        ufw_conf,
+    );
+
     Ok(Overview {
         access,
         panic,
@@ -52,6 +67,7 @@ where
         primary,
         others,
         allowed,
+        ufw_active,
     })
 }
 
@@ -87,7 +103,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mock::{MockAuthority, MockFirewall, MockNetwork};
+    use crate::mock::{MockAuthority, MockFirewall, MockNetwork, MockSystemd};
     use brama_core::{AccessLevel, Allowed, NetConnection, ZoneTarget};
     use futures_executor::block_on;
 
@@ -147,7 +163,14 @@ mod tests {
     fn locked_reads_no_zone_contents() {
         let (firewall, network) = setup();
         let authority = MockAuthority::server_policy();
-        let o = block_on(load_overview(&firewall, &network, &authority)).expect("loads");
+        let o = block_on(load_overview(
+            &firewall,
+            &network,
+            &authority,
+            &MockSystemd::default(),
+            None,
+        ))
+        .expect("loads");
         assert_eq!(o.access, AccessLevel::Locked);
         assert_eq!(o.allowed, None);
         assert_eq!(
@@ -166,7 +189,14 @@ mod tests {
     fn desktop_policy_reads_runtime() {
         let (firewall, network) = setup();
         let authority = MockAuthority::desktop_policy();
-        let o = block_on(load_overview(&firewall, &network, &authority)).expect("loads");
+        let o = block_on(load_overview(
+            &firewall,
+            &network,
+            &authority,
+            &MockSystemd::default(),
+            None,
+        ))
+        .expect("loads");
         assert_eq!(o.access, AccessLevel::RuntimeReadable);
         assert_eq!(o.allowed, Some(Allowed::Services(3)));
         assert!(block_on(authority.desktop_policy()).expect("checks"));
@@ -178,13 +208,27 @@ mod tests {
         let authority = MockAuthority::server_policy();
         authority.unlock();
         assert!(!block_on(authority.desktop_policy()).expect("checks"));
-        let o = block_on(load_overview(&firewall, &network, &authority)).expect("loads");
+        let o = block_on(load_overview(
+            &firewall,
+            &network,
+            &authority,
+            &MockSystemd::default(),
+            None,
+        ))
+        .expect("loads");
         assert_eq!(o.access, AccessLevel::Unlocked);
         assert_eq!(o.allowed, Some(Allowed::Services(3)));
 
         authority.expire();
         let calls = firewall.config_info_calls();
-        let o = block_on(load_overview(&firewall, &network, &authority)).expect("loads");
+        let o = block_on(load_overview(
+            &firewall,
+            &network,
+            &authority,
+            &MockSystemd::default(),
+            None,
+        ))
+        .expect("loads");
         assert_eq!(o.access, AccessLevel::Locked);
         assert_eq!(o.allowed, None);
         assert_eq!(firewall.config_info_calls(), calls);
@@ -198,6 +242,8 @@ mod tests {
             &firewall,
             &network,
             &MockAuthority::desktop_policy(),
+            &MockSystemd::default(),
+            None,
         ))
         .expect("loads");
         assert_eq!(o.allowed, Some(Allowed::Everything));
@@ -207,6 +253,8 @@ mod tests {
             &firewall,
             &network,
             &MockAuthority::desktop_policy(),
+            &MockSystemd::default(),
+            None,
         ))
         .expect("loads");
         assert_eq!(o.allowed, Some(Allowed::Services(3)));
@@ -221,6 +269,8 @@ mod tests {
             &firewall,
             &network,
             &MockAuthority::desktop_policy(),
+            &MockSystemd::default(),
+            None,
         ))
         .expect("loads");
         assert!(o.panic);
@@ -235,5 +285,24 @@ mod tests {
         block_on(network.set_zone("a", "public")).expect("sets");
         assert_eq!(network.zone_writes(), vec![("a".into(), "public".into())]);
         assert!(block_on(network.set_zone("nope", "home")).is_err());
+    }
+
+    #[test]
+    fn ufw_next_to_firewalld() {
+        let (firewall, network) = setup();
+        let authority = MockAuthority::server_policy();
+        let read = |systemd: &MockSystemd, conf: Option<&str>| {
+            block_on(load_overview(
+                &firewall, &network, &authority, systemd, conf,
+            ))
+            .expect("loads")
+            .ufw_active
+        };
+        let running = MockSystemd::with_active(&["ufw.service"]);
+        assert!(read(&running, Some("ENABLED=yes\n")));
+        // Ubuntu's default: the oneshot unit is active, ufw itself is off.
+        assert!(!read(&running, Some("ENABLED=no\n")));
+        assert!(!read(&MockSystemd::default(), Some("ENABLED=yes\n")));
+        assert!(!read(&running, None));
     }
 }

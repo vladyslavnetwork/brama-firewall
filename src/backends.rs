@@ -5,7 +5,9 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use brama_core::{OwnChanges, TimedRule, ZoneItem, timed};
-use brama_dbus::{FirewallD, NetworkBackend, NetworkManager, PolkitAuthority, ServiceCache};
+use brama_dbus::{
+    FirewallD, NetworkBackend, NetworkManager, PolkitAuthority, ServiceCache, Systemd,
+};
 use brama_sys::Snapshot;
 use gtk::gio;
 
@@ -24,6 +26,8 @@ pub struct Backends {
     pub firewall: FirewallD,
     pub network: NetworkManager,
     pub authority: PolkitAuthority,
+    /// Unit states, for ufw next to firewalld.
+    pub systemd: Systemd,
     /// Ports of firewalld services, cleared when firewalld reloads.
     pub services: Rc<ServiceCache>,
     /// Reader of listening sockets, used on a worker thread.
@@ -43,7 +47,8 @@ impl Backends {
         Ok(Self {
             firewall: FirewallD::new(bus.clone()),
             network: NetworkManager::new(bus.clone()),
-            authority: PolkitAuthority::new(bus),
+            authority: PolkitAuthority::new(bus.clone()),
+            systemd: Systemd::new(bus),
             services: Rc::new(ServiceCache::default()),
             sockets: Arc::new(Mutex::new(brama_sys::Reader::new())),
             journal: JournalWatch::new(),

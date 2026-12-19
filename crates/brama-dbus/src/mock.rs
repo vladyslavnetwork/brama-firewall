@@ -14,6 +14,7 @@ use futures_util::StreamExt;
 use crate::authority::{AuthorityBackend, Check, FirewallAction};
 use crate::firewall::{ActiveZone, FirewallBackend, FirewallEvent, ServiceInfo};
 use crate::network::{NetworkBackend, NetworkEvent};
+use crate::systemd::SystemdBackend;
 use crate::{Error, EventStream, Result};
 
 /// Senders of the event streams handed out so far.
@@ -514,5 +515,27 @@ mod tests {
         let mut changes = block_on(authority.changes()).expect("subscribes");
         authority.unlock();
         assert_eq!(block_on(changes.next()), Some(()));
+    }
+}
+
+/// systemd with the given active units.
+#[derive(Default)]
+pub struct MockSystemd {
+    active: RefCell<Vec<String>>,
+}
+
+impl MockSystemd {
+    pub fn with_active(units: &[&str]) -> Self {
+        let systemd = Self::default();
+        systemd
+            .active
+            .replace(units.iter().map(|u| (*u).to_owned()).collect());
+        systemd
+    }
+}
+
+impl SystemdBackend for MockSystemd {
+    async fn unit_active(&self, unit: &str) -> Result<bool> {
+        Ok(self.active.borrow().iter().any(|u| u == unit))
     }
 }

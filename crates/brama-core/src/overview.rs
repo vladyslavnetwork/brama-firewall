@@ -17,6 +17,8 @@ pub struct Overview {
     /// What the zone of the primary connection lets in; `None` when the
     /// access level does not allow reading it (or there is no zone).
     pub allowed: Option<Allowed>,
+    /// ufw filters packets too ([`crate::ufw`]).
+    pub ufw_active: bool,
 }
 
 /// Something the user should know about, in order of importance.
@@ -34,6 +36,8 @@ pub enum Warning {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Banner {
     Panic,
+    /// ufw is active next to firewalld: what Brama shows may be wrong.
+    Ufw,
     Trusted {
         name: String,
     },
@@ -76,10 +80,14 @@ impl Overview {
         warnings
     }
 
-    /// Priority: panic, then a trusted connection, then the locked state.
+    /// Priority: panic, then ufw, then a trusted connection, then the
+    /// locked state.
     pub fn banner(&self) -> Option<Banner> {
         if self.panic {
             return Some(Banner::Panic);
+        }
+        if self.ufw_active {
+            return Some(Banner::Ufw);
         }
         if let Some(trusted) = self.connections().find(|c| c.is_trusted()) {
             return Some(Banner::Trusted {
@@ -117,6 +125,7 @@ mod tests {
             primary,
             others,
             allowed: None,
+            ufw_active: false,
         }
     }
 
@@ -145,6 +154,18 @@ mod tests {
             vec![trusted.clone()],
         );
         assert_eq!(o.banner(), Some(Banner::Panic));
+
+        // ufw next to firewalld: after panic, before the rest.
+        let mut o = overview(
+            AccessLevel::Locked,
+            true,
+            Some(normal.clone()),
+            vec![trusted.clone()],
+        );
+        o.ufw_active = true;
+        assert_eq!(o.banner(), Some(Banner::Panic));
+        o.panic = false;
+        assert_eq!(o.banner(), Some(Banner::Ufw));
 
         let o = overview(
             AccessLevel::Locked,

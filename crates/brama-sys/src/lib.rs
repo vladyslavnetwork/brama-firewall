@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! System readers of Brama Firewall: listening sockets via `sock_diag`,
 //! interfaces via `NETLINK_ROUTE`, processes from `/proc`, units from the
-//! cgroup tree, LogDenied lines of the kernel journal and port names of
-//! `/etc/services`.
+//! cgroup tree, LogDenied lines of the kernel journal, port names of
+//! `/etc/services` and ufw's switch.
 //!
 //! Everything here works without privileges (the journal for members of
 //! `adm`); parsers are tested on fixtures recorded in the test VM (see
@@ -16,6 +16,7 @@ mod netlink;
 mod processes;
 mod services;
 mod sockets;
+mod ufw;
 
 use std::collections::{HashMap, HashSet};
 
@@ -26,6 +27,7 @@ pub use interfaces::{RawInterface, interfaces};
 pub use processes::{own_processes, user_names};
 pub use services::PortNames;
 pub use sockets::{RawSocket, listening_sockets};
+pub use ufw::read_ufw_conf;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

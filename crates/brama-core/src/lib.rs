@@ -11,6 +11,7 @@ pub mod network;
 pub mod overview;
 pub mod runtime_only;
 pub mod timed;
+pub mod ufw;
 pub mod zone_alerts;
 pub mod zone_choice;
 pub mod zone_rules;

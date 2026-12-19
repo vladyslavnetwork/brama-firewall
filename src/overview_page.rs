@@ -40,6 +40,7 @@ enum BannerAction {
     None,
     DisablePanic,
     Unlock,
+    ExplainUfw,
 }
 
 mod imp {
@@ -241,10 +242,18 @@ impl BramaOverviewPage {
             #[weak(rename_to = page)]
             self,
             async move {
+                // An unreadable ufw.conf is taken for no ufw: the banner
+                // speaks only of what is known.
+                let ufw_conf = brama_sys::read_ufw_conf().unwrap_or_else(|err| {
+                    eprintln!("brama-firewall: {}: {err}", brama_core::ufw::UFW_CONF);
+                    None
+                });
                 let result = brama_dbus::load_overview(
                     &backends.firewall,
                     &backends.network,
                     &backends.authority,
+                    &backends.systemd,
+                    ufw_conf.as_deref(),
                 )
                 .await;
                 let firewall = brama_dbus::load_firewall_state(
@@ -352,6 +361,12 @@ impl BramaOverviewPage {
                 BannerAction::DisablePanic,
                 gettext("Panic mode: all network traffic is blocked"),
                 Some(gettext("Turn Off")),
+                true,
+            ),
+            Some(Banner::Ufw) => (
+                BannerAction::ExplainUfw,
+                gettext("ufw is active too: what Brama shows may be wrong"),
+                Some(gettext("Details")),
                 true,
             ),
             Some(Banner::Trusted { name }) => (
@@ -581,10 +596,30 @@ impl BramaOverviewPage {
                             );
                         }
                     }
+                    Some(BannerAction::ExplainUfw) => page.explain_ufw(),
                     Some(BannerAction::None) | None => {}
                 }
             }
         ));
+    }
+
+    /// Why two firewalls at once make the overview unreliable, and how to
+    /// keep only firewalld. Brama does not touch ufw.
+    fn explain_ufw(&self) {
+        let dialog = adw::AlertDialog::new(
+            Some(&gettext("Two Firewalls Are Active")),
+            Some(&gettext(
+                "ufw and firewalld both filter network traffic, and a connection must pass both. A port that Brama shows as reachable from outside may be blocked by ufw, and the zones chosen here are not the whole story.\n\nBrama works with firewalld only and does not change ufw. To keep firewalld alone, turn ufw off with the administrator password:",
+            )),
+        );
+        let command = gtk::Label::builder()
+            .label("sudo ufw disable")
+            .selectable(true)
+            .css_classes(["monospace"])
+            .build();
+        dialog.set_extra_child(Some(&command));
+        dialog.add_response("close", &gettext("Close"));
+        dialog.present(Some(self));
     }
 
     fn confirm_panic(&self) {
