@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Licence policy for the dependencies: `cargo deny check licenses`.
+# Every licence allowed here is compatible with GPL-3.0-or-later, the
+# licence of Brama Firewall. The report is in docs/recon.md («Пакування»).
+
+[graph]
+# The vendored sources ship crates for every platform, so all of them are
+# checked, not only those built on Linux.
+all-features = false
+
+[licenses]
+confidence-threshold = 0.93
+allow = [
+    "GPL-3.0-or-later",
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "Unlicense",
+    "Unicode-3.0",
+    "LGPL-2.1-or-later WITH GCC-exception-2.0",
+]

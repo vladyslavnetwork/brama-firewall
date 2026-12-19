@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The Debian packaging is not part of the upstream release tarball.
+/debian export-ignore

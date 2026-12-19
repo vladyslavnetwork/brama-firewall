@@ -5,3 +5,4 @@
 *.blp~
 /po/*.pot
 __pycache__/
+/dist/
