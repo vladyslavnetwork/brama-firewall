@@ -1,3 +1,10 @@
+brama-firewall (0.1.0-0ppa2~resolute1) resolute; urgency=medium
+
+  * Rebuild so the PPA also publishes amd64v3: apt on systems with the
+    amd64v3 variant enabled did not find the package.
+
+ -- Vladyslav Verkhusha <vladyslav.network@gmail.com>  Sat, 19 Dec 2026 21:37:35 +0200
+
 brama-firewall (0.1.0-0ppa1~resolute1) resolute; urgency=medium
 
   * First beta for testers.
