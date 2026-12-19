@@ -11,9 +11,14 @@
 #                                 activate the first (last) widget called NAME (AT-SPI)
 #   session.sh shot FILE          screenshot of the session, copied to FILE on the host
 #   session.sh run CMD...         run CMD in the session (as the test user)
+#
+# BRAMA_VM picks the VM (default brama-test), BRAMA_BIN the binary (default
+# /usr/local/bin/brama-firewall from `meson install`; /usr/bin/brama-firewall
+# for the Debian package in brama-clean).
 set -eu
 
 VM="${BRAMA_VM:-brama-test}"
+BIN="${BRAMA_BIN:-/usr/local/bin/brama-firewall}"
 in_session() {
     lxc exec "$VM" -- systemd-run --user -M brama@ --wait --pipe --quiet "$@"
 }
@@ -24,7 +29,7 @@ start)
     lxc exec "$VM" -- systemctl --user -M brama@ stop brama-app 2>/dev/null || true
     lxc exec "$VM" -- systemctl --user -M brama@ reset-failed brama-app 2>/dev/null || true
     lxc exec "$VM" -- systemd-run --user -M brama@ --unit=brama-app \
-        --setenv=LANG="$locale" --setenv=LANGUAGE= /usr/local/bin/brama-firewall
+        --setenv=LANG="$locale" --setenv=LANGUAGE= "$BIN"
     sleep 3
     ;;
 stop)

@@ -4,6 +4,10 @@
 # Creates (or brings up to date) the LXD virtual machine "brama-test" used for
 # all integration and manual testing of Brama Firewall.
 #
+# BRAMA_VM=brama-clean BRAMA_VM_PROVISION=provision-clean.sh creates instead
+# a fresh desktop without firewalld and build tools, for installing the
+# package the way a new user would.
+#
 # Idempotent: running it again on an existing VM does not recreate it; it only
 # starts the VM, makes sure the project folder is attached and re-runs the
 # in-guest provisioning (which is itself idempotent).
@@ -15,6 +19,7 @@ IMAGE="${BRAMA_VM_IMAGE:-ubuntu:26.04}"
 CPUS="${BRAMA_VM_CPUS:-4}"
 MEMORY="${BRAMA_VM_MEMORY:-8GiB}"
 DISK="${BRAMA_VM_DISK:-40GiB}"
+PROVISION="${BRAMA_VM_PROVISION:-provision.sh}"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$HERE/../.." && pwd)"
@@ -64,7 +69,7 @@ log "Waiting for cloud-init"
 lxc exec "$VM" -- cloud-init status --wait >/dev/null || true
 
 log "Provisioning"
-lxc exec "$VM" -- bash /src/tests/vm/provision.sh
+lxc exec "$VM" -- bash "/src/tests/vm/$PROVISION"
 
 if lxc exec "$VM" -- test -f /run/reboot-required \
     || ! lxc exec "$VM" -- systemctl is-active --quiet gdm; then
