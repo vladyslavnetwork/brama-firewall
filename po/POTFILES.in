@@ -21,3 +21,11 @@ src/network_question.rs
 src/language.rs
 src/log_denied.rs
 src/preferences.rs
+src/failure.rs
+src/indicator.rs
+src/names.rs
+src/program_page.rs
+src/rule_dialogs.rs
+src/service_dialogs.rs
+src/service_page.rs
+src/welcome.rs

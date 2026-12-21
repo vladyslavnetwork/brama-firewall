@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: brama-firewall\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 20:42+0000\n"
+"POT-Creation-Date: 2026-12-21 22:08+0000\n"
 "PO-Revision-Date: 2026-12-19 12:00+0000\n"
 "Last-Translator: Brama Firewall contributors\n"
 "Language-Team: Spanish\n"
@@ -17,8 +17,8 @@ msgstr ""
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.desktop.in:2
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:6
-#: data/ui/window.blp:6 data/ui/window.blp:23 src/application.rs:112
-#: src/application.rs:369
+#: data/ui/window.blp:6 data/ui/window.blp:23 src/application.rs:115
+#: src/application.rs:443 src/indicator.rs:299
 msgid "Brama Firewall"
 msgstr "Brama Firewall"
 
@@ -56,67 +56,86 @@ msgstr ""
 "Iniciar al acceder sin ventana, vigilar las redes nuevas y seguir "
 "funcionando al cerrar la ventana."
 
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:16
+msgid "Show the state in the top bar"
+msgstr "Mostrar el estado en la barra superior"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:17
+msgid ""
+"An icon with the state of the firewall and a menu, where the desktop can "
+"show such icons."
+msgstr ""
+"Un icono con el estado del cortafuegos y un menú, si el escritorio puede "
+"mostrar tales iconos."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:21
+msgid "The introduction was shown"
+msgstr "La presentación ya se mostró"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.gschema.xml:22
+msgid "Whether “How It Works” has been shown by itself once."
+msgstr "Si «Cómo funciona» ya se mostró una vez por sí solo."
+
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:9
 msgid ""
-"Brama Firewall is a GNOME app for firewalld. It answers one question: what "
-"on this computer can be reached from the network right now, who is knocking, "
-"and why."
+"Brama Firewall shows, in plain words, who can connect to this computer from "
+"the network, and lets you close what you do not need. It works with "
+"firewalld, the firewall of the system."
 msgstr ""
-"Brama Firewall es una aplicación de GNOME para firewalld. Responde a una "
-"pregunta: qué de este equipo es accesible desde la red ahora mismo, quién "
-"está llamando a la puerta y por qué."
+"Brama Firewall muestra, con palabras sencillas, quién puede conectarse a "
+"este equipo desde la red y permite cerrar lo que no necesita. Funciona con "
+"firewalld, el cortafuegos del sistema."
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:11
 msgid ""
-"See the current network and its zone, and switch it between Home, Work and "
-"Public"
-msgstr "Ver la red actual y su zona, y cambiarla entre Casa, Trabajo y Pública"
+"See at once whether the firewall protects the computer, also from an icon in "
+"the top bar"
+msgstr ""
+"Ver de un vistazo si el cortafuegos protege el equipo, también con un icono "
+"en la barra superior"
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:12
 msgid ""
-"Turn services and ports on and off for each zone, or open one for an hour "
-"only"
+"Say what kind of network you are on: Home, Work or Public; Brama remembers it"
 msgstr ""
-"Activar y desactivar servicios y puertos para cada zona, o abrir uno solo "
-"durante una hora"
+"Indicar en qué tipo de red está: Casa, Trabajo o Pública; Brama lo recuerda"
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:13
-msgid ""
-"See which programs wait for connections and whether other computers can "
-"reach them"
+msgid "See which programs other devices can reach, why, and close the access"
 msgstr ""
-"Ver qué programas esperan conexiones y si otros equipos pueden alcanzarlos"
+"Ver a qué programas pueden llegar otros dispositivos, por qué, y cerrar el "
+"acceso"
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:14
-msgid ""
-"Read the connection attempts the firewall refused, grouped by sender and port"
+msgid "Open a service for everyone, for one address or for one hour only"
 msgstr ""
-"Leer los intentos de conexión que el cortafuegos rechazó, agrupados por "
-"remitente y puerto"
+"Abrir un servicio para todos, para una sola dirección o solo por una hora"
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:15
-msgid ""
-"Get asked what a new network is, and warned when something else changes its "
-"zone"
-msgstr ""
-"Recibir la pregunta de qué es una red nueva y un aviso cuando otra cosa "
-"cambia su zona"
+msgid "See who tried to connect and was refused, and block an address"
+msgstr "Ver quién intentó conectarse y fue rechazado, y bloquear una dirección"
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:16
-msgid "Block all network traffic at once with panic mode"
-msgstr "Bloquear todo el tráfico de red de una vez con el modo pánico"
-
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:18
 msgid ""
-"Brama never runs as root. It talks to firewalld and NetworkManager over D-"
-"Bus and asks for the administrator password through polkit only after you "
-"press a button."
+"Get asked about every new network, and told when another program changes the "
+"protection"
 msgstr ""
-"Brama nunca se ejecuta como root. Habla con firewalld y NetworkManager por D-"
-"Bus y pide la contraseña de administrador mediante polkit solo después de "
-"que pulse un botón."
+"Recibir una pregunta por cada red nueva y un aviso cuando otro programa "
+"cambia la protección"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:17
+msgid "Block everything at once when something looks wrong"
+msgstr "Bloquearlo todo de una vez cuando algo parece ir mal"
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:19
+msgid ""
+"Brama never runs as root. It asks for the administrator password through the "
+"system, and only after you press a button."
+msgstr ""
+"Brama nunca se ejecuta como administrador. El sistema pide la contraseña de "
+"administrador, y solo después de pulsar un botón."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:20
 msgid ""
 "This is a beta for testers. The code, tests and translations were written "
 "with AI assistance (Claude Code) under the direction and review of the "
@@ -126,27 +145,71 @@ msgstr ""
 "se escribieron con ayuda de IA (Claude Code), bajo la dirección y revisión "
 "del autor."
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:26
-msgid "The current network, its zone and what it exposes"
-msgstr "La red actual, su zona y lo que expone"
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:27
+msgid "Is this computer protected, and what is open on this network"
+msgstr "Si este equipo está protegido y qué está abierto en esta red"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:30
-msgid "Services and ports allowed in a zone"
-msgstr "Servicios y puertos permitidos en una zona"
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:31
+msgid "What each type of network lets in"
+msgstr "Qué deja entrar cada tipo de red"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:34
-msgid "Programs that listen, and whether the network reaches them"
-msgstr "Programas a la escucha y si la red los alcanza"
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:35
+msgid "Which programs other devices can reach, and why"
+msgstr "A qué programas pueden llegar otros dispositivos y por qué"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:38
-msgid "Connection attempts the firewall refused"
-msgstr "Intentos de conexión rechazados por el cortafuegos"
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:39
+msgid "Who tried to connect and was refused"
+msgstr "Quién intentó conectarse y fue rechazado"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:65
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:43
+msgid "The state of the firewall in the top bar"
+msgstr "El estado del cortafuegos en la barra superior"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:70
+msgid "Brama speaks plain language now."
+msgstr "Ahora Brama habla con palabras sencillas."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:72
+msgid ""
+"An icon in the top bar shows whether everything is fine; its menu changes "
+"the type of the network"
+msgstr ""
+"Un icono en la barra superior muestra si todo va bien; su menú cambia el "
+"tipo de la red"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:73
+msgid ""
+"Programs are listed one per row, by the names you know, with a button to "
+"close the access"
+msgstr ""
+"Un programa por fila, con el nombre que conoce y un botón para cerrar el "
+"acceso"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:74
+msgid ""
+"Open a service only for some devices, block an address, create a service of "
+"your own"
+msgstr ""
+"Abra un servicio solo para algunos dispositivos, bloquee una dirección, cree "
+"un servicio propio"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:75
+msgid ""
+"Every page has a short explanation and a way back; an introduction opens on "
+"the first start"
+msgstr ""
+"Cada página tiene una breve explicación y un camino de vuelta; en el primer "
+"inicio se abre una presentación"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:76
+msgid "Networks of containers and virtual machines are folded into one row"
+msgstr "Las redes de contenedores y máquinas virtuales se pliegan en una fila"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:83
 msgid "Fixes found on the first installs."
 msgstr "Correcciones tras las primeras instalaciones."
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:67
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:85
 msgid ""
 "Interfaces of LXD, Docker and firewall-cmd are listed in the zone that "
 "really applies to them"
@@ -154,42 +217,42 @@ msgstr ""
 "Las interfaces de LXD, Docker y firewall-cmd aparecen en la zona que "
 "realmente se les aplica"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:68
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:86
 msgid "Ports of a bridge are shown with their bridge and its zone"
 msgstr "Los puertos de un puente se muestran con su puente y la zona de este"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:69
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:87
 msgid "Sockets a program opens on every interface are one row"
 msgstr "Los sockets que un programa abre en cada interfaz son una sola fila"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:76
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:94
 msgid "First beta for testers."
 msgstr "Primera beta para probadores."
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:78
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:96
 msgid "Overview of the current network, its zone and what it exposes"
 msgstr "Vista general de la red actual, su zona y lo que expone"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:79
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:97
 msgid "Zones with services, ports and rules opened for an hour"
 msgstr "Zonas con servicios, puertos y reglas abiertas durante una hora"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:80
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:98
 msgid "Listening programs with a verdict for every network interface"
 msgstr "Programas a la escucha con un veredicto para cada interfaz de red"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:81
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:99
 msgid "Log of refused connection attempts"
 msgstr "Registro de intentos de conexión rechazados"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:82
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:100
 msgid ""
 "Questions about new networks and warnings about zone changes, in the "
 "background"
 msgstr ""
 "Preguntas sobre redes nuevas y avisos de cambios de zona, en segundo plano"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:83
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:101
 msgid ""
 "Interface in English, Ukrainian, German, French, Spanish, Italian, Polish "
 "and Portuguese"
@@ -197,159 +260,176 @@ msgstr ""
 "Interfaz en inglés, ucraniano, alemán, francés, español, italiano, polaco y "
 "portugués"
 
-#: data/ui/journal.blp:26
-msgid ""
-"Who knocked: connections the firewall refused, grouped by sender and port."
-msgstr ""
-"Quién llamó: conexiones que el cortafuegos rechazó, agrupadas por remitente "
-"y puerto."
-
-#: data/ui/journal.blp:36 src/preferences.rs:129 src/preferences.rs:133
-msgid "Logging"
+#: data/ui/journal.blp:26 src/preferences.rs:134 src/preferences.rs:138
+msgid "Recording"
 msgstr "Registro"
 
-#: data/ui/journal.blp:39 src/preferences.rs:139
-msgid "Logging of refused packets"
-msgstr "Registro de paquetes rechazados"
+#: data/ui/journal.blp:29
+msgid "What is recorded"
+msgstr "Qué se registra"
 
-#: data/ui/journal.blp:45 data/ui/listeners.blp:46 data/ui/zones.blp:116
-#: src/overview_page.rs:384 src/preferences.rs:143
-msgid "Unlock"
-msgstr "Desbloquear"
-
-#: data/ui/journal.blp:56 src/preferences.rs:149
+#: data/ui/journal.blp:35 src/preferences.rs:154
 msgid "Change…"
 msgstr "Cambiar…"
 
-#: data/ui/journal.blp:63
-msgid "Filter"
-msgstr "Filtro"
+#: data/ui/journal.blp:42
+msgid "What to Show"
+msgstr "Qué mostrar"
 
-#: data/ui/journal.blp:66
+#: data/ui/journal.blp:45
 msgid "Period"
 msgstr "Periodo"
 
-#: data/ui/journal.blp:70
+#: data/ui/journal.blp:49
 msgid "Last 15 minutes"
 msgstr "Últimos 15 minutos"
 
-#: data/ui/journal.blp:71
+#: data/ui/journal.blp:50
 msgid "Last hour"
 msgstr "Última hora"
 
-#: data/ui/journal.blp:72
+#: data/ui/journal.blp:51
 msgid "Last 24 hours"
 msgstr "Últimas 24 horas"
 
-#: data/ui/journal.blp:73
+#: data/ui/journal.blp:52
 msgid "Last 7 days"
 msgstr "Últimos 7 días"
 
-#: data/ui/journal.blp:79
-msgid "Zone"
-msgstr "Zona"
+#: data/ui/journal.blp:58
+msgid "Network type"
+msgstr "Tipo de red"
 
-#: data/ui/journal.blp:83
-msgid "Search by IP address"
-msgstr "Buscar por dirección IP"
+#: data/ui/journal.blp:62
+msgid "Search by address"
+msgstr "Buscar por dirección"
 
-#: data/ui/journal.blp:88
-msgid "Hide broadcasts"
-msgstr "Ocultar difusiones"
+#: data/ui/journal.blp:67
+msgid "Hide messages to everyone"
+msgstr "Ocultar los mensajes para todos"
+
+#: data/ui/journal.blp:68
+msgid "Devices look for each other this way; it is harmless"
+msgstr "Así se buscan los dispositivos entre sí; es inofensivo"
+
+#: data/ui/journal.blp:74
+msgid "Who Tried to Connect"
+msgstr "Quién intentó conectarse"
 
 #: data/ui/journal.blp:89
-msgid "Packets to everyone on the network, such as device discovery"
-msgstr "Paquetes para todos en la red, como el descubrimiento de dispositivos"
+msgid "Turn On Recording"
+msgstr "Activar el registro"
 
-#: data/ui/journal.blp:95
-msgid "Refused Packets"
-msgstr "Paquetes rechazados"
-
-#: data/ui/journal.blp:107
+#: data/ui/journal.blp:105
 msgid "The System Journal Is Not Readable"
 msgstr "El registro del sistema no se puede leer"
 
-#: data/ui/journal.blp:132
+#: data/ui/journal.blp:130
 msgid "Could Not Read the Journal"
 msgstr "No se pudo leer el registro"
 
 #: data/ui/listeners.blp:22
-msgid ""
-"Programs waiting for incoming connections, and whether other computers can "
-"reach them through the current zones."
-msgstr ""
-"Programas que esperan conexiones entrantes, y si otros equipos pueden "
-"alcanzarlos a través de las zonas actuales."
-
-#: data/ui/listeners.blp:32
 msgid "Visible from the Network"
 msgstr "Visibles desde la red"
 
-#: data/ui/listeners.blp:37
+#: data/ui/listeners.blp:23
+msgid "Other devices can connect to these programs"
+msgstr "Otros dispositivos pueden conectarse a estos programas"
+
+#: data/ui/listeners.blp:28
 msgid "Possibly Visible"
 msgstr "Posiblemente visibles"
 
-#: data/ui/listeners.blp:42 src/listeners_page.rs:329
-msgid "Unknown"
-msgstr "Desconocido"
+#: data/ui/listeners.blp:29
+msgid "Rules of other programs may let devices in"
+msgstr "Puede que las reglas de otros programas dejen entrar dispositivos"
 
-#: data/ui/listeners.blp:57
-msgid "Listening, but Blocked"
-msgstr "Escuchando, pero bloqueados"
+#: data/ui/listeners.blp:34 src/listeners_page.rs:390
+msgid "Not Known"
+msgstr "No se sabe"
 
-#: data/ui/listeners.blp:62
+#: data/ui/listeners.blp:35
+msgid "The rules that decide are hidden"
+msgstr "Las reglas que lo deciden están ocultas"
+
+#: data/ui/listeners.blp:39 data/ui/zones.blp:112 src/overview_page.rs:518
+#: src/preferences.rs:148
+msgid "Unlock"
+msgstr "Desbloquear"
+
+#: data/ui/listeners.blp:50
+msgid "Closed by the Firewall"
+msgstr "Cerrados por el cortafuegos"
+
+#: data/ui/listeners.blp:51
+msgid "They wait for connections, but no other device gets through"
+msgstr "Esperan conexiones, pero ningún otro dispositivo pasa"
+
+#: data/ui/listeners.blp:56
 msgid "Only on This Computer"
 msgstr "Solo en este equipo"
 
-#: data/ui/listeners.blp:68
-msgid "Nothing Is Listening"
-msgstr "Nada está escuchando"
+#: data/ui/listeners.blp:57
+msgid "Used by programs of this computer; the network does not see them"
+msgstr "Los usan los programas de este equipo; la red no los ve"
 
-#: data/ui/listeners.blp:69
-msgid "No program waits for incoming connections."
-msgstr "Ningún programa espera conexiones entrantes."
+#: data/ui/listeners.blp:62
+msgid "System Services"
+msgstr "Servicios del sistema"
 
-#: data/ui/overview.blp:27
+#: data/ui/listeners.blp:66
+msgid "Show system services"
+msgstr "Mostrar los servicios del sistema"
+
+#: data/ui/listeners.blp:72
+msgid "No Programs Here"
+msgstr "Aquí no hay programas"
+
+#: data/ui/listeners.blp:73
+msgid "No program waits for connections from other devices."
+msgstr "Ningún programa espera conexiones de otros dispositivos."
+
+#: data/ui/overview.blp:28
+msgid "Reading the state of the firewall…"
+msgstr "Leyendo el estado del cortafuegos…"
+
+#: data/ui/overview.blp:42
+msgid "Turn On"
+msgstr "Activar"
+
+#: data/ui/overview.blp:49
 msgid "Current Network"
 msgstr "Red actual"
 
-#: data/ui/overview.blp:46
+#: data/ui/overview.blp:70
 msgid "No Network"
 msgstr "Sin red"
 
-#: data/ui/overview.blp:47
+#: data/ui/overview.blp:71
 msgid "This computer is not connected to a network."
 msgstr "Este equipo no está conectado a ninguna red."
 
-#: data/ui/overview.blp:55
+#: data/ui/overview.blp:79
 msgid "Other Connections"
 msgstr "Otras conexiones"
 
-#: data/ui/overview.blp:60
-msgid "Status"
-msgstr "Estado"
+#: data/ui/overview.blp:84
+msgid "What Is Open"
+msgstr "Qué está abierto"
 
-#: data/ui/overview.blp:63
-msgid "Services allowed in this zone"
-msgstr "Servicios permitidos en esta zona"
+#: data/ui/overview.blp:87
+msgid "Services other devices can use"
+msgstr "Servicios que pueden usar otros dispositivos"
 
-#: data/ui/overview.blp:71 data/ui/overview.blp:96
-msgid "Hidden by the system policy. Unlock to see it."
-msgstr "Oculto por la política del sistema. Desbloquee para verlo."
-
-#: data/ui/overview.blp:85
+#: data/ui/overview.blp:107
 msgid "Programs visible from the network"
 msgstr "Programas visibles desde la red"
 
-#: data/ui/overview.blp:114
+#: data/ui/overview.blp:129
 msgid "Refused in the last hour"
 msgstr "Rechazados en la última hora"
 
-#: data/ui/overview.blp:115 src/overview_page.rs:350
-msgid "Packets"
-msgstr "Paquetes"
-
-#: data/ui/overview.blp:140 src/overview_page.rs:637
+#: data/ui/overview.blp:152 src/overview_page.rs:788
 msgid "Block Everything"
 msgstr "Bloquear todo"
 
@@ -357,27 +437,131 @@ msgstr "Bloquear todo"
 msgid "Main Menu"
 msgstr "Menú principal"
 
-#: data/ui/window.blp:59 data/ui/window.blp:121 data/ui/window.blp:133
+#: data/ui/window.blp:59 data/ui/window.blp:125 data/ui/window.blp:130
 msgid "Overview"
 msgstr "Vista general"
 
-#: data/ui/window.blp:76 data/ui/window.blp:140
-msgid "Zones"
-msgstr "Zonas"
+#: data/ui/window.blp:77 data/ui/window.blp:180
+msgid "Networks & Protection"
+msgstr "Redes y protección"
 
-#: data/ui/window.blp:93 data/ui/window.blp:147
-msgid "Listeners"
-msgstr "Programas a la escucha"
+#: data/ui/window.blp:95 data/ui/window.blp:230
+msgid "Apps on the Network"
+msgstr "Programas en la red"
 
-#: data/ui/window.blp:110 data/ui/window.blp:154
-msgid "Log"
-msgstr "Registro"
+#: data/ui/window.blp:113 data/ui/window.blp:280
+msgid "Connection Attempts"
+msgstr "Intentos de conexión"
 
-#: data/ui/window.blp:168
+#: data/ui/window.blp:139 data/ui/window.blp:189 data/ui/window.blp:239
+#: data/ui/window.blp:289
+msgid "About This Page"
+msgstr "Acerca de esta página"
+
+#: data/ui/window.blp:151
+msgid ""
+"This page tells whether the firewall protects this computer and which "
+"network you are on."
+msgstr ""
+"Esta página indica si el cortafuegos protege este equipo y en qué red está."
+
+#: data/ui/window.blp:158
+msgid ""
+"Choose the type of the network: at home other devices may find this "
+"computer, in public places as little as possible is open."
+msgstr ""
+"Elija el tipo de la red: en casa otros dispositivos pueden encontrar este "
+"equipo; en lugares públicos se abre lo menos posible."
+
+#: data/ui/window.blp:165
+msgid ""
+"“Block Everything” cuts all connections at once. Use it when something looks "
+"wrong."
+msgstr ""
+"«Bloquear todo» corta todas las conexiones de una vez. Úselo si algo parece "
+"sospechoso."
+
+#: data/ui/window.blp:201
+msgid ""
+"Every network has a type: Home, Work or Public. This page shows what each "
+"type lets in."
+msgstr ""
+"Cada red tiene un tipo: Casa, Trabajo o Pública. Esta página muestra qué "
+"deja entrar cada uno."
+
+#: data/ui/window.blp:208
+msgid ""
+"Turn a service on, and other devices on such networks can connect to it. "
+"Everything that is not turned on is refused."
+msgstr ""
+"Active un servicio y los demás dispositivos de esas redes podrán conectarse "
+"a él. Todo lo que no esté activado se rechaza."
+
+#: data/ui/window.blp:215
+msgid ""
+"You can also open something for one address only, or block an address "
+"completely."
+msgstr ""
+"También puede abrir algo para una sola dirección o bloquear una dirección "
+"por completo."
+
+#: data/ui/window.blp:251
+msgid ""
+"Some programs wait for other devices to connect to them. This page lists "
+"them and tells which ones can be reached."
+msgstr ""
+"Algunos programas esperan que otros dispositivos se conecten a ellos. Esta "
+"página los enumera e indica a cuáles se puede llegar."
+
+#: data/ui/window.blp:258
+msgid ""
+"“Visible from the network” means that other devices can connect to the "
+"program. If you do not need that, close the access."
+msgstr ""
+"«Visible desde la red» significa que otros dispositivos pueden conectarse al "
+"programa. Si no lo necesita, cierre el acceso."
+
+#: data/ui/window.blp:265
+msgid ""
+"The programs at the bottom cannot be reached from outside: nothing needs to "
+"be done about them."
+msgstr ""
+"A los programas de abajo no se puede llegar desde fuera: no hay que hacer "
+"nada con ellos."
+
+#: data/ui/window.blp:301
+msgid ""
+"This page shows who tried to connect to this computer and was refused by the "
+"firewall."
+msgstr ""
+"Esta página muestra quién intentó conectarse a este equipo y fue rechazado "
+"por el cortafuegos."
+
+#: data/ui/window.blp:308
+msgid ""
+"Most attempts are harmless: devices look for each other, and the Internet is "
+"full of automatic scanners."
+msgstr ""
+"La mayoría de los intentos son inofensivos: los dispositivos se buscan entre "
+"sí e Internet está llena de escáneres automáticos."
+
+#: data/ui/window.blp:315
+msgid "If one address keeps trying, you can block it completely."
+msgstr "Si una dirección insiste, puede bloquearla por completo."
+
+#: data/ui/window.blp:337
 msgid "_Preferences"
 msgstr "Prefere_ncias"
 
-#: data/ui/window.blp:173
+#: data/ui/window.blp:342
+msgid "_How It Works"
+msgstr "_Cómo funciona"
+
+#: data/ui/window.blp:349
+msgid "_Report a Problem"
+msgstr "_Informar de un problema"
+
+#: data/ui/window.blp:354
 msgid "_About Brama Firewall"
 msgstr "A_cerca de Brama Firewall"
 
@@ -398,75 +582,172 @@ msgid "Others"
 msgstr "Otras"
 
 #: data/ui/zones.blp:50
-msgid "Other zones"
-msgstr "Otras zonas"
+msgid "Special network types"
+msgstr "Tipos de red especiales"
 
 #: data/ui/zones.blp:77
 msgid ""
-"This zone accepts every incoming connection. Use it only for networks you "
+"Everything is let in from such networks. Use this type only for networks you "
 "trust completely."
 msgstr ""
-"Esta zona acepta todas las conexiones entrantes. Úsela solo para redes en "
-"las que confíe por completo."
+"Desde estas redes se deja entrar todo. Use este tipo solo para redes en las "
+"que confíe por completo."
+
+#: data/ui/zones.blp:88
+msgid ""
+"Special types are made by other programs. Brama shows them and does not "
+"change them."
+msgstr ""
+"Los tipos especiales los crean otros programas. Brama los muestra y no los "
+"cambia."
 
 #: data/ui/zones.blp:97
-msgid "Zones of this list are shown read-only."
-msgstr "Las zonas de esta lista se muestran en solo lectura."
+msgid "Networks of This Type"
+msgstr "Redes de este tipo"
 
-#: data/ui/zones.blp:113
-msgid "The rules of this zone are hidden by the system policy"
-msgstr "Las reglas de esta zona están ocultas por la política del sistema"
+#: data/ui/zones.blp:108
+msgid "Unlock to See the Rules"
+msgstr "Desbloquee para ver las reglas"
 
-#: data/ui/zones.blp:143
+#: data/ui/zones.blp:109
 msgid ""
-"These are the rules in effect now. Whether they are saved for the next start "
-"is shown after unlocking."
+"What this network type lets in is shown and changed only with a password."
 msgstr ""
-"Estas son las reglas vigentes ahora. Si están guardadas para el próximo "
-"inicio se muestra tras desbloquear."
+"Lo que deja entrar este tipo de red solo se muestra y se cambia con "
+"contraseña."
 
-#: data/ui/zones.blp:152
+#: data/ui/zones.blp:139
+msgid "This is what works now. To change it, a password will be needed."
+msgstr "Esto es lo que rige ahora. Para cambiarlo hará falta una contraseña."
+
+#: data/ui/zones.blp:148
 msgid "Services"
 msgstr "Servicios"
 
-#: data/ui/zones.blp:156
-msgid "Add Service…"
-msgstr "Añadir servicio…"
+#: data/ui/zones.blp:149
+msgid "What other devices on such networks can use on this computer"
+msgstr "Qué pueden usar en este equipo los demás dispositivos de estas redes"
 
-#: data/ui/zones.blp:166
+#: data/ui/zones.blp:153 data/ui/zones.blp:188
+msgid "Add…"
+msgstr "Añadir…"
+
+#: data/ui/zones.blp:163
+msgid "Only for Some Devices"
+msgstr "Solo para algunos dispositivos"
+
+#: data/ui/zones.blp:164
+msgid "Open for the addresses you named, closed for all others"
+msgstr "Abierto para las direcciones que indicó, cerrado para las demás"
+
+#: data/ui/zones.blp:168
+msgid "Blocked Addresses"
+msgstr "Direcciones bloqueadas"
+
+#: data/ui/zones.blp:169
+msgid "Nothing from these addresses is let in"
+msgstr "No se deja entrar nada desde estas direcciones"
+
+#: data/ui/zones.blp:173
+msgid "Block…"
+msgstr "Bloquear…"
+
+#: data/ui/zones.blp:183 src/service_page.rs:296
 msgid "Ports"
 msgstr "Puertos"
 
-#: data/ui/zones.blp:170
-msgid "Add Port…"
-msgstr "Añadir puerto…"
+#: data/ui/zones.blp:184
+msgid "For programs that are not among the services"
+msgstr "Para programas que no están entre los servicios"
 
-#: data/ui/zones.blp:180
+#: data/ui/zones.blp:198
 msgid "Advanced"
 msgstr "Avanzado"
 
-#: data/ui/zones.blp:181
-msgid "Read-only"
-msgstr "Solo lectura"
+#: data/ui/zones.blp:199
+msgid ""
+"Rules made by other programs. Brama shows them and does not change them."
+msgstr "Reglas de otros programas. Brama las muestra y no las cambia."
 
-#: src/actions.rs:30 src/actions.rs:44 src/actions.rs:51
-#: src/overview_page.rs:588 src/log_denied.rs:117 src/log_denied.rs:170
-msgid "Not unlocked"
-msgstr "No desbloqueado"
-
-#: src/actions.rs:54 src/log_denied.rs:173
+#: src/actions.rs:176 src/log_denied.rs:130
 msgid "The change failed: {error}"
 msgstr "El cambio falló: {error}"
 
-#: src/actions.rs:58
+#: src/actions.rs:180
 msgid "The change applies after the next start, but not now: {error}"
 msgstr "El cambio se aplica tras el próximo inicio, pero no ahora: {error}"
 
-#: src/actions.rs:61
+#: src/actions.rs:183
 msgid "The change applies now, but not after the next start: {error}"
 msgstr "El cambio se aplica ahora, pero no tras el próximo inicio: {error}"
 
-#: src/journal_page.rs:174
+#: src/actions.rs:210
+msgid "Could not read the rules that would be lost: {error}"
+msgstr "No se pudieron leer las reglas que se perderían: {error}"
+
+#: src/actions.rs:221
+msgid "These rules are not saved and will be lost:"
+msgstr "Estas reglas no están guardadas y se perderán:"
+
+#: src/actions.rs:227
+msgid "Unsaved Rules Will Be Lost"
+msgstr "Se perderán reglas no guardadas"
+
+#: src/actions.rs:228 src/overview_page.rs:787 src/overview_page.rs:818
+#: src/zones_page.rs:882 src/log_denied.rs:78 src/program_page.rs:312
+#: src/program_page.rs:343 src/rule_dialogs.rs:94 src/service_dialogs.rs:290
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/actions.rs:229
+msgid "Change and Lose Them"
+msgstr "Cambiar y perderlas"
+
+#: src/actions.rs:261
+msgid "Policy {policy}"
+msgstr "Política {policy}"
+
+#: src/actions.rs:264
+msgid "the connection {item} goes back to “{zone}”"
+msgstr "la conexión {item} vuelve a «{zone}»"
+
+#: src/actions.rs:266
+msgid "the connection {item} gets no type"
+msgstr "la conexión {item} se queda sin tipo"
+
+#: src/actions.rs:267
+msgid "service {item}"
+msgstr "servicio {item}"
+
+#: src/actions.rs:268
+msgid "port {item}"
+msgstr "puerto {item}"
+
+#: src/actions.rs:269
+msgid "protocol {item}"
+msgstr "protocolo {item}"
+
+#: src/actions.rs:270
+msgid "source port {item}"
+msgstr "puerto de origen {item}"
+
+#: src/actions.rs:271
+msgid "source {item}"
+msgstr "origen {item}"
+
+#: src/actions.rs:277
+msgid "rule {item}"
+msgstr "regla {item}"
+
+#: src/actions.rs:281
+msgid "port forwarding {item}"
+msgstr "reenvío de puertos {item}"
+
+#: src/actions.rs:282
+msgid "blocked ICMP type {item}"
+msgstr "tipo ICMP bloqueado {item}"
+
+#: src/journal_page.rs:186
 msgid ""
 "To read the kernel journal, your account must be in the group “adm”, like "
 "the first account of Ubuntu by default. An administrator can add it with "
@@ -476,1022 +757,1038 @@ msgstr ""
 "como la primera cuenta de Ubuntu de forma predeterminada. Un administrador "
 "puede añadirla con esta orden; se aplica al volver a acceder."
 
-#: src/journal_page.rs:304 src/listeners_page.rs:229
-msgid "Could not read the firewall state: {error}"
+#: src/journal_page.rs:327 src/listeners_page.rs:258 src/overview_page.rs:408
+#: src/program_page.rs:43
+msgid "Could not read the state of the firewall: {error}"
 msgstr "No se pudo leer el estado del cortafuegos: {error}"
 
-#: src/journal_page.rs:381
-msgid "All zones"
-msgstr "Todas las zonas"
+#: src/journal_page.rs:404 src/overview_page.rs:593
+msgid "All"
+msgstr "Todos"
 
-#: src/journal_page.rs:483
+#: src/journal_page.rs:517
 msgid "Reading the journal…"
 msgstr "Leyendo el registro…"
 
-#: src/journal_page.rs:484
-msgid "No refused packets in this period."
-msgstr "No hay paquetes rechazados en este periodo."
+#: src/journal_page.rs:518
+msgid "Nobody tried in this period."
+msgstr "Nadie lo intentó en este período."
 
-#: src/journal_page.rs:487
-msgid "{count} refused packet"
-msgid_plural "{count} refused packets"
-msgstr[0] "{count} paquete rechazado"
-msgstr[1] "{count} paquetes rechazados"
+#: src/journal_page.rs:521
+msgid "{count} attempt refused"
+msgid_plural "{count} attempts refused"
+msgstr[0] "{count} intento rechazado"
+msgstr[1] "{count} intentos rechazados"
 
-#: src/journal_page.rs:501
-msgid "{count} more group is not shown; narrow the filter"
-msgid_plural "{count} more groups are not shown; narrow the filter"
-msgstr[0] "No se muestra {count} grupo más; acote el filtro"
-msgstr[1] "No se muestran {count} grupos más; acote el filtro"
+#: src/journal_page.rs:535
+msgid "{count} more row is not shown; choose a shorter period"
+msgid_plural "{count} more rows are not shown; choose a shorter period"
+msgstr[0] "No se muestra {count} fila más; elija un período más corto"
+msgstr[1] "No se muestran {count} filas más; elija un período más corto"
 
-#: src/journal_page.rs:553
-msgid "broadcast"
-msgstr "difusión"
+#: src/journal_page.rs:558
+msgid "Attempts Are Not Recorded"
+msgstr "Los intentos no se registran"
 
-#: src/journal_page.rs:595
-msgid "Allow this port in the zone {zone}"
-msgstr "Permitir este puerto en la zona {zone}"
+#: src/journal_page.rs:560
+msgid ""
+"The firewall does its work, but does not write down who tried to connect. "
+"Turn on recording to see them here."
+msgstr ""
+"El cortafuegos hace su trabajo, pero no anota quién intentó conectarse. "
+"Active el registro para verlo aquí."
 
-#: src/journal_page.rs:599
-msgid "Allow…"
-msgstr "Permitir…"
+#: src/journal_page.rs:563
+msgid "No Attempts Yet"
+msgstr "Todavía no hay intentos"
 
-#: src/journal_page.rs:699
-msgid "Nobody listens on this port"
-msgstr "Nadie escucha en este puerto"
+#: src/journal_page.rs:565
+msgid ""
+"Perhaps the firewall does not write down who tried to connect: this is "
+"hidden until you enter a password."
+msgstr ""
+"Puede que el cortafuegos no anote quién intentó conectarse: eso está oculto "
+"hasta que escriba una contraseña."
 
-#: src/journal_page.rs:701
-msgid "Without the firewall the connection would be refused as well."
-msgstr "Sin el cortafuegos, la conexión también se rechazaría."
+#: src/journal_page.rs:586
+msgid "{count} time"
+msgid_plural "{count} times"
+msgstr[0] "{count} vez"
+msgstr[1] "{count} veces"
 
-#: src/journal_page.rs:716 src/listeners_page.rs:483
-msgid "System process"
-msgstr "Proceso del sistema"
+#: src/journal_page.rs:594
+msgid "to everyone on the network"
+msgstr "a todos en la red"
+
+#: src/journal_page.rs:636
+msgid "Let It In…"
+msgstr "Dejar entrar…"
+
+#: src/journal_page.rs:657
+msgid "Block This Address…"
+msgstr "Bloquear esta dirección…"
+
+#: src/journal_page.rs:672 src/listeners_page.rs:516 src/overview_page.rs:503
+#: src/zones_page.rs:645 src/failure.rs:42
+msgid "Details"
+msgstr "Detalles"
+
+#: src/journal_page.rs:673
+msgid "Each attempt as the system recorded it"
+msgstr "Cada intento tal como lo registró el sistema"
+
+#: src/journal_page.rs:693
+msgid "this computer"
+msgstr "este equipo"
+
+#: src/journal_page.rs:697
+msgid "a device on your network"
+msgstr "un dispositivo de su red"
 
 #: src/journal_page.rs:718
-msgid "Listening: {program}"
-msgstr "Escuchando: {program}"
+msgid "port {port}"
+msgstr "puerto {port}"
 
-#: src/journal_page.rs:740 src/listeners_page.rs:556
-msgid "Allow {socket} in {zone}?"
-msgstr "¿Permitir {socket} en {zone}?"
+#: src/journal_page.rs:784
+msgid "No program here waits for this"
+msgstr "Ningún programa espera esto aquí"
 
-#: src/journal_page.rs:745 src/listeners_page.rs:561
-msgid ""
-"Other computers on networks in this zone will be able to connect to it. "
-"Opened for 1 hour, it closes by itself."
-msgstr ""
-"Otros equipos de las redes de esta zona podrán conectarse. Abierto durante 1 "
-"hora, se cierra solo."
+#: src/journal_page.rs:785
+msgid "Nobody would answer even without the firewall."
+msgstr "Nadie respondería ni siquiera sin el cortafuegos."
 
-#: src/journal_page.rs:748 src/listeners_page.rs:537 src/listeners_page.rs:564
-#: src/overview_page.rs:636 src/zones_page.rs:651 src/log_denied.rs:86
-#: src/log_denied.rs:146
-msgid "Cancel"
-msgstr "Cancelar"
+#: src/journal_page.rs:796
+msgid "For the program: {program}"
+msgstr "Para el programa: {program}"
 
-#: src/journal_page.rs:749 src/listeners_page.rs:565
-msgid "For 1 Hour"
-msgstr "Durante 1 hora"
+#: src/journal_page.rs:834
+msgid "Sender"
+msgstr "Remitente"
 
-#: src/journal_page.rs:750 src/listeners_page.rs:566
-msgid "Permanently"
-msgstr "Permanentemente"
+#: src/journal_page.rs:843
+msgid "Port and protocol"
+msgstr "Puerto y protocolo"
 
-#: src/journal_page.rs:879
+#: src/journal_page.rs:845
+msgid "Refused by the rules of"
+msgstr "Rechazado por las reglas de"
+
+#: src/journal_page.rs:854
+msgid "Sent to"
+msgstr "Enviado a"
+
+#: src/journal_page.rs:859
+msgid "Came in through"
+msgstr "Entró por"
+
+#: src/journal_page.rs:864
+msgid "Latest Records"
+msgstr "Últimos registros"
+
+#: src/journal_page.rs:865
+msgid "As the system journal keeps them"
+msgstr "Tal como los guarda el registro del sistema"
+
+#: src/journal_page.rs:911
 msgid "Invalid packets"
 msgstr "Paquetes no válidos"
 
-#: src/journal_page.rs:880
-msgid "Spoofed sources"
-msgstr "Orígenes falsificados"
+#: src/journal_page.rs:912
+msgid "Forged senders"
+msgstr "Remitentes falsificados"
 
-#: src/journal_page.rs:881 src/overview_page.rs:701 src/overview_page.rs:723
-#: src/window.rs:251
-msgid "No zone"
-msgstr "Sin zona"
+#: src/journal_page.rs:913 src/overview_page.rs:903 src/overview_page.rs:925
+#: src/window.rs:318
+msgid "No type"
+msgstr "Sin tipo"
 
-#: src/journal_page.rs:882
+#: src/journal_page.rs:914
 msgid "6to4 addresses"
 msgstr "Direcciones 6to4"
 
-#: src/journal_page.rs:889
+#: src/journal_page.rs:921
 msgid ""
-"The packet belongs to no valid connection, such as a reply to nothing or "
-"impossible TCP flags. firewalld drops these in every zone."
+"It belongs to no connection, like a reply to a question nobody asked. The "
+"firewall drops these on every network, and it is usually harmless."
 msgstr ""
-"El paquete no pertenece a ninguna conexión válida, como una respuesta a nada "
-"o indicadores TCP imposibles. firewalld los descarta en todas las zonas."
+"No pertenece a ninguna conexión, como una respuesta a una pregunta que nadie "
+"hizo. El cortafuegos lo descarta en todas las redes y suele ser inofensivo."
 
-#: src/journal_page.rs:892
+#: src/journal_page.rs:924
 msgid ""
-"The sender’s address is not reachable through the interface the packet came "
-"in on, which is typical for forged addresses. firewalld drops these in every "
-"zone."
+"The sender’s address cannot be on the network it came from, which is typical "
+"for forged addresses. The firewall drops these on every network."
 msgstr ""
-"La dirección del remitente no es accesible por la interfaz por la que llegó "
-"el paquete, algo típico de las direcciones falsificadas. firewalld los "
-"descarta en todas las zonas."
+"La dirección del remitente no puede estar en la red de la que vino, algo "
+"típico de las direcciones falsificadas. El cortafuegos lo descarta en todas "
+"las redes."
 
-#: src/journal_page.rs:895
-msgid "No zone took the packet, so the last rule of the firewall refused it."
-msgstr ""
-"Ninguna zona aceptó el paquete, así que la última regla del cortafuegos lo "
-"rechazó."
-
-#: src/journal_page.rs:898
+#: src/journal_page.rs:927
 msgid ""
-"IPv6 packets with 6to4 addresses of private IPv4 networks are refused in "
-"every zone."
+"The network it came from has no type, so the last rule of the firewall "
+"refused it."
 msgstr ""
-"Los paquetes IPv6 con direcciones 6to4 de redes IPv4 privadas se rechazan en "
-"todas las zonas."
+"La red de la que vino no tiene tipo, así que la última regla del cortafuegos "
+"lo rechazó."
 
-#: src/labels.rs:27
+#: src/journal_page.rs:930
+msgid ""
+"It has an IPv6 address made from a private IPv4 one (6to4). The firewall "
+"refuses these on every network."
+msgstr ""
+"Su dirección IPv6 está formada a partir de una IPv4 privada (6to4). El "
+"cortafuegos lo rechaza en todas las redes."
+
+#: src/labels.rs:22
+msgid ""
+"Your network at home. Other devices can find this computer and use the "
+"services you allow."
+msgstr ""
+"Su red de casa. Otros dispositivos pueden encontrar este equipo y usar los "
+"servicios que usted permita."
+
+#: src/labels.rs:25
+msgid ""
+"A network at work. A little less is open than at home: other devices do not "
+"find this computer by themselves."
+msgstr ""
+"Una red del trabajo. Algo menos abierto que en casa: otros dispositivos no "
+"encuentran este equipo por sí solos."
+
+#: src/labels.rs:28
+msgid ""
+"A café, a station, a hotel. Only the services you allow are open; everything "
+"else is closed."
+msgstr ""
+"Una cafetería, una estación, un hotel. Solo están abiertos los servicios que "
+"usted permita; lo demás está cerrado."
+
+#: src/labels.rs:36
+msgid "Visible from the network"
+msgstr "Visible desde la red"
+
+#: src/labels.rs:37
+msgid "Possibly visible from the network"
+msgstr "Posiblemente visible desde la red"
+
+#: src/labels.rs:38
+msgid "Not known until you unlock"
+msgstr "No se sabe hasta que desbloquee"
+
+#: src/labels.rs:39
+msgid "Waits for connections, but the firewall lets none in"
+msgstr "Espera conexiones, pero el cortafuegos no deja entrar ninguna"
+
+#: src/labels.rs:40
+msgid "Only on this computer"
+msgstr "Solo en este equipo"
+
+#: src/labels.rs:51 src/zones_page.rs:579 src/program_page.rs:292
+#: src/rule_dialogs.rs:314
+msgid "Port {port}"
+msgstr "Puerto {port}"
+
+#: src/labels.rs:53
+msgid "{service}: only from {source}"
+msgstr "{service}: solo desde {source}"
+
+#: src/labels.rs:58
+msgid "{source} is blocked"
+msgstr "{source} está bloqueada"
+
+#: src/labels.rs:68
+msgid "Trusted"
+msgstr "De confianza"
+
+#: src/labels.rs:75
 msgid "Wired"
 msgstr "Cableada"
 
-#: src/labels.rs:28
+#: src/labels.rs:76
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
-#: src/labels.rs:29
+#: src/labels.rs:77
 msgid "VPN"
 msgstr "VPN"
 
-#: src/labels.rs:31
+#: src/labels.rs:79
 msgid "Mobile broadband"
 msgstr "Banda ancha móvil"
 
-#: src/labels.rs:32
+#: src/labels.rs:80
 msgid "Bridge"
 msgstr "Puente"
 
-#: src/labels.rs:33
+#: src/labels.rs:81
 msgid "Loopback"
 msgstr "Bucle local"
 
-#: src/labels.rs:42
-msgid "External bridge"
-msgstr "Puente externo"
+#: src/labels.rs:90
+msgid "Virtual network"
+msgstr "Red virtual"
 
-#: src/labels.rs:43
-msgid "External connection"
-msgstr "Conexión externa"
+#: src/labels.rs:91
+msgid "Set up by another program"
+msgstr "Configurada por otro programa"
 
-#: src/labels.rs:52
-msgid "no zone chosen, so the default zone applies"
-msgstr "no se ha elegido zona, así que se aplica la predeterminada"
+#: src/labels.rs:100
+msgid "type not chosen yet"
+msgstr "tipo aún sin elegir"
 
-#: src/labels.rs:53
-msgid "assigned in firewalld"
-msgstr "asignada en firewalld"
+#: src/labels.rs:101
+msgid "set in firewalld, not by you"
+msgstr "definido en firewalld, no por usted"
 
-#: src/labels.rs:55
-msgid "in no zone, so the rules of the default zone apply"
-msgstr "en ninguna zona, así que se aplican las reglas de la predeterminada"
+#: src/labels.rs:102
+msgid "no type of its own"
+msgstr "sin tipo propio"
 
-#: src/labels.rs:58
-msgid "port of the bridge {bridge}"
-msgstr "puerto del puente {bridge}"
+#: src/labels.rs:104
+msgid "part of {bridge}"
+msgstr "parte de {bridge}"
 
-#: src/labels.rs:65
-msgid "Trusted (all incoming allowed)"
-msgstr "De confianza (se permite todo lo entrante)"
+#: src/labels.rs:111
+msgid "everything is let in"
+msgstr "se deja entrar todo"
 
-#: src/labels.rs:72
+#: src/labels.rs:118 src/names.rs:87
 msgid "Remote login (SSH)"
 msgstr "Acceso remoto (SSH)"
 
-#: src/labels.rs:73
+#: src/labels.rs:119
 msgid "Finding devices on the local network (mDNS)"
 msgstr "Descubrimiento de dispositivos en la red local (mDNS)"
 
-#: src/labels.rs:74
+#: src/labels.rs:120
 msgid "Access to Windows shared folders and printers"
 msgstr "Acceso a carpetas e impresoras compartidas de Windows"
 
-#: src/labels.rs:75
+#: src/labels.rs:121
 msgid "Automatic IPv6 address (DHCPv6)"
 msgstr "Dirección IPv6 automática (DHCPv6)"
 
-#: src/labels.rs:76
+#: src/labels.rs:122
 msgid "Phone connection (KDE Connect, GSConnect)"
 msgstr "Conexión con el teléfono (KDE Connect, GSConnect)"
 
-#: src/labels.rs:77
+#: src/labels.rs:123
 msgid "Web server (HTTP)"
 msgstr "Servidor web (HTTP)"
 
-#: src/labels.rs:78
+#: src/labels.rs:124
 msgid "Secure web server (HTTPS)"
 msgstr "Servidor web seguro (HTTPS)"
 
-#: src/labels.rs:79
+#: src/labels.rs:125 src/names.rs:102
 msgid "Cockpit web console"
 msgstr "Consola web Cockpit"
 
-#: src/labels.rs:80
+#: src/labels.rs:126
 msgid "Printer sharing (IPP)"
 msgstr "Compartición de impresoras (IPP)"
 
-#: src/labels.rs:81
+#: src/labels.rs:127
 msgid "Network printing (IPP client)"
 msgstr "Impresión en red (cliente IPP)"
 
-#: src/labels.rs:88 src/labels.rs:91
-msgid "Everything else incoming is refused"
-msgstr "Todo lo demás entrante se rechaza"
+#: src/labels.rs:134 src/labels.rs:137
+msgid "Everything else is refused"
+msgstr "Todo lo demás se rechaza"
 
-#: src/labels.rs:89
-msgid "All incoming traffic is allowed"
-msgstr "Se permite todo el tráfico entrante"
+#: src/labels.rs:135
+msgid "Everything is let in"
+msgstr "Se deja entrar todo"
 
-#: src/labels.rs:90
-msgid "Everything else incoming is dropped silently"
-msgstr "Todo lo demás entrante se descarta en silencio"
+#: src/labels.rs:136
+msgid "Everything else is ignored without an answer"
+msgstr "Todo lo demás se ignora sin respuesta"
 
-#: src/labels.rs:106 src/zones_page.rs:877
+#: src/labels.rs:152 src/zones_page.rs:1120
 msgid "only until restart"
 msgstr "solo hasta reiniciar"
 
-#: src/labels.rs:113
+#: src/labels.rs:159
 msgid "temporarily, until {time}"
 msgstr "temporalmente, hasta las {time}"
 
-#: src/listeners_page.rs:268
-msgid "Could not read the listening sockets: {error}"
-msgstr "No se pudieron leer los sockets a la escucha: {error}"
+#: src/listeners_page.rs:306
+msgid "Could not read which programs wait for connections"
+msgstr "No se pudo leer qué programas esperan conexiones"
 
-#: src/listeners_page.rs:327
-msgid "Unknown — the Zone Rules Are Hidden"
-msgstr "Desconocido: las reglas de las zonas están ocultas"
+#: src/listeners_page.rs:374
+msgid "{count} service, not visible from the network"
+msgid_plural "{count} services, none visible from the network"
+msgstr[0] "{count} servicio, no visible desde la red"
+msgstr[1] "{count} servicios, ninguno visible desde la red"
 
-#: src/listeners_page.rs:415
-msgid "{zone} (default zone)"
-msgstr "{zone} (zona predeterminada)"
+#: src/listeners_page.rs:388
+msgid "Unlock to See"
+msgstr "Desbloquee para verlo"
 
-#: src/listeners_page.rs:417
-msgid "no zone"
-msgstr "sin zona"
+#: src/listeners_page.rs:444 src/overview_page.rs:428 src/overview_page.rs:471
+#: src/overview_page.rs:603
+msgid "Not known"
+msgstr "No se sabe"
 
-#: src/listeners_page.rs:438
-msgid "Close in {zone}…"
-msgstr "Cerrar en {zone}…"
+#: src/listeners_page.rs:450
+msgid "only by a roundabout way"
+msgstr "solo por un camino indirecto"
 
-#: src/listeners_page.rs:439
-msgid "Close Port in {zone}"
-msgstr "Cerrar el puerto en {zone}"
+#: src/listeners_page.rs:454
+msgid "Visible only from virtual networks ({networks})"
+msgstr "Visible solo desde redes virtuales ({networks})"
 
-#: src/listeners_page.rs:440
-msgid "Allow in {zone}…"
-msgstr "Permitir en {zone}…"
+#: src/listeners_page.rs:488
+msgid "Close Access…"
+msgstr "Cerrar el acceso…"
 
-#: src/listeners_page.rs:482
-msgid "Unknown program"
-msgstr "Programa desconocido"
+#: src/listeners_page.rs:517
+msgid "Every address and network, and what decides"
+msgstr "Cada dirección y red, y qué lo decide"
 
-#: src/listeners_page.rs:512
-msgid "Other computers will no longer reach {socket} through the zone {zone}."
-msgstr "Otros equipos ya no alcanzarán {socket} a través de la zona {zone}."
+#: src/listeners_page.rs:535
+msgid "Why is it visible?"
+msgstr "¿Por qué es visible?"
 
-#: src/listeners_page.rs:524
-msgid "Turning off the service {service} also closes: {ports}."
-msgstr "Desactivar el servicio {service} también cierra: {ports}."
-
-#: src/listeners_page.rs:531
-msgid "Close {service} in {zone}?"
-msgstr "¿Cerrar {service} en {zone}?"
-
-#: src/listeners_page.rs:538 src/overview_page.rs:623 src/window.rs:277
-msgid "Close"
-msgstr "Cerrar"
-
-#: src/listeners_page.rs:646
-msgid "Also reachable through route_localnet"
-msgstr "También accesible mediante route_localnet"
-
-#: src/listeners_page.rs:648
-msgid "Reachable through route_localnet"
-msgstr "Accesible mediante route_localnet"
-
-#: src/listeners_page.rs:651
-msgid ""
-"These interfaces accept packets for 127.0.0.0/8 (route_localnet is on, as "
-"Docker or kube-proxy set it). A sender on them that routes such packets "
-"through this computer reaches the socket."
-msgstr ""
-"Estas interfaces aceptan paquetes para 127.0.0.0/8 (route_localnet está "
-"activado, como lo configuran Docker o kube-proxy). Un remitente en ellas que "
-"enrute esos paquetes a través de este equipo alcanza el socket."
-
-#: src/listeners_page.rs:656
-msgid "Also reachable through routing"
-msgstr "También accesible mediante enrutamiento"
-
-#: src/listeners_page.rs:658
-msgid "Reachable through routing"
-msgstr "Accesible mediante enrutamiento"
-
-#: src/listeners_page.rs:661
-msgid ""
-"Through these interfaces only if a sender on them routes through this "
-"computer, for example containers, virtual machines or VPN peers."
-msgstr ""
-"A través de estas interfaces solo si un remitente en ellas enruta a través "
-"de este equipo, por ejemplo contenedores, máquinas virtuales o pares VPN."
-
-#: src/listeners_page.rs:681
+#: src/listeners_page.rs:570
 msgid "{count} socket"
 msgid_plural "{count} sockets"
 msgstr[0] "{count} socket"
 msgstr[1] "{count} sockets"
 
-#: src/listeners_page.rs:692
-msgid "through routing only"
-msgstr "solo mediante enrutamiento"
-
-#: src/listeners_page.rs:697
+#: src/listeners_page.rs:580
 msgid "only on {interface}"
 msgstr "solo en {interface}"
 
-#: src/listeners_page.rs:705
+#: src/listeners_page.rs:588
 msgid "on {interfaces} ({count})"
 msgstr "en {interfaces} ({count})"
 
-#: src/listeners_page.rs:715
-msgid "user {uid}"
-msgstr "usuario {uid}"
-
-#: src/listeners_page.rs:718
+#: src/listeners_page.rs:596
 msgid "PID {pid}"
 msgstr "PID {pid}"
 
-#: src/listeners_page.rs:730
-msgid "Listens only on this computer’s own address"
-msgstr "Escucha solo en la dirección propia de este equipo"
-
-#: src/listeners_page.rs:731
-msgid "No network interface can reach it"
-msgstr "Ninguna interfaz de red puede alcanzarlo"
-
-#: src/listeners_page.rs:732
-msgid "Bound to an address no interface has"
-msgstr "Vinculado a una dirección que ninguna interfaz tiene"
-
-#: src/listeners_page.rs:733
-msgid "Blocked: panic mode blocks all connections"
-msgstr "Bloqueado: el modo pánico bloquea todas las conexiones"
-
-#: src/listeners_page.rs:734
-msgid "The zone’s rules are hidden by the system policy"
-msgstr "Las reglas de la zona están ocultas por la política del sistema"
-
-#: src/listeners_page.rs:735
-msgid "The interface is in no zone"
-msgstr "La interfaz no está en ninguna zona"
-
-#: src/listeners_page.rs:736
-msgid "Allowed: the zone allows all incoming connections"
-msgstr "Permitido: la zona permite todas las conexiones entrantes"
-
-#: src/listeners_page.rs:738
-msgid "Allowed by the service {service}"
-msgstr "Permitido por el servicio {service}"
-
-#: src/listeners_page.rs:741
-msgid "Allowed by the port {port}"
-msgstr "Permitido por el puerto {port}"
-
-#: src/listeners_page.rs:744
-msgid "Allowed: the zone allows the whole protocol {protocol}"
-msgstr "Permitido: la zona permite todo el protocolo {protocol}"
-
-#: src/listeners_page.rs:747
-msgid "The zone has advanced rules — check them manually"
-msgstr "La zona tiene reglas avanzadas: revíselas usted mismo"
-
-#: src/listeners_page.rs:748
-msgid "The zone {zone} allows it for its source addresses"
-msgstr "La zona {zone} lo permite para sus direcciones de origen"
-
-#: src/listeners_page.rs:751
-msgid "The zone allows the service {service}, whose ports could not be read"
-msgstr ""
-"La zona permite el servicio {service}, cuyos puertos no se pudieron leer"
-
-#: src/listeners_page.rs:754
-msgid "Blocked: no rule of the zone allows it"
-msgstr "Bloqueado: ninguna regla de la zona lo permite"
-
-#: src/overview_page.rs:273
-msgid "Could not read the network state: {error}"
-msgstr "No se pudo leer el estado de la red: {error}"
-
-#: src/overview_page.rs:340
-msgid "Packet"
-msgid_plural "Packets"
-msgstr[0] "Paquete"
-msgstr[1] "Paquetes"
-
-#: src/overview_page.rs:348
-msgid "The system journal is not readable"
-msgstr "El registro del sistema no se puede leer"
-
-#: src/overview_page.rs:364
-msgid "Panic mode: all network traffic is blocked"
-msgstr "Modo pánico: todo el tráfico de red está bloqueado"
-
-#: src/overview_page.rs:365
-msgid "Turn Off"
-msgstr "Desactivar"
+#: src/overview_page.rs:368
+msgid "Brama is watching in the background"
+msgstr "Brama vigila en segundo plano"
 
 #: src/overview_page.rs:370
-msgid "ufw is active too: what Brama shows may be wrong"
-msgstr "ufw también está activo: lo que muestra Brama puede ser falso"
-
-#: src/overview_page.rs:371
-msgid "Details"
-msgstr "Detalles"
-
-#: src/overview_page.rs:376
 msgid ""
-"“{network}” is in the trusted zone: all incoming connections are allowed"
+"It asks about new networks and tells when something changes, even with the "
+"window closed."
 msgstr ""
-"«{network}» está en la zona de confianza: se permiten todas las conexiones "
-"entrantes"
+"Pregunta por las redes nuevas y avisa de los cambios, incluso con la ventana "
+"cerrada."
 
-#: src/overview_page.rs:383
-msgid "Rule details are hidden by the system policy"
-msgstr "Los detalles de las reglas están ocultos por la política del sistema"
+#: src/overview_page.rs:373
+msgid "Background mode is off"
+msgstr "El segundo plano está desactivado"
+
+#: src/overview_page.rs:375
+msgid ""
+"The firewall works anyway, but nobody asks about new networks or tells about "
+"changes."
+msgstr ""
+"El cortafuegos funciona igualmente, pero nadie pregunta por las redes nuevas "
+"ni avisa de los cambios."
+
+#: src/overview_page.rs:403
+msgid "Not known whether the firewall works"
+msgstr "No se sabe si el cortafuegos funciona"
+
+#: src/overview_page.rs:427 src/overview_page.rs:601 src/program_page.rs:409
+msgid "Unlock to see"
+msgstr "Desbloquee para verlo"
+
+#: src/overview_page.rs:429
+msgid "No other device can connect to a program here"
+msgstr "Ningún otro dispositivo puede conectarse aquí a un programa"
+
+#: src/overview_page.rs:430
+msgid "Other devices can connect to them"
+msgstr "Otros dispositivos pueden conectarse a ellos"
 
 #: src/overview_page.rs:450
-msgid "Everything allowed"
-msgstr "Todo permitido"
+msgid "The firewall does not record who tried to connect"
+msgstr "El cortafuegos no registra quién intentó conectarse"
 
-#: src/overview_page.rs:494 src/window.rs:211
-msgid "Could not change the zone: {error}"
-msgstr "No se pudo cambiar la zona: {error}"
+#: src/overview_page.rs:454
+msgid "Unlock to see whether attempts are recorded"
+msgstr "Desbloquee para ver si se registran los intentos"
 
-#: src/overview_page.rs:596
-msgid "Could not turn off panic mode: {error}"
-msgstr "No se pudo desactivar el modo pánico: {error}"
+#: src/overview_page.rs:459
+msgid "Attempt to connect"
+msgid_plural "Attempts to connect"
+msgstr[0] "Intento de conexión"
+msgstr[1] "Intentos de conexión"
 
-#: src/overview_page.rs:612
-msgid "Two Firewalls Are Active"
+#: src/overview_page.rs:468
+msgid "Your account may not read the system journal"
+msgstr "Su cuenta no puede leer el registro del sistema"
+
+#: src/overview_page.rs:487
+msgid "Only what you allowed is let in."
+msgstr "Solo se deja entrar lo que usted permitió."
+
+#: src/overview_page.rs:489
+msgid "Nothing gets in or out of this computer."
+msgstr "Nada entra en este equipo ni sale de él."
+
+#: src/overview_page.rs:496
+msgid "Everything is blocked: there is no network until you unblock it"
+msgstr "Todo está bloqueado: no habrá red hasta que quite el bloqueo"
+
+#: src/overview_page.rs:497 src/overview_page.rs:819 src/zones_page.rs:614
+msgid "Unblock"
+msgstr "Quitar el bloqueo"
+
+#: src/overview_page.rs:502
+msgid "A second firewall (ufw) is on: what Brama shows may be wrong"
+msgstr ""
+"Hay un segundo cortafuegos activo (ufw): lo que muestra Brama puede ser "
+"incorrecto"
+
+#: src/overview_page.rs:509
+msgid ""
+"Any device on “{network}” can connect to this computer: nothing is closed"
+msgstr ""
+"Cualquier dispositivo de «{network}» puede conectarse a este equipo: no hay "
+"nada cerrado"
+
+#: src/overview_page.rs:517
+msgid "To see and change the rules, press “Unlock”. A password will be needed."
+msgstr ""
+"Para ver y cambiar las reglas, pulse «Desbloquear». Hará falta una "
+"contraseña."
+
+#: src/overview_page.rs:594
+msgid "This network type lets everything in"
+msgstr "Este tipo de red deja entrar todo"
+
+#: src/overview_page.rs:598
+msgid "Turned on for this type of network"
+msgstr "Activados para este tipo de red"
+
+#: src/overview_page.rs:660 src/window.rs:278
+msgid "Could not change the type of the network: {error}"
+msgstr "No se pudo cambiar el tipo de la red: {error}"
+
+#: src/overview_page.rs:763
+msgid "Two Firewalls Are On"
 msgstr "Hay dos cortafuegos activos"
 
-#: src/overview_page.rs:614
+#: src/overview_page.rs:765
 msgid ""
-"ufw and firewalld both filter network traffic, and a connection must pass "
-"both. A port that Brama shows as reachable from outside may be blocked by "
-"ufw, and the zones chosen here are not the whole story.\n"
+"This computer has two firewalls on: firewalld, which Brama shows, and ufw. A "
+"connection must pass both, so something Brama shows as open may still be "
+"closed.\n"
 "\n"
-"Brama works with firewalld only and does not change ufw. To keep firewalld "
-"alone, turn ufw off with the administrator password:"
+"Brama does not change ufw. To keep only the firewall Brama works with, turn "
+"ufw off with this command and the administrator password:"
 msgstr ""
-"ufw y firewalld filtran el tráfico de red, y una conexión debe pasar por "
-"ambos. Un puerto que Brama muestra como accesible desde fuera puede estar "
-"bloqueado por ufw, y las zonas elegidas aquí no lo cuentan todo.\n"
+"Este equipo tiene dos cortafuegos activos: firewalld, que es el que muestra "
+"Brama, y ufw. Una conexión debe pasar los dos, así que algo que Brama "
+"muestra abierto puede estar cerrado.\n"
 "\n"
-"Brama trabaja solo con firewalld y no modifica ufw. Para quedarse solo con "
-"firewalld, desactive ufw con la contraseña de administrador:"
+"Brama no cambia ufw. Para dejar solo el cortafuegos con el que trabaja "
+"Brama, desactive ufw con esta orden y la contraseña de administrador:"
 
-#: src/overview_page.rs:629
-msgid "Block All Network Traffic?"
-msgstr "¿Bloquear todo el tráfico de red?"
+#: src/overview_page.rs:774 src/window.rs:344 src/failure.rs:59
+#: src/program_page.rs:312
+msgid "Close"
+msgstr "Cerrar"
 
-#: src/overview_page.rs:632
+#: src/overview_page.rs:780
+msgid "Block Everything?"
+msgstr "¿Bloquear todo?"
+
+#: src/overview_page.rs:783
 msgid ""
-"Every connection is cut at once, in both directions: VPN, SSH sessions, LXD "
-"containers and virtual machines, downloads and calls. Nothing gets in or out "
-"until panic mode is turned off.\n"
+"All connections are cut at once, in both directions: websites, calls, "
+"downloads, VPN, remote sessions, containers and virtual machines. Nothing "
+"gets in or out until you unblock it.\n"
 "\n"
-"The block is temporary and ends with a reboot."
+"A restart of the computer ends the block too."
 msgstr ""
-"Todas las conexiones se cortan al instante, en ambos sentidos: VPN, sesiones "
-"SSH, contenedores LXD y máquinas virtuales, descargas y llamadas. Nada entra "
-"ni sale hasta que se desactive el modo pánico.\n"
+"Todas las conexiones se cortan de una vez, en ambos sentidos: sitios web, "
+"llamadas, descargas, VPN, sesiones remotas, contenedores y máquinas "
+"virtuales. Nada entra ni sale hasta que quite el bloqueo.\n"
 "\n"
-"El bloqueo es temporal y termina al reiniciar."
+"Reiniciar el equipo también termina el bloqueo."
 
-#: src/overview_page.rs:663
-msgid "Could not turn on panic mode: {error}"
-msgstr "No se pudo activar el modo pánico: {error}"
+#: src/overview_page.rs:812
+msgid "Unblock Everything?"
+msgstr "¿Quitar el bloqueo?"
 
-#: src/overview_page.rs:695
-msgid "Port of the bridge {bridge}"
-msgstr "Puerto del puente {bridge}"
+#: src/overview_page.rs:814
+msgid "The network works again, with the same rules as before the block."
+msgstr ""
+"La red vuelve a funcionar, con las mismas reglas que antes del bloqueo."
 
-#: src/overview_page.rs:717
-msgid "Zone: {zone}"
-msgstr "Zona: {zone}"
+#: src/overview_page.rs:847
+msgid "Could not block the network: {error}"
+msgstr "No se pudo bloquear la red: {error}"
 
-#: src/window.rs:112
-msgid "Could not connect to the system bus: {error}"
-msgstr "No se pudo conectar al bus del sistema: {error}"
+#: src/overview_page.rs:849
+msgid "Could not unblock the network: {error}"
+msgstr "No se pudo quitar el bloqueo: {error}"
 
-#: src/window.rs:256 src/agent.rs:234
+#: src/overview_page.rs:863
+msgid "Virtual networks ({count})"
+msgstr "Redes virtuales ({count})"
+
+#: src/overview_page.rs:865
+msgid ""
+"Made by programs such as Docker or LXD for containers and virtual machines"
+msgstr ""
+"Creadas por programas como Docker o LXD para contenedores y máquinas "
+"virtuales"
+
+#: src/overview_page.rs:897
+msgid "Part of {bridge}"
+msgstr "Parte de {bridge}"
+
+#: src/window.rs:125
+msgid "Could not reach the system services: {error}"
+msgstr "No se pudo contactar con los servicios del sistema: {error}"
+
+#: src/window.rs:323 src/agent.rs:332
 msgid "Not chosen"
 msgstr "Sin elegir"
 
-#: src/window.rs:261
+#: src/window.rs:328
 msgid ""
-"Something moved the interface {interface} of “{network}” to the zone "
-"“{zone}” directly in firewalld, not through NetworkManager. Brama does not "
-"change zones past NetworkManager.\n"
+"Another program changed the type of “{network}” to “{zone}” directly in the "
+"firewall ({interface}).\n"
 "\n"
-"To return the zone “{expected}”, reconnect to the network: NetworkManager "
-"applies its zone again. Restarting the firewall rules does the same, with "
-"the administrator password:"
+"To return “{expected}”, disconnect from the network and connect again. An "
+"administrator can also do it with this command:"
 msgstr ""
-"Algo movió la interfaz {interface} de «{network}» a la zona «{zone}» "
-"directamente en firewalld, no a través de NetworkManager. Brama no cambia "
-"zonas eludiendo NetworkManager.\n"
+"Otro programa cambió el tipo de «{network}» a «{zone}» directamente en el "
+"cortafuegos ({interface}).\n"
 "\n"
-"Para volver a la zona «{expected}», vuelva a conectarse a la red: "
-"NetworkManager aplica de nuevo su zona. Recargar las reglas del cortafuegos "
-"hace lo mismo, con la contraseña de administrador:"
+"Para volver a «{expected}», desconéctese de la red y conéctese de nuevo. Un "
+"administrador también puede hacerlo con esta orden:"
 
-#: src/window.rs:268
-msgid "Zone Changed Outside NetworkManager"
-msgstr "Zona cambiada fuera de NetworkManager"
+#: src/window.rs:335
+msgid "Another Program Changed the Network Type"
+msgstr "Otro programa cambió el tipo de la red"
 
-#: src/zone_switcher.rs:136
-msgid "Not chosen yet: the default zone “{zone}” applies."
-msgstr "Aún sin elegir: se aplica la zona predeterminada «{zone}»."
-
-#: src/zone_switcher.rs:138
-msgid "Not chosen yet: the default zone applies."
-msgstr "Aún sin elegir: se aplica la zona predeterminada."
-
-#: src/zone_switcher.rs:141
-msgid "This network is in the “{zone}” zone, which is none of these choices."
-msgstr ""
-"Esta red está en la zona «{zone}», que no es ninguna de estas opciones."
-
-#: src/zone_switcher.rs:148
+#: src/zone_switcher.rs:137
 msgid ""
-"The firewall applies the “{effective}” zone to {interface}, not “{expected}”."
+"You have not chosen the type of this network yet. For now it is treated as "
+"“{zone}”."
 msgstr ""
-"El cortafuegos aplica la zona «{effective}» a {interface}, no «{expected}»."
+"Aún no ha elegido el tipo de esta red. Por ahora se trata como «{zone}»."
 
-#: src/zone_switcher.rs:153
-msgid "The firewall applies no zone to {interface}."
-msgstr "El cortafuegos no aplica ninguna zona a {interface}."
+#: src/zone_switcher.rs:140
+msgid "You have not chosen the type of this network yet."
+msgstr "Aún no ha elegido el tipo de esta red."
 
-#: src/zone_switcher.rs:156
-msgid "The firewall applies the “{effective}” zone to {interface}."
-msgstr "El cortafuegos aplica la zona «{effective}» a {interface}."
+#: src/zone_switcher.rs:143
+msgid "This network has the special type “{zone}”, set by someone else."
+msgstr "Esta red tiene el tipo especial «{zone}», definido por otra persona."
 
-#: src/zones_page.rs:272
-msgid "Could not read the zone: {error}"
-msgstr "No se pudo leer la zona: {error}"
+#: src/zone_switcher.rs:150
+msgid ""
+"But the firewall treats it as “{effective}”, not “{expected}”: another "
+"program changed it ({interface})."
+msgstr ""
+"Pero el cortafuegos la trata como «{effective}», no como «{expected}»: otro "
+"programa lo cambió ({interface})."
 
-#: src/zones_page.rs:377
-msgid "No services allowed"
-msgstr "Ningún servicio permitido"
+#: src/zone_switcher.rs:155
+msgid "But the firewall does not know this network ({interface})."
+msgstr "Pero el cortafuegos no conoce esta red ({interface})."
 
-#: src/zones_page.rs:395
-msgid "No ports opened"
-msgstr "Ningún puerto abierto"
+#: src/zone_switcher.rs:158
+msgid "The firewall treats it as “{effective}” ({interface})."
+msgstr "El cortafuegos la trata como «{effective}» ({interface})."
 
-#: src/zones_page.rs:481
-msgid "Remove port {port}"
-msgstr "Quitar el puerto {port}"
+#: src/zones_page.rs:328 src/rule_dialogs.rs:128
+msgid "Could not read the rules: {error}"
+msgstr "No se pudieron leer las reglas: {error}"
 
-#: src/zones_page.rs:531
-msgid "Save"
-msgstr "Guardar"
+#: src/zones_page.rs:448
+msgid "No services are open"
+msgstr "No hay servicios abiertos"
 
-#: src/zones_page.rs:532
-msgid "Save {item}"
-msgstr "Guardar {item}"
+#: src/zones_page.rs:466
+msgid "No ports are open"
+msgstr "No hay puertos abiertos"
 
-#: src/zones_page.rs:536
+#: src/zones_page.rs:489
+msgid "No addresses are blocked"
+msgstr "No hay direcciones bloqueadas"
+
+#: src/zones_page.rs:528
+msgid "You are not on such a network now"
+msgstr "Ahora no está en una red así"
+
+#: src/zones_page.rs:585
+msgid "Only from {source}"
+msgstr "Solo desde {source}"
+
+#: src/zones_page.rs:600
+msgid "has no effect: it is open for everyone"
+msgstr "no tiene efecto: está abierto para todos"
+
+#: src/zones_page.rs:616 src/zones_page.rs:809
 msgid "Remove"
 msgstr "Quitar"
 
-#: src/zones_page.rs:537
+#: src/zones_page.rs:621
+msgid "Remove the rule “{rule}”"
+msgstr "Quitar la regla «{rule}»"
+
+#: src/zones_page.rs:649
+msgid "Details of {item}"
+msgstr "Detalles de {item}"
+
+#: src/zones_page.rs:735 src/service_page.rs:183
+msgid "Allow Only From…"
+msgstr "Permitir solo desde…"
+
+#: src/zones_page.rs:755
+msgid "Remove port {port}"
+msgstr "Quitar el puerto {port}"
+
+#: src/zones_page.rs:804
+msgid "Save"
+msgstr "Guardar"
+
+#: src/zones_page.rs:805
+msgid "Save {item}"
+msgstr "Guardar {item}"
+
+#: src/zones_page.rs:810
 msgid "Remove {item}"
 msgstr "Quitar {item}"
 
-#: src/zones_page.rs:543 src/log_denied.rs:87
+#: src/zones_page.rs:816 src/log_denied.rs:79
 msgid "Apply"
 msgstr "Aplicar"
 
-#: src/zones_page.rs:544
+#: src/zones_page.rs:817
 msgid "Apply {item}"
 msgstr "Aplicar {item}"
 
-#: src/zones_page.rs:548
+#: src/zones_page.rs:821 src/service_dialogs.rs:291
 msgid "Delete"
 msgstr "Eliminar"
 
-#: src/zones_page.rs:549
+#: src/zones_page.rs:822
 msgid "Delete {item}"
 msgstr "Eliminar {item}"
 
-#: src/zones_page.rs:630
+#: src/zones_page.rs:861
 msgid "Port or range, e.g. 8080 or 6000-6010"
 msgstr "Puerto o rango, p. ej. 8080 o 6000-6010"
 
-#: src/zones_page.rs:634
+#: src/zones_page.rs:865
 msgid "Port"
 msgstr "Puerto"
 
-#: src/zones_page.rs:636
+#: src/zones_page.rs:867
 msgid "Protocol"
 msgstr "Protocolo"
 
-#: src/zones_page.rs:649
+#: src/zones_page.rs:880
 msgid "Add Port"
 msgstr "Añadir puerto"
 
-#: src/zones_page.rs:651 src/zones_page.rs:830
+#: src/zones_page.rs:882 src/zones_page.rs:1081
 msgid "Add"
 msgstr "Añadir"
 
-#: src/zones_page.rs:738
-msgid "Open for 1 hour only"
-msgstr "Abrir solo durante 1 hora"
+#: src/zones_page.rs:969 src/rule_dialogs.rs:42
+msgid "For 1 hour only"
+msgstr "Solo durante 1 hora"
 
-#: src/zones_page.rs:739
-msgid "Not saved; closes again by itself"
-msgstr "No se guarda; se vuelve a cerrar solo"
+#: src/zones_page.rs:970 src/rule_dialogs.rs:43
+msgid "Not saved; ends by itself"
+msgstr "No se guarda; termina por sí solo"
 
-#: src/zones_page.rs:747
+#: src/zones_page.rs:978
 msgid "Search services"
 msgstr "Buscar servicios"
 
-#: src/zones_page.rs:775
+#: src/zones_page.rs:1004
+msgid "New…"
+msgstr "Nuevo…"
+
+#: src/zones_page.rs:1005
+msgid "Create a service of your own"
+msgstr "Crear un servicio propio"
+
+#: src/zones_page.rs:1010
 msgid "Add Service"
 msgstr "Añadir servicio"
 
-#: src/zones_page.rs:809
+#: src/zones_page.rs:1059 src/service_dialogs.rs:55
 msgid "Could not list the services: {error}"
 msgstr "No se pudieron listar los servicios: {error}"
 
-#: src/zones_page.rs:834
+#: src/zones_page.rs:1085
 msgid "Add {item}"
 msgstr "Añadir {item}"
 
-#: src/zones_page.rs:878
+#: src/zones_page.rs:1121
 msgid "saved, but not active"
 msgstr "guardado, pero no activo"
 
-#: src/zones_page.rs:886
-msgid "No active connection uses this zone."
-msgstr "Ninguna conexión activa usa esta zona."
+#: src/zones_page.rs:1140
+msgid "Sharing the connection with other networks"
+msgstr "Compartir la conexión con otras redes"
 
-#: src/zones_page.rs:895
-msgid "Used by: {connections}"
-msgstr "Usada por: {connections}"
-
-#: src/zones_page.rs:910
-msgid "Masquerading"
-msgstr "Enmascaramiento"
-
-#: src/zones_page.rs:910
+#: src/zones_page.rs:1141
 msgid "On"
 msgstr "Activado"
 
-#: src/zones_page.rs:913
-msgid "Rich rule"
-msgstr "Regla enriquecida"
+#: src/zones_page.rs:1145
+msgid "Rule"
+msgstr "Regla"
 
-#: src/zones_page.rs:922
+#: src/zones_page.rs:1154
 msgid "Port forwarding"
 msgstr "Reenvío de puertos"
 
-#: src/zones_page.rs:928
+#: src/zones_page.rs:1160
 msgid "Allowed protocols"
 msgstr "Protocolos permitidos"
 
-#: src/zones_page.rs:933
+#: src/zones_page.rs:1165
 msgid "Source"
 msgstr "Origen"
 
-#: src/zones_page.rs:937
+#: src/zones_page.rs:1169
 msgid "Blocked ICMP types"
 msgstr "Tipos ICMP bloqueados"
 
-#: src/zones_page.rs:946
-msgid "Enter a port."
-msgstr "Introduzca un puerto."
-
-#: src/zones_page.rs:947
-msgid "Enter a number, or two numbers joined by a dash."
-msgstr "Introduzca un número, o dos números unidos por un guion."
-
-#: src/zones_page.rs:948
-msgid "Ports are numbered from 1 to 65535."
-msgstr "Los puertos se numeran del 1 al 65535."
-
-#: src/zones_page.rs:949
-msgid "The range must start with the smaller number."
-msgstr "El rango debe empezar por el número menor."
-
-#: src/zones_page.rs:950
-msgid "Choose TCP or UDP."
-msgstr "Elija TCP o UDP."
-
-#: src/agent.rs:207
+#: src/agent.rs:305
 msgid "You connected to “{network}”"
 msgstr "Se ha conectado a «{network}»"
 
-#: src/agent.rs:211
+#: src/agent.rs:309
 msgid ""
-"What is this network? Until you choose, the default zone “{zone}” applies."
-msgstr ""
-"¿Qué red es esta? Hasta que elija, se aplica la zona predeterminada «{zone}»."
+"What kind of network is it? Until you choose, it is treated as “{zone}”."
+msgstr "¿Qué tipo de red es? Hasta que elija, se trata como «{zone}»."
 
-#: src/agent.rs:214
-msgid "What is this network? Until you choose, the default zone applies."
-msgstr "¿Qué red es esta? Hasta que elija, se aplica la zona predeterminada."
+#: src/agent.rs:312
+msgid "What kind of network is it?"
+msgstr "¿Qué tipo de red es?"
 
-#: src/agent.rs:242
-msgid "Zone of “{network}” changed to “{zone}” not through Brama"
-msgstr "Zona de «{network}» cambiada a «{zone}» sin pasar por Brama"
+#: src/agent.rs:340 src/agent.rs:345
+msgid "Another program changed the type of “{network}” to “{zone}”"
+msgstr "Otro programa cambió el tipo de «{network}» a «{zone}»"
 
-#: src/agent.rs:244
-msgid "Zone of “{network}” cleared not through Brama"
-msgstr "Zona de «{network}» borrada sin pasar por Brama"
+#: src/agent.rs:342
+msgid "Another program cleared the type of “{network}”"
+msgstr "Otro programa borró el tipo de «{network}»"
 
-#: src/agent.rs:247
-msgid "Zone of “{network}” changed to “{zone}” outside NetworkManager"
-msgstr "Zona de «{network}» cambiada a «{zone}» fuera de NetworkManager"
-
-#: src/agent.rs:257
+#: src/agent.rs:355
 msgid ""
-"Everything coming in from this network is now allowed: any device on it can "
-"reach every service of this computer."
+"Everything is let in from this network now: any device on it can connect to "
+"every program that waits for connections."
 msgstr ""
-"Ahora se permite todo lo que entra desde esta red: cualquier dispositivo en "
-"ella puede alcanzar todos los servicios de este equipo."
+"Ahora se deja entrar todo desde esta red: cualquier dispositivo puede "
+"conectarse a todo programa que espere conexiones."
 
-#: src/agent.rs:262
-msgid "Changed in NetworkManager; before, it was “{zone}”."
-msgstr "Cambiada en NetworkManager; antes era «{zone}»."
+#: src/agent.rs:360
+msgid "Before, it was “{zone}”."
+msgstr "Antes era «{zone}»."
 
-#: src/agent.rs:267
+#: src/agent.rs:365
 msgid ""
-"The interface {interface} was moved directly in firewalld; NetworkManager "
-"means it to be in “{zone}”."
+"You chose “{zone}”, but the change was made directly in the firewall "
+"({interface})."
 msgstr ""
-"La interfaz {interface} se movió directamente en firewalld; según "
-"NetworkManager debe estar en «{zone}»."
+"Usted eligió «{zone}», pero el cambio se hizo directamente en el cortafuegos "
+"({interface})."
 
-#: src/agent.rs:283
+#: src/agent.rs:381
 msgid "Return “{zone}”"
 msgstr "Volver a «{zone}»"
 
-#: src/agent.rs:284
-msgid "Clear the Zone Again"
-msgstr "Borrar de nuevo la zona"
+#: src/agent.rs:382
+msgid "Clear the Type Again"
+msgstr "Borrar el tipo de nuevo"
 
-#: src/agent.rs:292 src/agent.rs:306
+#: src/agent.rs:390 src/agent.rs:404
 msgid "Open"
 msgstr "Abrir"
 
 #: src/application.rs:199
-msgid "Watch for new networks and zone changes made not through Brama"
-msgstr "Vigilar las redes nuevas y los cambios de zona hechos sin Brama"
+msgid "Watch for new networks and for changes made by other programs"
+msgstr "Vigilar las redes nuevas y los cambios de otros programas"
 
-#: src/application.rs:358
-msgid "Could not change the zone"
-msgstr "No se pudo cambiar la zona"
+#: src/application.rs:332
+msgid "Could not open the browser"
+msgstr "No se pudo abrir el navegador"
+
+#: src/application.rs:433
+msgid "Could not change the type of the network"
+msgstr "No se pudo cambiar el tipo de la red"
 
 #. Translators: your names, one per line, or «Brama Firewall contributors».
-#: src/application.rs:380
+#: src/application.rs:454
 msgid "translator-credits"
 msgstr "Colaboradores de Brama Firewall"
 
-#: src/network_question.rs:20
-msgid ""
-"Your own network. Devices on it may find this computer and use what it "
-"shares."
-msgstr ""
-"Su propia red. Los dispositivos en ella pueden encontrar este equipo y usar "
-"lo que comparte."
-
-#: src/network_question.rs:23
-msgid "The network of an organization you know, such as your office."
-msgstr "La red de una organización que conoce, como su oficina."
-
-#: src/network_question.rs:26
-msgid ""
-"A café, a hotel or any network you do not know. The least is let in from it."
-msgstr ""
-"Una cafetería, un hotel o cualquier red que no conozca. Desde ella se deja "
-"entrar lo mínimo."
-
-#: src/network_question.rs:38
+#: src/network_question.rs:24
 msgid "You Connected to “{network}”"
 msgstr "Se ha conectado a «{network}»"
 
-#: src/network_question.rs:40
+#: src/network_question.rs:26
 msgid ""
-"What is this network? Its zone decides what other devices on it may reach on "
-"this computer. Until you choose, the default zone applies."
+"What kind of network is it? The choice decides what other devices on it can "
+"reach on this computer."
 msgstr ""
-"¿Qué red es esta? Su zona decide qué pueden alcanzar en este equipo los "
-"demás dispositivos de la red. Hasta que elija, se aplica la zona "
-"predeterminada."
+"¿Qué tipo de red es? De la elección depende a qué pueden llegar en este "
+"equipo los demás dispositivos."
 
-#: src/network_question.rs:52
+#: src/network_question.rs:38
 msgid "{zone} (recommended)"
 msgstr "{zone} (recomendada)"
 
-#: src/network_question.rs:74
+#: src/network_question.rs:60
 msgid "Not Now"
 msgstr "Ahora no"
 
-#: src/network_question.rs:75
+#: src/network_question.rs:61
 msgid "Choose"
 msgstr "Elegir"
 
-#: src/log_denied.rs:37
-msgid "Log Refused Packets?"
-msgstr "¿Registrar los paquetes rechazados?"
+#: src/log_denied.rs:24
+msgid "What to Record?"
+msgstr "¿Qué registrar?"
 
-#: src/log_denied.rs:39
+#: src/log_denied.rs:26
 msgid ""
-"Refused packets are written to the system journal, and the “Log” page shows "
-"them."
+"The firewall can write down every connection it refuses. The records stay in "
+"the system journal of this computer, and “Connection Attempts” shows them."
 msgstr ""
-"Los paquetes rechazados se escriben en el registro del sistema, y la página "
-"«Registro» los muestra."
+"El cortafuegos puede anotar cada conexión que rechaza. Las anotaciones "
+"quedan en el registro del sistema de este equipo, e «Intentos de conexión» "
+"las muestra."
 
-#: src/log_denied.rs:48
-msgid "Packets to this computer (recommended)"
-msgstr "Paquetes para este equipo (recomendado)"
+#: src/log_denied.rs:42
+msgid "Attempts to connect to this computer (recommended)"
+msgstr "Intentos de conectarse a este equipo (recomendado)"
+
+#: src/log_denied.rs:43
+msgid "Only what was meant for this computer."
+msgstr "Solo lo que iba dirigido a este equipo."
+
+#: src/log_denied.rs:47
+msgid "Everything"
+msgstr "Todo"
 
 #: src/log_denied.rs:49
-msgid "Connection attempts addressed to this computer."
-msgstr "Intentos de conexión dirigidos a este equipo."
+msgid ""
+"Also messages to everyone on the network. On public networks there are very "
+"many of them."
+msgstr ""
+"También los mensajes para todos en la red. En las redes públicas hay "
+"muchísimos."
 
-#: src/log_denied.rs:53
-msgid "All packets"
-msgstr "Todos los paquetes"
+#: src/log_denied.rs:54
+msgid "Nothing"
+msgstr "Nada"
 
 #: src/log_denied.rs:55
-msgid ""
-"Also broadcasts to everyone on the network. On public networks they fill the "
-"journal with device discovery and similar noise."
-msgstr ""
-"También las difusiones a todos en la red. En redes públicas llenan el "
-"registro de descubrimiento de dispositivos y ruido similar."
+msgid "“Connection Attempts” stays empty."
+msgstr "«Intentos de conexión» queda vacío."
 
-#: src/log_denied.rs:60
-msgid "Off"
-msgstr "Desactivado"
-
-#: src/log_denied.rs:61
-msgid "Nothing is written; the “Log” page stays empty."
-msgstr "No se escribe nada; la página «Registro» queda vacía."
-
-#: src/log_denied.rs:128
-msgid "Could not read the rules that would be lost: {error}"
-msgstr "No se pudieron leer las reglas que se perderían: {error}"
+#: src/log_denied.rs:112
+msgid "Could not read what is recorded: {error}"
+msgstr "No se pudo leer qué se registra: {error}"
 
 #: src/log_denied.rs:138
-msgid ""
-"Changing the logging restarts the firewall rules. These rules are not saved "
-"and will be lost:"
+msgid "To change what is recorded, the firewall loads its rules again."
 msgstr ""
-"Cambiar el registro recarga las reglas del cortafuegos. Estas reglas no "
-"están guardadas y se perderán:"
+"Para cambiar qué se registra, el cortafuegos vuelve a cargar sus reglas."
 
-#: src/log_denied.rs:145
-msgid "Unsaved Rules Will Be Lost"
-msgstr "Se perderán reglas no guardadas"
+#: src/log_denied.rs:146
+msgid "Nothing is recorded"
+msgstr "No se registra nada"
 
 #: src/log_denied.rs:147
-msgid "Change and Lose Them"
-msgstr "Cambiar y perderlas"
+msgid "Attempts to connect to this computer are recorded"
+msgstr "Se registran los intentos de conectarse a este equipo"
 
-#: src/log_denied.rs:167
-msgid "Logging: {state}"
-msgstr "Registro: {state}"
+#: src/log_denied.rs:148
+msgid "Only messages to everyone on the network are recorded"
+msgstr "Solo se registran los mensajes para todos en la red"
 
-#: src/log_denied.rs:183
-msgid "Off — refused packets are not written down"
-msgstr "Desactivado: los paquetes rechazados no se anotan"
+#: src/log_denied.rs:149
+msgid "Only messages to groups of devices are recorded"
+msgstr "Solo se registran los mensajes para grupos de dispositivos"
 
-#: src/log_denied.rs:184
-msgid "Packets to this computer"
-msgstr "Paquetes para este equipo"
+#: src/log_denied.rs:150
+msgid "Everything the firewall refuses is recorded"
+msgstr "Se registra todo lo que rechaza el cortafuegos"
 
-#: src/log_denied.rs:185
-msgid "Broadcasts only"
-msgstr "Solo difusiones"
+#: src/log_denied.rs:157
+msgid "Unlock to see what is recorded"
+msgstr "Desbloquee para ver qué se registra"
 
-#: src/log_denied.rs:186
-msgid "Multicasts only"
-msgstr "Solo multidifusiones"
-
-#: src/log_denied.rs:187
-msgid "All packets, including broadcasts"
-msgstr "Todos los paquetes, incluidas las difusiones"
-
-#: src/log_denied.rs:194
-msgid "Logging state unknown — the system policy hides it until you unlock"
-msgstr ""
-"Estado del registro desconocido: la política del sistema lo oculta hasta que "
-"desbloquee"
-
-#: src/log_denied.rs:199
-msgid "Zone {zone}"
-msgstr "Zona {zone}"
-
-#: src/log_denied.rs:200
-msgid "Policy {policy}"
-msgstr "Política {policy}"
-
-#: src/log_denied.rs:203
-msgid "interface {item} goes back to the zone {zone}"
-msgstr "la interfaz {item} vuelve a la zona {zone}"
-
-#: src/log_denied.rs:205
-msgid "interface {item} leaves the zone"
-msgstr "la interfaz {item} sale de la zona"
-
-#: src/log_denied.rs:206
-msgid "service {item}"
-msgstr "servicio {item}"
-
-#: src/log_denied.rs:207
-msgid "port {item}"
-msgstr "puerto {item}"
-
-#: src/log_denied.rs:208
-msgid "protocol {item}"
-msgstr "protocolo {item}"
-
-#: src/log_denied.rs:209
-msgid "source port {item}"
-msgstr "puerto de origen {item}"
-
-#: src/log_denied.rs:210
-msgid "source {item}"
-msgstr "origen {item}"
-
-#: src/log_denied.rs:211
-msgid "rule {item}"
-msgstr "regla {item}"
-
-#: src/log_denied.rs:212
-msgid "port forwarding {item}"
-msgstr "reenvío de puertos {item}"
-
-#: src/log_denied.rs:213
-msgid "blocked ICMP type {item}"
-msgstr "tipo ICMP bloqueado {item}"
-
-#: src/preferences.rs:42
+#: src/preferences.rs:35
 msgid "General"
 msgstr "General"
 
-#: src/preferences.rs:48
+#: src/preferences.rs:41
 msgid "Interface"
 msgstr "Interfaz"
 
-#: src/preferences.rs:50
+#: src/preferences.rs:43
 msgid "Same as System"
 msgstr "Igual que el sistema"
 
-#: src/preferences.rs:57
+#: src/preferences.rs:50
 msgid "Interface Language"
 msgstr "Idioma de la interfaz"
 
-#: src/preferences.rs:87
+#: src/preferences.rs:80
 msgid "The language changes after a restart"
 msgstr "El idioma cambiará tras reiniciar"
 
-#: src/preferences.rs:88
+#: src/preferences.rs:81
 msgid "Restart"
 msgstr "Reiniciar"
 
-#: src/preferences.rs:100
+#: src/preferences.rs:93
 msgid "Background"
 msgstr "Segundo plano"
 
-#: src/preferences.rs:103
+#: src/preferences.rs:96
 msgid "Run in the Background"
 msgstr "Funcionar en segundo plano"
 
-#: src/preferences.rs:105
+#: src/preferences.rs:98
 msgid ""
-"Starts at login without a window to ask about new networks and tell about "
-"zone changes made not through Brama. Turning it off also removes it from "
-"autostart."
+"Starts with the computer, asks about new networks and tells when another "
+"program changes the protection."
 msgstr ""
-"Se inicia al acceder sin ventana para preguntar por las redes nuevas y "
-"avisar de los cambios de zona hechos sin Brama. Desactivarlo también lo "
-"quita del inicio automático."
+"Se inicia con el equipo, pregunta por las redes nuevas y avisa cuando otro "
+"programa cambia la protección."
 
-#: src/preferences.rs:119
+#: src/preferences.rs:104
+msgid "Show an Icon in the Top Bar"
+msgstr "Mostrar un icono en la barra superior"
+
+#: src/preferences.rs:106
+msgid ""
+"The icon tells whether everything is fine; its menu changes the type of the "
+"network. Where the desktop has no place for it, Brama tells about problems "
+"with notifications."
+msgstr ""
+"El icono indica si todo va bien; su menú cambia el tipo de la red. Si el "
+"escritorio no tiene sitio para él, Brama avisa de los problemas con "
+"notificaciones."
+
+#: src/preferences.rs:124
 msgid ""
 "Standard buttons and dialogs stay in English until the package {package} is "
 "installed"
@@ -1499,8 +1796,689 @@ msgstr ""
 "Los botones y diálogos estándar seguirán en inglés hasta que se instale el "
 "paquete {package}"
 
-#: src/preferences.rs:135
-msgid "Refused packets help to see who knocks; the “Log” page shows them."
+#: src/preferences.rs:140
+msgid "What the firewall writes down for “Connection Attempts”."
+msgstr "Lo que el cortafuegos anota para «Intentos de conexión»."
+
+#: src/preferences.rs:144
+msgid "Refused connections"
+msgstr "Conexiones rechazadas"
+
+#: src/failure.rs:30
+msgid "Not unlocked"
+msgstr "No desbloqueado"
+
+#: src/failure.rs:56
+msgid "What Went Wrong"
+msgstr "Qué ha fallado"
+
+#: src/failure.rs:77
+msgid "the password was not given"
+msgstr "no se escribió la contraseña"
+
+#: src/failure.rs:79
+msgid "this network is no longer connected"
+msgstr "esta red ya no está conectada"
+
+#: src/failure.rs:80
+msgid "a system service did not answer"
+msgstr "un servicio del sistema no respondió"
+
+#: src/failure.rs:81
+msgid "a system service gave an unexpected answer"
+msgstr "un servicio del sistema dio una respuesta inesperada"
+
+#: src/failure.rs:88
+msgid "the firewall does not accept such a rule"
+msgstr "el cortafuegos no acepta una regla así"
+
+#: src/failure.rs:89
+msgid "the firewall does not accept this address"
+msgstr "el cortafuegos no acepta esta dirección"
+
+#: src/failure.rs:90
+msgid "the firewall does not accept this port"
+msgstr "el cortafuegos no acepta este puerto"
+
+#: src/failure.rs:91
+msgid "the firewall does not know this service"
+msgstr "el cortafuegos no conoce este servicio"
+
+#: src/failure.rs:92
+msgid "the firewall does not know this network type"
+msgstr "el cortafuegos no conoce este tipo de red"
+
+#: src/failure.rs:93
+msgid "the firewall does not accept this name"
+msgstr "el cortafuegos no acepta este nombre"
+
+#: src/failure.rs:94
+msgid "a service with this name already exists"
+msgstr "ya existe un servicio con este nombre"
+
+#: src/failure.rs:95
+msgid "it is already so"
+msgstr "ya está así"
+
+#: src/failure.rs:96
+msgid "it was already removed"
+msgstr "ya se había quitado"
+
+#: src/failure.rs:97
+msgid "this service comes with the firewall and cannot be changed"
+msgstr "este servicio viene con el cortafuegos y no se puede cambiar"
+
+#: src/failure.rs:98
+msgid "the system did not accept the change"
+msgstr "el sistema no aceptó el cambio"
+
+#: src/failure.rs:99
+msgid "the firewall is not running"
+msgstr "el cortafuegos no está en marcha"
+
+#: src/failure.rs:100
+msgid "the firewall refused it"
+msgstr "el cortafuegos lo rechazó"
+
+#: src/indicator.rs:176
+msgid "Two firewalls work at once: what Brama shows may be wrong."
 msgstr ""
-"Los paquetes rechazados muestran quién llama a la puerta; la página "
-"«Registro» los muestra."
+"Funcionan dos cortafuegos a la vez: lo que muestra Brama puede ser "
+"incorrecto."
+
+#: src/indicator.rs:179
+msgid ""
+"Any device on this network can connect to every program that waits for "
+"connections."
+msgstr ""
+"Cualquier dispositivo de esta red puede conectarse a todo programa que "
+"espere conexiones."
+
+#: src/indicator.rs:182
+msgid "Nothing gets in or out of this computer until you unblock it."
+msgstr "Nada entra en este equipo ni sale de él hasta que quite el bloqueo."
+
+#: src/indicator.rs:225
+msgid "The firewall protects this computer"
+msgstr "El cortafuegos protege este equipo"
+
+#: src/indicator.rs:226
+msgid "Attention: a second firewall is on (ufw)"
+msgstr "Atención: hay un segundo cortafuegos activo (ufw)"
+
+#: src/indicator.rs:228
+msgid "Attention: everything is let in from “{network}”"
+msgstr "Atención: se deja entrar todo desde «{network}»"
+
+#: src/indicator.rs:232
+msgid "Attention: another program changed the type of “{network}”"
+msgstr "Atención: otro programa cambió el tipo de «{network}»"
+
+#: src/indicator.rs:235
+msgid "Everything is blocked"
+msgstr "Todo está bloqueado"
+
+#: src/indicator.rs:264
+msgid "Open Brama"
+msgstr "Abrir Brama"
+
+#: src/indicator.rs:269
+msgid "Not connected to a network"
+msgstr "Sin conexión a una red"
+
+#: src/indicator.rs:286
+msgid "Unblock Everything…"
+msgstr "Quitar el bloqueo…"
+
+#: src/indicator.rs:291
+msgid "Block Everything…"
+msgstr "Bloquear todo…"
+
+#: src/indicator.rs:296
+msgid "Preferences"
+msgstr "Preferencias"
+
+#: src/names.rs:71
+msgid "Unknown program (port {port})"
+msgstr "Programa desconocido (puerto {port})"
+
+#: src/names.rs:73
+msgid "Unknown program of the system (port {port})"
+msgstr "Programa del sistema desconocido (puerto {port})"
+
+#: src/names.rs:88
+msgid "Finding devices on the network (Avahi)"
+msgstr "Buscar dispositivos en la red (Avahi)"
+
+#: src/names.rs:89
+msgid "Printing (CUPS)"
+msgstr "Impresión (CUPS)"
+
+#: src/names.rs:90
+msgid "Finding printers on the network"
+msgstr "Buscar impresoras en la red"
+
+#: src/names.rs:91
+msgid "Looking up website addresses (DNS)"
+msgstr "Buscar direcciones de sitios web (DNS)"
+
+#: src/names.rs:92
+msgid "Network connections"
+msgstr "Conexiones de red"
+
+#: src/names.rs:93
+msgid "Setting the clock over the network"
+msgstr "Poner el reloj en hora por la red"
+
+#: src/names.rs:94
+msgid "Containers (Docker)"
+msgstr "Contenedores (Docker)"
+
+#: src/names.rs:95
+msgid "Containers (containerd)"
+msgstr "Contenedores (containerd)"
+
+#: src/names.rs:96
+msgid "Containers and virtual machines (LXD)"
+msgstr "Contenedores y máquinas virtuales (LXD)"
+
+#: src/names.rs:97
+msgid "Virtual machines (libvirt)"
+msgstr "Máquinas virtuales (libvirt)"
+
+#: src/names.rs:98
+msgid "Shared folders (Samba)"
+msgstr "Carpetas compartidas (Samba)"
+
+#: src/names.rs:99
+msgid "Showing this computer to Windows devices"
+msgstr "Mostrar este equipo a dispositivos Windows"
+
+#: src/names.rs:100
+msgid "Web server"
+msgstr "Servidor web"
+
+#: src/names.rs:101
+msgid "Database"
+msgstr "Base de datos"
+
+#: src/program_page.rs:83
+msgid "The program no longer waits for connections"
+msgstr "El programa ya no espera conexiones"
+
+#: src/program_page.rs:132 src/service_page.rs:292
+msgid "Technical Details"
+msgstr "Detalles técnicos"
+
+#: src/program_page.rs:136
+msgid "Service of the system (unit)"
+msgstr "Servicio del sistema (unidad)"
+
+#: src/program_page.rs:149
+msgid "Process (PID)"
+msgstr "Proceso (PID)"
+
+#: src/program_page.rs:151
+msgid "Runs as"
+msgstr "Se ejecuta como"
+
+#: src/program_page.rs:162
+msgid "user {uid}"
+msgstr "usuario {uid}"
+
+#: src/program_page.rs:186
+msgid "treated as “{zone}”"
+msgstr "se trata como «{zone}»"
+
+#: src/program_page.rs:187
+msgid "no type"
+msgstr "sin tipo"
+
+#: src/program_page.rs:207
+msgid "Allow…"
+msgstr "Permitir…"
+
+#: src/program_page.rs:209
+msgid "Close…"
+msgstr "Cerrar…"
+
+#: src/program_page.rs:286
+msgid "with the ports {ports}"
+msgstr "con los puertos {ports}"
+
+#: src/program_page.rs:300
+msgid ""
+"Other devices will no longer be able to connect to the program. The program "
+"itself keeps working. This is what closes, by the type of network:"
+msgstr ""
+"Los demás dispositivos ya no podrán conectarse al programa. El programa en "
+"sí sigue funcionando. Esto es lo que se cierra, por tipo de red:"
+
+#: src/program_page.rs:307
+msgid ""
+"Virtual networks of other programs, such as Docker or LXD, still reach it: "
+"Brama does not change their rules."
+msgstr ""
+"Las redes virtuales de otros programas, como Docker o LXD, siguen llegando a "
+"él: Brama no cambia sus reglas."
+
+#: src/program_page.rs:310
+msgid "Close Access?"
+msgstr "¿Cerrar el acceso?"
+
+#: src/program_page.rs:327
+msgid "The access is closed"
+msgstr "El acceso está cerrado"
+
+#: src/program_page.rs:336
+msgid "Let Other Devices In?"
+msgstr "¿Dejar entrar a otros dispositivos?"
+
+#: src/program_page.rs:338
+msgid ""
+"Devices on networks of the type “{zone}” will be able to connect to {what}. "
+"Opened for 1 hour, it closes by itself."
+msgstr ""
+"Los dispositivos de redes del tipo «{zone}» podrán conectarse a {what}. Si "
+"se abre por 1 hora, se cierra por sí solo."
+
+#: src/program_page.rs:344
+msgid "For 1 Hour"
+msgstr "Durante 1 hora"
+
+#: src/program_page.rs:345
+msgid "Permanently"
+msgstr "Permanentemente"
+
+#: src/program_page.rs:371
+msgid "Also through forwarded local addresses"
+msgstr "También por direcciones locales reenviadas"
+
+#: src/program_page.rs:373
+msgid "Through forwarded local addresses"
+msgstr "Por direcciones locales reenviadas"
+
+#: src/program_page.rs:376
+msgid ""
+"A program such as Docker made these networks pass on connections meant for "
+"this computer’s own address (route_localnet). A device on them can use that."
+msgstr ""
+"Un programa como Docker hizo que estas redes reenvíen conexiones destinadas "
+"a la dirección propia de este equipo (route_localnet). Un dispositivo de "
+"ellas puede aprovecharlo."
+
+#: src/program_page.rs:381
+msgid "Also by a roundabout way"
+msgstr "También por un camino indirecto"
+
+#: src/program_page.rs:383
+msgid "By a roundabout way only"
+msgstr "Solo por un camino indirecto"
+
+#: src/program_page.rs:386
+msgid ""
+"Only for those who send their traffic through this computer, such as "
+"containers, virtual machines or devices of a VPN."
+msgstr ""
+"Solo para quienes envían su tráfico a través de este equipo, como "
+"contenedores, máquinas virtuales o dispositivos de una VPN."
+
+#: src/program_page.rs:403
+msgid "Waits for programs of this computer only"
+msgstr "Espera solo a programas de este equipo"
+
+#: src/program_page.rs:404
+msgid "No network leads to it"
+msgstr "Ninguna red llega hasta él"
+
+#: src/program_page.rs:406
+msgid "Waits on an address this computer does not have now"
+msgstr "Espera en una dirección que este equipo no tiene ahora"
+
+#: src/program_page.rs:408
+msgid "Closed: everything is blocked"
+msgstr "Cerrado: todo está bloqueado"
+
+#: src/program_page.rs:410
+msgid "The network has no type"
+msgstr "La red no tiene tipo"
+
+#: src/program_page.rs:411
+msgid "Open: this type of network lets everything in"
+msgstr "Abierto: este tipo de red deja entrar todo"
+
+#: src/program_page.rs:412
+msgid "Open: the service “{service}” is on"
+msgstr "Abierto: el servicio «{service}» está activado"
+
+#: src/program_page.rs:415
+msgid "Open: the port {port} is on"
+msgstr "Abierto: el puerto {port} está activado"
+
+#: src/program_page.rs:418
+msgid "Open: the whole protocol {protocol} is on"
+msgstr "Abierto: todo el protocolo {protocol} está activado"
+
+#: src/program_page.rs:421
+msgid "Open only for {source}"
+msgstr "Abierto solo para {source}"
+
+#: src/program_page.rs:424
+msgid "Rules of another program may let it in; Brama cannot tell"
+msgstr ""
+"Puede que las reglas de otro programa lo dejen entrar; Brama no puede saberlo"
+
+#: src/program_page.rs:427
+msgid "Open for the addresses of “{zone}”"
+msgstr "Abierto para las direcciones de «{zone}»"
+
+#: src/program_page.rs:430
+msgid "The service “{service}” is on, but its ports could not be read"
+msgstr ""
+"El servicio «{service}» está activado, pero no se pudieron leer sus puertos"
+
+#: src/program_page.rs:433
+msgid "Closed: nothing lets it in"
+msgstr "Cerrado: nada lo deja entrar"
+
+#: src/rule_dialogs.rs:26
+msgid ""
+"Enter an address such as 192.168.1.7 or a network such as 192.168.1.0/24."
+msgstr "Escriba una dirección como 192.168.1.7 o una red como 192.168.1.0/24."
+
+#: src/rule_dialogs.rs:29
+msgid ""
+"The number after “/” is wrong: up to 32 for addresses like 192.168.1.0, up "
+"to 128 for those with colons."
+msgstr ""
+"El número tras «/» es incorrecto: hasta 32 para direcciones como "
+"192.168.1.0, hasta 128 para las que llevan dos puntos."
+
+#: src/rule_dialogs.rs:32
+msgid "This means every address there is. Choose a narrower one."
+msgstr "Eso son todas las direcciones que existen. Elija menos."
+
+#: src/rule_dialogs.rs:35
+msgid "Nobody can connect from this address: it is not one of another device."
+msgstr ""
+"Nadie puede conectarse desde esta dirección: no es la de otro dispositivo."
+
+#: src/rule_dialogs.rs:175 src/rule_dialogs.rs:323
+msgid "Address or network"
+msgstr "Dirección o red"
+
+#: src/rule_dialogs.rs:182
+msgid "Devices of this network"
+msgstr "Dispositivos de esta red"
+
+#: src/rule_dialogs.rs:206
+msgid "Close it for everyone else"
+msgstr "Cerrarlo para todos los demás"
+
+#: src/rule_dialogs.rs:208
+msgid "It is open for everyone now, so a limit alone would change nothing"
+msgstr ""
+"Ahora está abierto para todos, así que un límite por sí solo no cambiaría "
+"nada"
+
+#: src/rule_dialogs.rs:231
+msgid "Who May Use “{service}”?"
+msgstr "¿Quién puede usar «{service}»?"
+
+#: src/rule_dialogs.rs:232
+msgid ""
+"Only the devices you name here can connect. It applies to networks of the "
+"type “{zone}”."
+msgstr ""
+"Solo pueden conectarse los dispositivos que indique aquí. Se aplica a las "
+"redes del tipo «{zone}»."
+
+#: src/rule_dialogs.rs:235
+msgid "Allow"
+msgstr "Permitir"
+
+#: src/rule_dialogs.rs:334
+msgid "On all networks"
+msgstr "En todas las redes"
+
+#: src/rule_dialogs.rs:346
+msgid "Only on networks of the type “{zone}”"
+msgstr "Solo en redes del tipo «{zone}»"
+
+#: src/rule_dialogs.rs:360
+msgid "Block {address}?"
+msgstr "¿Bloquear {address}?"
+
+#: src/rule_dialogs.rs:361
+msgid "Block an Address"
+msgstr "Bloquear una dirección"
+
+#: src/rule_dialogs.rs:366
+msgid ""
+"Nothing from this address will be let in, not even to services that are open "
+"for everyone. Connections that are open already last until they end."
+msgstr ""
+"No se dejará entrar nada desde esta dirección, ni siquiera a servicios "
+"abiertos para todos. Las conexiones ya abiertas duran hasta que terminen."
+
+#: src/rule_dialogs.rs:369
+msgid "Block"
+msgstr "Bloquear"
+
+#: src/rule_dialogs.rs:423
+msgid "{address} is no longer blocked"
+msgstr "{address} ya no está bloqueada"
+
+#: src/service_dialogs.rs:22
+msgid "Enter a port."
+msgstr "Introduzca un puerto."
+
+#: src/service_dialogs.rs:23
+msgid "Enter a number, or two numbers joined by a dash."
+msgstr "Introduzca un número, o dos números unidos por un guion."
+
+#: src/service_dialogs.rs:24
+msgid "Ports are numbered from 1 to 65535."
+msgstr "Los puertos se numeran del 1 al 65535."
+
+#: src/service_dialogs.rs:25
+msgid "The range must start with the smaller number."
+msgstr "El rango debe empezar por el número menor."
+
+#: src/service_dialogs.rs:26
+msgid "Choose TCP or UDP."
+msgstr "Elija TCP o UDP."
+
+#: src/service_dialogs.rs:72
+msgid ""
+"A service is a name for the ports a program uses. Give it a name you will "
+"recognise."
+msgstr ""
+"Un servicio es un nombre para los puertos que usa un programa. Póngale un "
+"nombre que reconozca."
+
+#: src/service_dialogs.rs:75
+msgid "Nothing, start empty"
+msgstr "Nada, empezar de cero"
+
+#: src/service_dialogs.rs:85
+msgid "Based On"
+msgstr "Basado en"
+
+#: src/service_dialogs.rs:95
+msgid "Name"
+msgstr "Nombre"
+
+#: src/service_dialogs.rs:97
+msgid "Description (optional)"
+msgstr "Descripción (opcional)"
+
+#: src/service_dialogs.rs:100
+msgid "Ports, such as 2222 or 6000-6010/udp"
+msgstr "Puertos, como 2222 o 6000-6010/udp"
+
+#: src/service_dialogs.rs:114
+msgid "Turn it on right away"
+msgstr "Activarlo ahora mismo"
+
+#: src/service_dialogs.rs:119
+msgid "On networks of the type “{zone}”"
+msgstr "En redes del tipo «{zone}»"
+
+#: src/service_dialogs.rs:135
+msgid "Create"
+msgstr "Crear"
+
+#: src/service_dialogs.rs:151
+msgid "New Service"
+msgstr "Servicio nuevo"
+
+#: src/service_dialogs.rs:196
+msgid "{service} (copy)"
+msgstr "{service} (copia)"
+
+#: src/service_dialogs.rs:244
+msgid "“{service}” is created"
+msgstr "Se ha creado «{service}»"
+
+#: src/service_dialogs.rs:261
+msgid "Could not create the service: {error}"
+msgstr "No se pudo crear el servicio: {error}"
+
+#: src/service_dialogs.rs:269
+msgid "To add a service, the firewall loads its rules again."
+msgstr "Para añadir un servicio, el cortafuegos vuelve a cargar sus reglas."
+
+#: src/service_dialogs.rs:284
+msgid "Delete “{service}”?"
+msgstr "¿Eliminar «{service}»?"
+
+#: src/service_dialogs.rs:286
+msgid ""
+"The service is closed on every type of network, and its ports are forgotten. "
+"This cannot be undone."
+msgstr ""
+"El servicio se cierra en todos los tipos de red y sus puertos se olvidan. "
+"Esto no se puede deshacer."
+
+#: src/service_dialogs.rs:315
+msgid "Could not delete the service: {error}"
+msgstr "No se pudo eliminar el servicio: {error}"
+
+#: src/service_dialogs.rs:323
+msgid "To delete a service, the firewall loads its rules again."
+msgstr "Para eliminar un servicio, el cortafuegos vuelve a cargar sus reglas."
+
+#: src/service_page.rs:63
+msgid "Could not read the service: {error}"
+msgstr "No se pudo leer el servicio: {error}"
+
+#: src/service_page.rs:147
+msgid "Open, as everything is let in"
+msgstr "Abierto, porque se deja entrar todo"
+
+#: src/service_page.rs:150
+msgid "Open for everyone on the network"
+msgstr "Abierto para todos en la red"
+
+#: src/service_page.rs:164
+msgid "Closed"
+msgstr "Cerrado"
+
+#: src/service_page.rs:166
+msgid "Open only for {sources}"
+msgstr "Abierto solo para {sources}"
+
+#: src/service_page.rs:202
+msgid "Create a Service Based on This…"
+msgstr "Crear un servicio basado en este…"
+
+#: src/service_page.rs:222
+msgid "Delete This Service…"
+msgstr "Eliminar este servicio…"
+
+#: src/service_page.rs:251
+msgid "Where It Is Open"
+msgstr "Dónde está abierto"
+
+#: src/service_page.rs:266
+msgid "Programs That Use It"
+msgstr "Programas que lo usan"
+
+#: src/service_page.rs:271
+msgid "No program uses it now"
+msgstr "Ningún programa lo usa ahora"
+
+#: src/service_page.rs:272
+msgid "Nothing answers, even where the service is open"
+msgstr "Nadie responde, ni siquiera donde el servicio está abierto"
+
+#: src/service_page.rs:300
+msgid "Protocols"
+msgstr "Protocolos"
+
+#: src/service_page.rs:304
+msgid "Name in firewalld"
+msgstr "Nombre en firewalld"
+
+#: src/service_page.rs:307
+msgid "Description"
+msgstr "Descripción"
+
+#: src/welcome.rs:20
+msgid "Brama Guards the Entrance"
+msgstr "Brama guarda la entrada"
+
+#: src/welcome.rs:22
+msgid ""
+"Every device on a network can try to connect to this computer. Brama shows "
+"which programs can be reached from outside, closes what you do not need and "
+"tells who tried to get in."
+msgstr ""
+"Cualquier dispositivo de una red puede intentar conectarse a este equipo. "
+"Brama muestra a qué programas se puede llegar desde fuera, cierra lo que no "
+"necesita y dice quién intentó entrar."
+
+#: src/welcome.rs:27
+msgid "Every Network Has a Type"
+msgstr "Cada red tiene un tipo"
+
+#: src/welcome.rs:29
+msgid ""
+"Home: your own network, where devices may find each other.\n"
+"Work: a network you know, a little stricter.\n"
+"Public: cafés, stations, hotels; as little as possible is open.\n"
+"\n"
+"Choose the type once, and Brama remembers it for this network."
+msgstr ""
+"Casa: su propia red, donde los dispositivos pueden encontrarse.\n"
+"Trabajo: una red conocida, algo más estricta.\n"
+"Pública: cafeterías, estaciones, hoteles; se abre lo menos posible.\n"
+"\n"
+"Elija el tipo una vez y Brama lo recordará para esta red."
+
+#: src/welcome.rs:34
+msgid "What “Unlock” Means"
+msgstr "Qué significa «Desbloquear»"
+
+#: src/welcome.rs:36
+msgid ""
+"The rules belong to the whole computer, so the system shows and changes them "
+"only after you enter your password. Brama itself never sees the password. "
+"After a few minutes it locks again."
+msgstr ""
+"Las reglas son de todo el equipo, por eso el sistema las muestra y las "
+"cambia solo después de que escriba su contraseña. Brama nunca ve la "
+"contraseña. Pasados unos minutos se vuelve a bloquear."
+
+#: src/welcome.rs:68
+msgid "How It Works"
+msgstr "Cómo funciona"
+
+#: src/welcome.rs:79
+msgid "Start"
+msgstr "Empezar"
+
+#: src/welcome.rs:81
+msgid "Next"
+msgstr "Siguiente"
