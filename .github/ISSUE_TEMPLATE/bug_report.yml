@@ -11,7 +11,7 @@ body:
     attributes:
       label: Brama version
       description: "Main menu → About, or `apt policy brama-firewall`"
-      placeholder: 0.1.1-0ppa1~resolute1
+      placeholder: 0.2.0-0ppa1~resolute1
     validations:
       required: true
   - type: input

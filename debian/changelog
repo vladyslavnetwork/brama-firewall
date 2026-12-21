@@ -1,3 +1,15 @@
+brama-firewall (0.2.0-0ppa1~resolute1) resolute; urgency=medium
+
+  * New upstream release:
+    - Icon in the top bar with the state of the firewall and a menu.
+    - Plain language everywhere, details pages, introduction and help.
+    - One row per program, with a button to close the access.
+    - Allow a service only for some addresses, block an address, create
+      services.
+    - No password dialog on its own when the authorization runs out.
+
+ -- Vladyslav Verkhusha <vladyslav.network@gmail.com>  Tue, 22 Dec 2026 00:30:00 +0200
+
 brama-firewall (0.1.1-0ppa1~resolute1) resolute; urgency=medium
 
   * New upstream release:

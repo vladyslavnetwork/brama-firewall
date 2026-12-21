@@ -4,27 +4,51 @@ A GNOME app for [firewalld](https://firewalld.org/). It answers one question:
 *what on this computer can be reached from the network right now, who is
 knocking, and why?*
 
-**Status: 0.1.1, a beta for testers.** It works on the author's laptop and in
+**Status: 0.2.0, a beta for testers.** It works on the author's laptop and in
 the test VMs; expect rough edges, and please [report them](#reporting).
 
 | | |
 | --- | --- |
-| ![Overview: the current network, its zone and what it exposes](data/screenshots/overview.png) | ![Zones: services and ports allowed in a zone](data/screenshots/zones.png) |
-| ![Listeners: programs that listen, and whether the network reaches them](data/screenshots/listeners.png) | ![Log: connection attempts the firewall refused](data/screenshots/log.png) |
+| ![Overview: whether the computer is protected, the current network and what is open](data/screenshots/overview.png) | ![Networks & Protection: what each type of network lets in](data/screenshots/zones.png) |
+| ![Apps on the Network: programs other devices can reach, and why](data/screenshots/listeners.png) | ![Connection Attempts: who tried to connect and was refused](data/screenshots/log.png) |
 
-- **Overview:** the current network and its zone, with a Home / Work / Public
-  switch; how many services the zone allows, how many programs are visible
-  from the network, how many packets were refused; panic mode.
-- **Zones:** services and ports of each zone, including rules opened for an
-  hour only; what is lost on reboot is told apart from what is saved.
-- **Listeners:** every program waiting for connections, with a verdict for
-  each network interface: reachable from outside, blocked by the zone, or
-  bound to this computer only.
-- **Log:** who knocked, grouped by sender and port, and a switch for logging
-  refused packets.
+- **Overview:** whether the firewall protects this computer, the current
+  network with a Home / Work / Public switch, how much is open, and a button
+  that blocks everything.
+- **Networks & Protection:** the services and ports each type of network lets
+  in. Open one for everybody, for an hour, or only for the devices you name;
+  block an address; create a service of your own.
+- **Apps on the Network:** every program waiting for connections, one row
+  each: visible from the network or not, why, and a button to close the
+  access.
+- **Connection Attempts:** who tried to connect and was refused, and a button
+  to block the address.
 - **In the background:** asks what a new network is (home, work, public) and
-  tells when something else moves a network to another zone, especially to
-  `trusted`.
+  tells when something else moves a network to another type, especially to
+  the one that lets everything in.
+
+firewalld calls the types of network *zones*. Its own names are shown in the
+subtitles and on the details pages.
+
+## Indicator in the top bar
+
+![The icon in the top bar and its menu](data/screenshots/indicator.png)
+
+A shield in the top bar shows whether everything is fine (a check mark),
+something needs attention (orange) or everything is blocked (red). Its menu
+says the same in words, changes the type of the current network and blocks
+everything.
+
+- **Ubuntu:** it works out of the box, with the AppIndicator extension that
+  Ubuntu turns on by default.
+- **Plain GNOME** shows no such icons. Install the
+  [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/)
+  to have it. Without it Brama tells about problems with notifications, and
+  the Overview shows whether it is watching. GNOME lets only sandboxed
+  (Flatpak) applications write their state under «Background Apps», so Brama
+  cannot do that.
+
+The icon can be turned off in Preferences.
 
 ## How it differs from firewall-config and Gufw
 
@@ -71,7 +95,7 @@ sudo ufw disable
 sudo apt install brama-firewall
 ```
 
-Then open the ports you need in Brama, in the zone of your network.
+Then open the ports you need in Brama, for the type of your network.
 
 **Containers and virtual machines.** ufw and firewalld treat bridges
 differently. LXD, libvirt and Docker may lose network access until their
@@ -176,7 +200,7 @@ inside the test VM, never on a working system. See
 ## Українською
 
 Brama Firewall — застосунок GNOME для firewalld: показує, що на цьому
-комп'ютері зараз доступно з мережі, хто стукає і чому. Версія 0.1.1 — бета
+комп'ютері зараз доступно з мережі, хто намагався підключитися і чому. Версія 0.2.0 — бета
 для тестувальників на Ubuntu 26.04+, встановлення:
 `sudo add-apt-repository ppa:vatchen/brama-firewall && sudo apt install brama-firewall`.
 Працює без root, лише через D-Bus і polkit, інтерфейс повністю українською.

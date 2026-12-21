@@ -3,7 +3,7 @@ members = ["crates/brama-core", "crates/brama-dbus", "crates/brama-sys"]
 resolver = "3"
 
 [workspace.package]
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 # MSRV = the default rustc in the Ubuntu 26.04 archive (package rustc 1.93.1ubuntu1),
 # so the deb can be built on Launchpad without a newer toolchain. See docs/recon.md.

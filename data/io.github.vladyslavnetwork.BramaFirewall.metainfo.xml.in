@@ -6,16 +6,17 @@
   <name>Brama Firewall</name>
   <summary>See what is visible from outside and control the firewall</summary>
   <description>
-    <p>Brama Firewall is a GNOME app for firewalld. It answers one question: what on this computer can be reached from the network right now, who is knocking, and why.</p>
+    <p>Brama Firewall shows, in plain words, who can connect to this computer from the network, and lets you close what you do not need. It works with firewalld, the firewall of the system.</p>
     <ul>
-      <li>See the current network and its zone, and switch it between Home, Work and Public</li>
-      <li>Turn services and ports on and off for each zone, or open one for an hour only</li>
-      <li>See which programs wait for connections and whether other computers can reach them</li>
-      <li>Read the connection attempts the firewall refused, grouped by sender and port</li>
-      <li>Get asked what a new network is, and warned when something else changes its zone</li>
-      <li>Block all network traffic at once with panic mode</li>
+      <li>See at once whether the firewall protects the computer, also from an icon in the top bar</li>
+      <li>Say what kind of network you are on: Home, Work or Public; Brama remembers it</li>
+      <li>See which programs other devices can reach, why, and close the access</li>
+      <li>Open a service for everyone, for one address or for one hour only</li>
+      <li>See who tried to connect and was refused, and block an address</li>
+      <li>Get asked about every new network, and told when another program changes the protection</li>
+      <li>Block everything at once when something looks wrong</li>
     </ul>
-    <p>Brama never runs as root. It talks to firewalld and NetworkManager over D-Bus and asks for the administrator password through polkit only after you press a button.</p>
+    <p>Brama never runs as root. It asks for the administrator password through the system, and only after you press a button.</p>
     <p>This is a beta for testers. The code, tests and translations were written with AI assistance (Claude Code) under the direction and review of the author.</p>
   </description>
   <developer id="io.github.vladyslavnetwork">
@@ -23,20 +24,24 @@
   </developer>
   <screenshots>
     <screenshot type="default">
-      <caption>The current network, its zone and what it exposes</caption>
-      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.1/data/screenshots/overview.png</image>
+      <caption>Is this computer protected, and what is open on this network</caption>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.2.0/data/screenshots/overview.png</image>
     </screenshot>
     <screenshot>
-      <caption>Services and ports allowed in a zone</caption>
-      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.1/data/screenshots/zones.png</image>
+      <caption>What each type of network lets in</caption>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.2.0/data/screenshots/zones.png</image>
     </screenshot>
     <screenshot>
-      <caption>Programs that listen, and whether the network reaches them</caption>
-      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.1/data/screenshots/listeners.png</image>
+      <caption>Which programs other devices can reach, and why</caption>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.2.0/data/screenshots/listeners.png</image>
     </screenshot>
     <screenshot>
-      <caption>Connection attempts the firewall refused</caption>
-      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.1/data/screenshots/log.png</image>
+      <caption>Who tried to connect and was refused</caption>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.2.0/data/screenshots/log.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The state of the firewall in the top bar</caption>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.2.0/data/screenshots/indicator.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">https://github.com/vladyslavnetwork/brama-firewall</url>
@@ -59,6 +64,19 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.2.0" date="2026-12-22" type="development">
+      <url type="details">https://github.com/vladyslavnetwork/brama-firewall/releases/tag/v0.2.0</url>
+      <description>
+        <p>Brama speaks plain language now.</p>
+        <ul>
+          <li>An icon in the top bar shows whether everything is fine; its menu changes the type of the network</li>
+          <li>Programs are listed one per row, by the names you know, with a button to close the access</li>
+          <li>Open a service only for some devices, block an address, create a service of your own</li>
+          <li>Every page has a short explanation and a way back; an introduction opens on the first start</li>
+          <li>Networks of containers and virtual machines are folded into one row</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-12-21" type="development">
       <url type="details">https://github.com/vladyslavnetwork/brama-firewall/releases/tag/v0.1.1</url>
       <description>

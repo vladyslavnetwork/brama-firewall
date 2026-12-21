@@ -42,11 +42,11 @@ checksum = "0d8c1fef690941d3e7788d328517591fecc684c084084702d6ff1641e993699a"
 
 [[package]]
 name = "brama-core"
-version = "0.1.1"
+version = "0.2.0"
 
 [[package]]
 name = "brama-dbus"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "brama-core",
  "futures-channel",
@@ -58,7 +58,7 @@ dependencies = [
 
 [[package]]
 name = "brama-firewall"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "brama-core",
  "brama-dbus",
@@ -75,7 +75,7 @@ dependencies = [
 
 [[package]]
 name = "brama-sys"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "brama-core",
  "rustix",

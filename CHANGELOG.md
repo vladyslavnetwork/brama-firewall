@@ -4,6 +4,49 @@ All notable changes to Brama Firewall. Versions follow
 [Semantic Versioning](https://semver.org/); before 1.0 any minor version may
 change behaviour.
 
+## 0.2.0 — 2026-12-22
+
+### Added
+
+- An icon in the top bar (StatusNotifierItem) with three states: protected,
+  attention, everything blocked. Its menu tells the state in words, changes
+  the type of the current network and blocks everything. It can be turned off
+  in Preferences.
+- Where nothing shows such icons (GNOME without the AppIndicator extension),
+  a notification tells when everything is blocked or a second firewall (ufw)
+  is on.
+- “Allow Only From…”: open a service or a port for one address, a subnet or
+  the devices of the current network only.
+- Block an address, from Connection Attempts or by hand, on every network or
+  on one type, for good or for an hour; unblock it with one button.
+- Services of your own, from scratch or based on an existing one; they can be
+  deleted, the ones of firewalld cannot be changed.
+- Details pages for programs, services and connection attempts, with a way
+  back that keeps the place; Alt+Left works everywhere.
+- A short introduction on the first start, “?” on every page and “How It
+  Works” in the menu.
+- “Turn On Recording” on the empty page of Connection Attempts.
+
+### Changed
+
+- The texts say what a thing does for the user instead of how firewalld calls
+  it. Zones are “types of network”, Listeners are “Apps on the Network”, Log
+  is “Connection Attempts”. Technical names are in subtitles and details.
+- Apps on the Network: one row per program with a readable name, why it is
+  visible and a button to close the access. System services that cannot be
+  reached are folded away.
+- Virtual networks of Docker, LXD and virtual machines are one row on the
+  Overview. Programs reached only from them say so.
+- Errors of firewalld are explained in words; the original text is under
+  “Details”.
+- New application icon.
+
+### Fixed
+
+- The password dialog could appear on its own when the authorization of
+  “Unlock” ran out while Brama was reading the rules. Brama now stops reading
+  a few seconds before that.
+
 ## 0.1.1 — 2026-12-21
 
 ### Fixed
