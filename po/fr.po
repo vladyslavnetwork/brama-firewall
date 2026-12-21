@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: brama-firewall\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 20:38+0000\n"
+"POT-Creation-Date: 2026-12-21 20:42+0000\n"
 "PO-Revision-Date: 2026-12-19 12:00+0000\n"
 "Last-Translator: Brama Firewall contributors\n"
 "Language-Team: French\n"
@@ -147,26 +147,48 @@ msgid "Connection attempts the firewall refused"
 msgstr "Tentatives de connexion refusées par le pare-feu"
 
 #: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:65
+msgid "Fixes found on the first installs."
+msgstr "Corrections issues des premières installations."
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:67
+msgid ""
+"Interfaces of LXD, Docker and firewall-cmd are listed in the zone that "
+"really applies to them"
+msgstr ""
+"Les interfaces de LXD, Docker et firewall-cmd figurent dans la zone qui "
+"s’applique vraiment à elles"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:68
+msgid "Ports of a bridge are shown with their bridge and its zone"
+msgstr "Les ports d’un pont sont affichés avec leur pont et sa zone"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:69
+msgid "Sockets a program opens on every interface are one row"
+msgstr ""
+"Les sockets qu’un programme ouvre sur chaque interface forment une seule "
+"ligne"
+
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:76
 msgid "First beta for testers."
 msgstr "Première bêta pour les testeurs."
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:67
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:78
 msgid "Overview of the current network, its zone and what it exposes"
 msgstr "Vue d’ensemble du réseau actuel, de sa zone et de ce qu’il expose"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:68
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:79
 msgid "Zones with services, ports and rules opened for an hour"
 msgstr "Zones avec services, ports et règles ouvertes pour une heure"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:69
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:80
 msgid "Listening programs with a verdict for every network interface"
 msgstr "Programmes à l’écoute avec un verdict pour chaque interface réseau"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:70
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:81
 msgid "Log of refused connection attempts"
 msgstr "Journal des tentatives de connexion refusées"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:71
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:82
 msgid ""
 "Questions about new networks and warnings about zone changes, in the "
 "background"
@@ -174,7 +196,7 @@ msgstr ""
 "Questions sur les nouveaux réseaux et avertissements sur les changements de "
 "zone, en arrière-plan"
 
-#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:72
+#: data/io.github.vladyslavnetwork.BramaFirewall.metainfo.xml.in:83
 msgid ""
 "Interface in English, Ukrainian, German, French, Spanish, Italian, Polish "
 "and Portuguese"

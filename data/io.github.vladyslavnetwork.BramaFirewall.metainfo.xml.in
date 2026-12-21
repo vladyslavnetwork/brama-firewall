@@ -24,19 +24,19 @@
   <screenshots>
     <screenshot type="default">
       <caption>The current network, its zone and what it exposes</caption>
-      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.0/data/screenshots/overview.png</image>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.1/data/screenshots/overview.png</image>
     </screenshot>
     <screenshot>
       <caption>Services and ports allowed in a zone</caption>
-      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.0/data/screenshots/zones.png</image>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.1/data/screenshots/zones.png</image>
     </screenshot>
     <screenshot>
       <caption>Programs that listen, and whether the network reaches them</caption>
-      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.0/data/screenshots/listeners.png</image>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.1/data/screenshots/listeners.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection attempts the firewall refused</caption>
-      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.0/data/screenshots/log.png</image>
+      <image>https://raw.githubusercontent.com/vladyslavnetwork/brama-firewall/v0.1.1/data/screenshots/log.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">https://github.com/vladyslavnetwork/brama-firewall</url>
@@ -59,6 +59,17 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.1.1" date="2026-12-21" type="development">
+      <url type="details">https://github.com/vladyslavnetwork/brama-firewall/releases/tag/v0.1.1</url>
+      <description>
+        <p>Fixes found on the first installs.</p>
+        <ul>
+          <li>Interfaces of LXD, Docker and firewall-cmd are listed in the zone that really applies to them</li>
+          <li>Ports of a bridge are shown with their bridge and its zone</li>
+          <li>Sockets a program opens on every interface are one row</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-19" type="development">
       <url type="details">https://github.com/vladyslavnetwork/brama-firewall/releases/tag/v0.1.0</url>
       <description>

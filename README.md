@@ -4,7 +4,7 @@ A GNOME app for [firewalld](https://firewalld.org/). It answers one question:
 *what on this computer can be reached from the network right now, who is
 knocking, and why?*
 
-**Status: 0.1.0, a beta for testers.** It works on the author's laptop and in
+**Status: 0.1.1, a beta for testers.** It works on the author's laptop and in
 the test VMs; expect rough edges, and please [report them](#reporting).
 
 | | |
@@ -176,7 +176,7 @@ inside the test VM, never on a working system. See
 ## Українською
 
 Brama Firewall — застосунок GNOME для firewalld: показує, що на цьому
-комп'ютері зараз доступно з мережі, хто стукає і чому. Версія 0.1.0 — бета
+комп'ютері зараз доступно з мережі, хто стукає і чому. Версія 0.1.1 — бета
 для тестувальників на Ubuntu 26.04+, встановлення:
 `sudo add-apt-repository ppa:vatchen/brama-firewall && sudo apt install brama-firewall`.
 Працює без root, лише через D-Bus і polkit, інтерфейс повністю українською.

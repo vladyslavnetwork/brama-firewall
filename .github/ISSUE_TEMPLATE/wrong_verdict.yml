@@ -10,7 +10,7 @@ body:
     id: brama
     attributes:
       label: Brama version
-      placeholder: 0.1.0-0ppa1~resolute1
+      placeholder: 0.1.1-0ppa1~resolute1
     validations:
       required: true
   - type: input
