@@ -1,17 +1,17 @@
 # Випуск Brama Firewall: інструкція для власника
 
-Покрокова інструкція до першого випуску 0.1.0 у PPA `ppa:vatchen/brama-firewall`.
+Покрокова інструкція до випуску в PPA `ppa:vatchen/brama-firewall`.
 Усе, що можна було підготувати без ключів і без публікації, уже зроблено й перевірено
-(звіт — `docs/tests/09-release.md`). Лишилися дії, які потребують твого GPG-ключа, облікових
-записів або є публікацією. Їх робиш ти.
+(звіти — `docs/tests/09-release.md` для 0.1.0, `docs/tests/10-manual.md` для 0.1.1). Лишилися
+дії, які потребують твого GPG-ключа, облікових записів або є публікацією. Їх робиш ти.
 
-Скрізь `VERSION=0.1.0`. Команди виконуються на хості в `~/Projects/brama-firewall`, якщо не
-сказано інше.
+Приклади — для 0.1.1; для іншого випуску підстав його версію. Команди виконуються
+на хості в `~/Projects/brama-firewall`, якщо не сказано інше.
 
 ## 0. Перед початком
 
 - Робоча тека чиста, `main` збігається з `origin/main`: `git status`, `git log -1`.
-- Перевірки пройдено (`docs/tests/09-release.md`, розділ «Перевірки»). Якщо після них щось
+- Перевірки пройдено (розділ «Перевірки» у звіті випуску). Якщо після них щось
   змінювалося — повтори перевірки з `CLAUDE.md`.
 - Перевір марку «BRAMA» в TMview (класи 9 і 42), див. `docs/release-plan.md` §4.
 
@@ -32,6 +32,18 @@
    - URL: `brama-firewall`, назва: «Brama Firewall», опис: один абзац із README.
    - Для пробного прогону можна спершу створити `brama-test` (план, крок 4) і пройти розділи 2–4
      з ним, а потім повторити з `brama-firewall`.
+4. **Процесори PPA: увімкни і amd64, і amd64v3** — сторінка PPA → «Change details» → «Processors».
+   - Чому: Ubuntu має варіант архітектури amd64v3 (процесори рівня x86-64-v3). Коли в системі
+     задано `APT::Architecture-Variants "amd64v3"` (хмарні образи 26.04 — за замовчуванням,
+     ноутбуки — якщо власник увімкнув), apt читає з PPA індекс `binary-amd64v3`, а Launchpad
+     публікує його в `Release` незалежно від того, чи є в ньому пакунки. Без збірки amd64v3 індекс
+     порожній, і `apt install brama-firewall` каже «Unable to locate package», хоча пакунок
+     amd64 у PPA є. Саме так сталося з `0.1.0-0ppa1`.
+   - Увімкнений процесор діє лише на **нові** завантаження: пакунок, завантажений раніше, треба
+     перезбирати новою ревізією (розділ 4.1).
+   - Докладно: [Introducing architecture variants: amd64v3 now available in Ubuntu 25.10](https://discourse.ubuntu.com/t/introducing-architecture-variants-amd64v3-now-available-in-ubuntu-25-10/71312),
+     [Architecture Variants Support in Ubuntu Cloud Images](https://ubuntu.com/cloud/public-cloud/docs/all-clouds-explanation/architecture-variants/),
+     [Architecture variants for Debian / Ubuntu](https://wiki.debian.org/ArchitectureVariants).
 
 ## 2. Тарболи
 
@@ -39,25 +51,26 @@
 
 ```sh
 scripts/make-release-tarballs.sh main
+git rev-parse main        # запиши: на цей коміт стане тег (розділ 6)
 ```
 
 Скрипт перевіряє, що версія в `meson.build` збігається, і кладе в `dist/`:
 
-- `brama-firewall-0.1.0.tar.xz` — код (`git archive`, без `debian/`, див. `.gitattributes`);
-- `brama-firewall-0.1.0-vendor.tar.xz` — вендорені crates (`cargo vendor --locked`), без
+- `brama-firewall-0.1.1.tar.xz` — код (`git archive`, без `debian/`, див. `.gitattributes`);
+- `brama-firewall-0.1.1-vendor.tar.xz` — вендорені crates (`cargo vendor --locked`), без
   вбудованого вихідного коду gettext і без готових Windows-бібліотек `winapi-*-gnu`, які
   не потрібні для Linux і є прекомпільованими бінарниками;
-- `brama-firewall-0.1.0.sha256`.
+- `brama-firewall-0.1.1.sha256`.
 
 Скрипт детермінований: повторний запуск на тому самому коміті дає ті самі sha256 (час у
 тарболах — час коміту). Тож тарболи в PPA і в GitHub Release будуть однакові, якщо їх
 збудувати з одного коміту. Після того як поставиш тег (розділ 6), перевір:
-`scripts/make-release-tarballs.sh v0.1.0 /tmp/check && diff dist/*.sha256 /tmp/check/*.sha256`.
+`scripts/make-release-tarballs.sh v0.1.1 /tmp/check && diff dist/brama-firewall-0.1.1.sha256 /tmp/check/`.
 
 **Якщо змінювався `Cargo.lock`**, перегенеруй `debian/copyright` і закоміть його:
 
 ```sh
-mkdir -p /tmp/v && tar -C /tmp/v -xf dist/brama-firewall-0.1.0-vendor.tar.xz
+mkdir -p /tmp/v && tar -C /tmp/v -xf dist/brama-firewall-0.1.1-vendor.tar.xz
 scripts/gen-copyright.py /tmp/v/vendor > debian/copyright
 git diff --stat debian/copyright
 ```
@@ -65,16 +78,18 @@ git diff --stat debian/copyright
 ## 3. Пакет вихідних кодів і завантаження
 
 ```sh
-mkdir -p ../brama-build && cd ../brama-build
-cp ../brama-firewall/dist/brama-firewall-0.1.0.tar.xz        brama-firewall_0.1.0.orig.tar.xz
-cp ../brama-firewall/dist/brama-firewall-0.1.0-vendor.tar.xz brama-firewall_0.1.0.orig-vendor.tar.xz
-tar -xf brama-firewall_0.1.0.orig.tar.xz
-tar -C brama-firewall-0.1.0 -xf brama-firewall_0.1.0.orig-vendor.tar.xz
-cp -r ../brama-firewall/debian brama-firewall-0.1.0/
-cd brama-firewall-0.1.0
+mkdir -p dist/deb && cd dist/deb
+cp ../brama-firewall-0.1.1.tar.xz        brama-firewall_0.1.1.orig.tar.xz
+cp ../brama-firewall-0.1.1-vendor.tar.xz brama-firewall_0.1.1.orig-vendor.tar.xz
+tar -xf brama-firewall_0.1.1.orig.tar.xz
+tar -C brama-firewall-0.1.1 -xf brama-firewall_0.1.1.orig-vendor.tar.xz
+cp -r ../../debian brama-firewall-0.1.1/
+cd brama-firewall-0.1.1
 debuild -S -sa -d
 ```
 
+- Тека збірки — `dist/deb` усередині проєкту (`dist/` є в `.gitignore`). Не видаляй її після
+  випуску: з неї збираються наступні ревізії тієї самої версії (розділ 4.1).
 - `-sa` включає обидва orig-тарболи (перше завантаження цієї версії в PPA).
 - `-d` — не перевіряти Build-Depends на хості: пакет збирає Launchpad.
 - debuild підпише `.dsc` і `.changes` твоїм ключем (спитає пароль ключа).
@@ -82,13 +97,13 @@ debuild -S -sa -d
 Перед завантаженням — lintian на вихідний пакет (необов'язково, вже перевірено в sbuild):
 
 ```sh
-lintian -i --pedantic ../brama-firewall_0.1.0-0ppa1~resolute1_source.changes
+lintian -i --pedantic ../brama-firewall_0.1.1-0ppa1~resolute1_source.changes
 ```
 
 Завантаження:
 
 ```sh
-dput ppa:vatchen/brama-firewall ../brama-firewall_0.1.0-0ppa1~resolute1_source.changes
+dput ppa:vatchen/brama-firewall ../brama-firewall_0.1.1-0ppa1~resolute1_source.changes
 ```
 
 Протягом кількох хвилин прийде лист «Accepted» (або «Rejected» з причиною).
@@ -106,13 +121,47 @@ dput ppa:vatchen/brama-firewall ../brama-firewall_0.1.0-0ppa1~resolute1_source.c
   lxc exec brama-clean -- sh -c 'add-apt-repository -y ppa:vatchen/brama-firewall && apt-get install -y brama-firewall'
   ```
   Далі — сценарії з `docs/tests/09-release.md`, розділ «Чиста система».
+- **Та сама перевірка на системі з amd64v3** (процесор хоста має підтримувати x86-64-v3:
+  `/lib64/ld-linux-x86-64.so.2 --help | grep v3` → `supported`):
+  ```sh
+  lxc restore brama-clean fresh && lxc start brama-clean
+  lxc exec brama-clean -- sh -c 'echo "APT::Architecture-Variants \"amd64v3\";" > /etc/apt/apt.conf.d/99enable-amd64v3'
+  lxc exec brama-clean -- sh -c 'add-apt-repository -y ppa:vatchen/brama-firewall && apt-get update && apt-cache policy brama-firewall && apt-get install -y brama-firewall'
+  ```
+  `apt-cache policy` має показати рядок PPA з `amd64v3`. Якщо пакунка немає — у PPA не ввімкнено
+  процесор amd64v3 або його збірка ще не опублікована (розділ 1, п. 4).
 
 Інші архітектури: пакет `Architecture: any`, тож Launchpad збирає й arm64, якщо його ввімкнено в
 налаштуваннях PPA («Change details» → «Processors»). Перевірено лише amd64.
 
-Нова ревізія пакета без зміни коду (виправлення в `debian/`): додай запис у `debian/changelog`
-з версією `0.1.0-0ppa2~resolute1` (`dch -v 0.1.0-0ppa2~resolute1 -D resolute`), збери з
-`debuild -S -sd -d` (без orig-тарболів, вони вже в PPA) і завантаж так само.
+### 4.1 Нова ревізія без зміни коду
+
+Коли треба лише перезібрати пакет або виправити щось у `debian/`. Orig-тарболи лишаються ті самі:
+Launchpad відхилить інший вміст під тим самим ім'ям, тож **не** запускай тут
+`make-release-tarballs.sh`. Так зроблено `0.1.0-0ppa2~resolute1`:
+
+```sh
+cd ~/Projects/brama-firewall
+DEBFULLNAME="Vladyslav Verkhusha" DEBEMAIL="vladyslav.network@gmail.com" \
+  dch -v 0.1.1-0ppa2~resolute1 -D resolute "Що змінилося і чому."
+git diff debian/
+git commit -am "debian: 0.1.1-0ppa2~resolute1, коротко про причину"
+git push
+
+cd dist/deb
+cp ../../debian/changelog brama-firewall-0.1.1/debian/changelog
+cd brama-firewall-0.1.1
+debuild -S -sd -d
+cd ..
+dput ppa:vatchen/brama-firewall brama-firewall_0.1.1-0ppa2~resolute1_source.changes
+```
+
+- `DEBFULLNAME`/`DEBEMAIL` — щоб підпис запису збігався з ключем GPG; без них `dch` візьме
+  ім'я і пошту системи.
+- Якщо крім changelog змінювалися інші файли в `debian/`, онови їх усі:
+  `rm -r brama-firewall-0.1.1/debian && cp -r ../../debian brama-firewall-0.1.1/`.
+- `-sd` — без orig-тарболів, вони вже в PPA.
+- Нова ревізія **не** рухає тег: код той самий (розділ 6).
 
 ## 5. Публічний репозиторій
 
@@ -127,29 +176,33 @@ dput ppa:vatchen/brama-firewall ../brama-firewall_0.1.0-0ppa1~resolute1_source.c
 
 ## 6. Підписаний тег і GitHub Release
 
-Тег — на той самий коміт, з якого зібрано пакет (розділ 2):
+Тег ставиться на **той коміт, з якого зібрано тарболи** (розділ 2), а не на `main`: час файлів у
+тарболах — це час коміту, тож з іншого коміту вийдуть інші sha256, ніж у PPA. Якщо після збірки
+з'явилися коміти лише в `debian/` (нова ревізія), `main` уже не той коміт. Приклад: тег `v0.1.0`
+стоїть на `2ce7daf`, хоча `main` тоді вже мав коміт ревізії `0ppa2`.
 
 ```sh
-git tag -s v0.1.0 -m "Brama Firewall 0.1.0" main
-git tag -v v0.1.0
-git push origin v0.1.0
+COMMIT=…                  # записаний у розділі 2
+git tag -s v0.1.1 -m "Brama Firewall 0.1.1" "$COMMIT"
+git tag -v v0.1.1
+git push origin v0.1.1
 ```
 
-Скріншоти в metainfo посилаються на `raw.githubusercontent.com/…/v0.1.0/data/screenshots/…`,
+Скріншоти в metainfo посилаються на `raw.githubusercontent.com/…/v0.1.1/data/screenshots/…`,
 тож вони почнуть відкриватися саме після пушу тегу (і лише для публічного репозиторію).
 
 Release: GitHub → **Releases → Draft a new release**:
 
-- Tag: `v0.1.0`; назва: «Brama Firewall 0.1.0 (beta)»; позначка **Set as a pre-release**.
-- Текст: розділ 0.1.0 з `CHANGELOG.md`, плюс встановлення з PPA і абзац «AI disclosure» з README.
-- Файли: `dist/brama-firewall-0.1.0.tar.xz`, `dist/brama-firewall-0.1.0-vendor.tar.xz`,
-  `dist/brama-firewall-0.1.0.sha256`. Ці самі імена очікує `debian/watch`.
+- Tag: `v0.1.1`; назва: «Brama Firewall 0.1.1 (beta)»; позначка **Set as a pre-release**.
+- Текст: розділ 0.1.1 з `CHANGELOG.md`, плюс встановлення з PPA і абзац «AI disclosure» з README.
+- Файли: `dist/brama-firewall-0.1.1.tar.xz`, `dist/brama-firewall-0.1.1-vendor.tar.xz`,
+  `dist/brama-firewall-0.1.1.sha256`. Ці самі імена очікує `debian/watch`.
 
 Або через `gh`:
 
 ```sh
-gh release create v0.1.0 --verify-tag --prerelease --title "Brama Firewall 0.1.0 (beta)" \
-  --notes-file /tmp/notes.md dist/brama-firewall-0.1.0*.tar.xz dist/brama-firewall-0.1.0.sha256
+gh release create v0.1.1 --verify-tag --prerelease --title "Brama Firewall 0.1.1 (beta)" \
+  --notes-file /tmp/notes.md dist/brama-firewall-0.1.1*.tar.xz dist/brama-firewall-0.1.1.sha256
 ```
 
 Перевірка `debian/watch` (після публікації Release):
