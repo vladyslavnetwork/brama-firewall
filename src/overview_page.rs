@@ -15,13 +15,14 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use brama_core::{
     AccessLevel, Allowed, Banner, FirewallState, NetConnection, Overview, Period, SwitcherState,
+    TRUSTED_ZONE, ZoneOrigin,
 };
 use brama_dbus::FirewallBackend;
 use brama_sys::Snapshot;
 use gettextrs::{gettext, ngettext};
 use gtk::glib;
 
-use crate::backends::Backends;
+use crate::backends::{Backends, bridge_ports};
 use crate::journal_watch::{JournalState, now};
 use crate::labels;
 use crate::zone_switcher::{BramaZoneSwitcher, Mismatch};
@@ -253,6 +254,7 @@ impl BramaOverviewPage {
                     &backends.network,
                     &backends.authority,
                     &backends.systemd,
+                    &bridge_ports(),
                     ufw_conf.as_deref(),
                 )
                 .await;
@@ -420,7 +422,7 @@ impl BramaOverviewPage {
         for connection in &overview.others {
             let row = adw::ActionRow::builder()
                 .title(&connection.name)
-                .subtitle(other_subtitle(connection))
+                .subtitle(other_subtitle(connection, default_zone))
                 .build();
             // NetworkManager does not choose the zone of a connection it
             // only shows (an LXD or Docker bridge): nothing to open.
@@ -683,14 +685,24 @@ fn connection_subtitle(connection: &NetConnection) -> String {
     }
 }
 
-fn other_subtitle(connection: &NetConnection) -> String {
-    if connection.external {
-        // «External bridge · Trusted (all incoming allowed)»
-        let kind = labels::external_kind(&connection.kind);
-        let zone = match &connection.effective_zone {
-            Some(_) if connection.in_trusted_zone() => labels::trusted_zone_note(),
-            Some(zone) => labels::zone(zone),
+fn other_subtitle(connection: &NetConnection, default_zone: Option<&str>) -> String {
+    let filtered = connection.zone(default_zone);
+    let origin = filtered.as_ref().map(|(_, origin)| origin);
+    if connection.external || connection.bridge.is_some() {
+        // «External bridge · Trusted (all incoming allowed)», «Port of the
+        // bridge lxdbr0 · Trusted (all incoming allowed)»
+        let kind = match &connection.bridge {
+            Some(bridge) => gettext("Port of the bridge {bridge}").replace("{bridge}", bridge),
+            None => labels::external_kind(&connection.kind),
+        };
+        let zone = match &filtered {
+            Some((zone, _)) if zone == TRUSTED_ZONE => labels::trusted_zone_note(),
+            Some((zone, _)) => labels::zone(zone),
             None => gettext("No zone"),
+        };
+        let zone = match origin {
+            Some(ZoneOrigin::Unbound) => with_origin(zone, &ZoneOrigin::Unbound),
+            _ => zone,
         };
         // Its name is usually the interface; the title shows it already.
         return match &connection.interface {
@@ -700,11 +712,24 @@ fn other_subtitle(connection: &NetConnection) -> String {
             _ => format!("{kind} · {zone}"),
         };
     }
-    let zone = match &connection.effective_zone {
-        Some(zone) => gettext("Zone: {zone}").replace("{zone}", &labels::zone(zone)),
+    let zone = match filtered {
+        Some((zone, origin)) => {
+            let zone = gettext("Zone: {zone}").replace("{zone}", &labels::zone(&zone));
+            match origin {
+                ZoneOrigin::Unbound => with_origin(zone, &origin),
+                _ => zone,
+            }
+        }
         None => gettext("No zone"),
     };
     format!("{} · {zone}", connection_subtitle(connection))
+}
+
+fn with_origin(zone: String, origin: &ZoneOrigin) -> String {
+    match labels::zone_origin(origin) {
+        Some(origin) => format!("{zone} ({origin})"),
+        None => zone,
+    }
 }
 
 fn mismatch<'a>(

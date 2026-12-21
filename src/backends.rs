@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use brama_core::{OwnChanges, TimedRule, ZoneItem, timed};
 use brama_dbus::{
-    FirewallD, NetworkBackend, NetworkManager, PolkitAuthority, ServiceCache, Systemd,
+    BridgePorts, FirewallD, NetworkBackend, NetworkManager, PolkitAuthority, ServiceCache, Systemd,
 };
 use brama_sys::Snapshot;
 use gtk::gio;
@@ -112,6 +112,15 @@ impl Backends {
         .await
         .map_err(|_| "socket reader failed".to_owned())?
     }
+}
+
+/// Which interfaces are ports of a bridge. Unreadable is taken for none: the
+/// ports are then shown as the connections they are to NetworkManager.
+pub fn bridge_ports() -> BridgePorts {
+    brama_sys::bridge_ports().unwrap_or_else(|err| {
+        eprintln!("brama-firewall: cannot read the interfaces: {err}");
+        BridgePorts::new()
+    })
 }
 
 /// Seconds since 1970, as the notes of timed rules keep them.

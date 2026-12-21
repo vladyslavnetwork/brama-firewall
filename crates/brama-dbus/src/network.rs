@@ -102,6 +102,7 @@ impl NetworkManager {
             name,
             kind,
             interface,
+            bridge: None,
             configured_zone,
             effective_zone: None,
             external,

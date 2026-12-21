@@ -3,7 +3,7 @@
 //! (`RTM_GETLINK`, `RTM_GETADDR`), and their `disable_ipv6` and
 //! `route_localnet` settings from `/proc/sys`, all without privileges.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use crate::netlink::{self, Family};
@@ -14,6 +14,9 @@ const RTM_GETLINK: u16 = 18;
 const RTM_NEWADDR: u16 = 20;
 const RTM_GETADDR: u16 = 22;
 const IFLA_IFNAME: u16 = 3;
+const IFLA_MASTER: u16 = 10;
+const IFLA_LINKINFO: u16 = 18;
+const IFLA_INFO_SLAVE_KIND: u16 = 4;
 const IFA_ADDRESS: u16 = 1;
 const IFA_LOCAL: u16 = 2;
 const IFA_BROADCAST: u16 = 4;
@@ -31,6 +34,8 @@ const ADDRESS_HEADER: usize = 8;
 pub struct RawInterface {
     pub index: u32,
     pub name: String,
+    /// The index of the bridge this interface is a port of.
+    pub bridge: Option<u32>,
     pub loopback: bool,
     pub up: bool,
     pub ipv6_disabled: bool,
@@ -48,6 +53,22 @@ pub fn interfaces() -> Result<Vec<RawInterface>> {
         read_settings(interface);
     }
     Ok(interfaces)
+}
+
+/// The bridge of every interface that is a port of one, both by name.
+pub fn bridge_ports() -> Result<HashMap<String, String>> {
+    let links = netlink::dump(Family::Route, RTM_GETLINK, &[0u8; LINK_HEADER])?;
+    Ok(ports(&combine(&links, &[])?))
+}
+
+pub(crate) fn ports(interfaces: &[RawInterface]) -> HashMap<String, String> {
+    interfaces
+        .iter()
+        .filter_map(|port| {
+            let bridge = interfaces.iter().find(|i| Some(i.index) == port.bridge)?;
+            Some((port.name.clone(), bridge.name.clone()))
+        })
+        .collect()
 }
 
 /// Reads the per-interface sysctls. Without IPv6 in the kernel the
@@ -75,6 +96,12 @@ fn read_settings(interface: &mut RawInterface) {
     .unwrap_or(false);
 }
 
+/// A NUL-terminated string attribute.
+fn text(value: &[u8]) -> String {
+    let text = value.split(|b| *b == 0).next().unwrap_or(value);
+    String::from_utf8_lossy(text).into_owned()
+}
+
 pub(crate) fn combine(links: &[u8], addresses: &[u8]) -> Result<Vec<RawInterface>> {
     let mut interfaces = BTreeMap::new();
     for message in netlink::messages(links)? {
@@ -87,19 +114,36 @@ pub(crate) fn combine(links: &[u8], addresses: &[u8]) -> Result<Vec<RawInterface
             .payload
             .get(LINK_HEADER..)
             .ok_or(Error::Malformed("short link message"))?;
-        let name = netlink::attributes(attributes)?
-            .into_iter()
-            .find(|(kind, _)| *kind == IFLA_IFNAME)
-            .map(|(_, value)| {
-                let end = value.iter().position(|b| *b == 0).unwrap_or(value.len());
-                String::from_utf8_lossy(&value[..end]).into_owned()
-            })
+        let attributes = netlink::attributes(attributes)?;
+        let find = |wanted| {
+            attributes
+                .iter()
+                .find(|(kind, _)| *kind == wanted)
+                .map(|(_, value)| *value)
+        };
+        let name = find(IFLA_IFNAME)
+            .map(text)
             .ok_or(Error::Malformed("link without a name"))?;
+        // Ports of a bond or a VRF have a master too.
+        let port_kind = match find(IFLA_LINKINFO) {
+            Some(info) => netlink::attributes(info)?
+                .into_iter()
+                .find(|(kind, _)| *kind == IFLA_INFO_SLAVE_KIND)
+                .map(|(_, value)| text(value)),
+            None => None,
+        };
+        let bridge = match find(IFLA_MASTER) {
+            Some(master) if port_kind.as_deref() == Some("bridge") => {
+                Some(netlink::read_u32(master, 0)?)
+            }
+            _ => None,
+        };
         interfaces.insert(
             index,
             RawInterface {
                 index,
                 name,
+                bridge,
                 loopback: flags & IFF_LOOPBACK != 0,
                 up: flags & IFF_UP != 0,
                 ipv6_disabled: false,
@@ -165,6 +209,23 @@ mod tests {
         let lo = interfaces.iter().find(|i| i.loopback).expect("loopback");
         assert!(lo.up);
         assert!(!lo.route_localnet);
+    }
+
+    /// Recorded in the test VM: containers of LXD and Docker, a tap in the
+    /// LXD bridge, and a port of a bond, which is not a bridge port.
+    #[test]
+    fn ports_of_bridges() {
+        let interfaces = combine(
+            include_bytes!("../tests/fixtures/rtm-getlink-bridges.bin"),
+            &[],
+        )
+        .expect("fixture parses");
+        let ports = ports(&interfaces);
+        assert_eq!(ports.get("tap4test").map(String::as_str), Some("lxdbr0"));
+        let veths = ports.keys().filter(|p| p.starts_with("veth")).count();
+        assert_eq!(veths, 2);
+        assert!(interfaces.iter().any(|i| i.name == "bondport"));
+        assert_eq!(ports.len(), 3);
     }
 
     #[test]

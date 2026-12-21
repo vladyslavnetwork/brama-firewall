@@ -18,6 +18,9 @@ use crate::zone_rules::{Port, Protocol, ZoneAction, ZoneItem, ZoneRules, ZoneTar
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Interface {
     pub name: String,
+    /// The bridge it is a port of: packets of a port come in on the bridge,
+    /// so the port is not a way of its own to a socket (docs/recon.md §13.2).
+    pub bridge: Option<String>,
     pub loopback: bool,
     /// `IFF_UP`: a down interface takes no traffic at all.
     pub up: bool,
@@ -241,13 +244,9 @@ impl Visibility {
     /// The summary comes only from routed paths: the socket is not reachable
     /// that way from the interfaces that carry its address.
     pub fn only_routed(&self) -> bool {
-        let direct = self
-            .interfaces
-            .iter()
-            .filter(|v| v.path == Path::Direct)
-            .map(|v| v.exposure)
-            .max();
-        !self.interfaces.is_empty() && direct.is_none_or(|d| d < self.exposure)
+        let is_worst = |v: &&InterfaceVerdict| v.exposure == self.exposure;
+        let mut worst = self.interfaces.iter().filter(is_worst).peekable();
+        worst.peek().is_some() && worst.all(|v| v.path != Path::Direct)
     }
 }
 
@@ -258,7 +257,10 @@ fn paths<'a>(
     interfaces: &'a [Interface],
 ) -> Result<Vec<(&'a Interface, Path)>, Reason> {
     let address = canonical(socket.address);
-    let up: Vec<&Interface> = interfaces.iter().filter(|i| i.up && !i.loopback).collect();
+    let up: Vec<&Interface> = interfaces
+        .iter()
+        .filter(|i| i.up && !i.loopback && i.bridge.is_none())
+        .collect();
     let has = |interface: &Interface| interface.addresses.iter().any(|a| canonical(*a) == address);
 
     let mut paths: Vec<(&Interface, Path)> = if let Some(device) = &socket.device {
@@ -266,6 +268,8 @@ fn paths<'a>(
         // its scope: that interface only.
         match interfaces.iter().find(|i| &i.name == device) {
             Some(interface) if interface.loopback => return Err(Reason::Loopback),
+            // Nothing for this computer comes in on the port of a bridge.
+            Some(interface) if interface.bridge.is_some() => return Err(Reason::NoNetwork),
             Some(interface) if interface.up => vec![(interface, Path::Direct)],
             // Down or gone: nothing reaches the socket.
             _ => return Err(Reason::NoNetwork),
@@ -552,6 +556,7 @@ mod tests {
     fn iface(name: &str, addresses: &[&str]) -> Interface {
         Interface {
             name: name.into(),
+            bridge: None,
             loopback: name == "lo",
             up: true,
             ipv6_disabled: false,
@@ -1139,6 +1144,34 @@ mod tests {
             paths(&visibility(&dual, &ifaces, &fw)),
             named(&[("enp5s0", Path::Direct), ("dummy0", Path::Direct)])
         );
+    }
+
+    /// docs/recon.md §13.2: the zone of a port decides nothing.
+    #[test]
+    fn bridge_port_is_not_a_way_of_its_own() {
+        let mut fw = firewall();
+        trusted(&mut fw, "tap0");
+        let mut ifaces = interfaces();
+        ifaces.push(Interface {
+            bridge: Some("dummy0".into()),
+            ..iface("tap0", &[])
+        });
+        let s = socket("0.0.0.0", 8012, Protocol::Tcp);
+        let v = visibility(&s, &ifaces, &fw);
+        assert_eq!(
+            paths(&v),
+            named(&[("enp5s0", Path::Direct), ("dummy0", Path::Direct)])
+        );
+        assert_eq!(v.exposure, Exposure::Blocked);
+        let mut bound = s.clone();
+        bound.device = Some("tap0".into());
+        assert_eq!(
+            visibility(&bound, &ifaces, &fw).reason,
+            Some(Reason::NoNetwork)
+        );
+        // Through the bridge the port is as reachable as the bridge.
+        trusted(&mut fw, "dummy0");
+        assert_eq!(visibility(&s, &ifaces, &fw).exposure, Exposure::Exposed);
     }
 
     #[test]

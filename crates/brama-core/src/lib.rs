@@ -27,7 +27,7 @@ pub use listeners::{
     Exposure, FirewallState, Interface, InterfaceVerdict, Listener, ListenerFix, Owner, Path,
     Process, Reason, ServicePorts, Socket, Visibility, also_closed, visibility,
 };
-pub use network::{ConnectionKind, NetConnection, TRUSTED_ZONE};
+pub use network::{ConnectionKind, NetConnection, TRUSTED_ZONE, ZoneOrigin};
 pub use overview::{Banner, Overview, Warning};
 pub use runtime_only::{
     RuleOwner, RuntimeOnly, SettingValue, Settings, lost_interfaces, runtime_only,

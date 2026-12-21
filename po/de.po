@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: brama-firewall\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 09:25+0000\n"
+"POT-Creation-Date: 2026-12-21 20:38+0000\n"
 "PO-Revision-Date: 2026-12-19 12:00+0000\n"
 "Last-Translator: Brama Firewall contributors\n"
 "Language-Team: German\n"
@@ -197,7 +197,7 @@ msgid "Logging of refused packets"
 msgstr "Protokollierung abgewiesener Pakete"
 
 #: data/ui/journal.blp:45 data/ui/listeners.blp:46 data/ui/zones.blp:116
-#: src/overview_page.rs:382 src/preferences.rs:143
+#: src/overview_page.rs:384 src/preferences.rs:143
 msgid "Unlock"
 msgstr "Entsperren"
 
@@ -273,7 +273,7 @@ msgstr "Aus dem Netzwerk sichtbar"
 msgid "Possibly Visible"
 msgstr "Möglicherweise sichtbar"
 
-#: data/ui/listeners.blp:42 src/listeners_page.rs:324
+#: data/ui/listeners.blp:42 src/listeners_page.rs:329
 msgid "Unknown"
 msgstr "Unbekannt"
 
@@ -329,11 +329,11 @@ msgstr "Aus dem Netzwerk sichtbare Programme"
 msgid "Refused in the last hour"
 msgstr "In der letzten Stunde abgewiesen"
 
-#: data/ui/overview.blp:115 src/overview_page.rs:348
+#: data/ui/overview.blp:115 src/overview_page.rs:350
 msgid "Packets"
 msgstr "Pakete"
 
-#: data/ui/overview.blp:140 src/overview_page.rs:635
+#: data/ui/overview.blp:140 src/overview_page.rs:637
 msgid "Block Everything"
 msgstr "Alles blockieren"
 
@@ -434,7 +434,7 @@ msgid "Read-only"
 msgstr "Nur lesend"
 
 #: src/actions.rs:30 src/actions.rs:44 src/actions.rs:51
-#: src/overview_page.rs:586 src/log_denied.rs:117 src/log_denied.rs:170
+#: src/overview_page.rs:588 src/log_denied.rs:117 src/log_denied.rs:170
 msgid "Not unlocked"
 msgstr "Nicht entsperrt"
 
@@ -460,7 +460,7 @@ msgstr ""
 "das erste Konto von Ubuntu standardmäßig. Ein Administrator kann es mit "
 "diesem Befehl hinzufügen; es gilt nach der nächsten Anmeldung."
 
-#: src/journal_page.rs:304 src/listeners_page.rs:227
+#: src/journal_page.rs:304 src/listeners_page.rs:229
 msgid "Could not read the firewall state: {error}"
 msgstr "Der Zustand der Firewall konnte nicht gelesen werden: {error}"
 
@@ -502,27 +502,27 @@ msgstr "Diesen Port in der Zone {zone} erlauben"
 msgid "Allow…"
 msgstr "Erlauben …"
 
-#: src/journal_page.rs:696
+#: src/journal_page.rs:699
 msgid "Nobody listens on this port"
 msgstr "Niemand lauscht an diesem Port"
 
-#: src/journal_page.rs:698
+#: src/journal_page.rs:701
 msgid "Without the firewall the connection would be refused as well."
 msgstr "Auch ohne Firewall würde die Verbindung abgewiesen."
 
-#: src/journal_page.rs:713 src/listeners_page.rs:482
+#: src/journal_page.rs:716 src/listeners_page.rs:483
 msgid "System process"
 msgstr "Systemprozess"
 
-#: src/journal_page.rs:715
+#: src/journal_page.rs:718
 msgid "Listening: {program}"
 msgstr "Lauscht: {program}"
 
-#: src/journal_page.rs:737 src/listeners_page.rs:555
+#: src/journal_page.rs:740 src/listeners_page.rs:556
 msgid "Allow {socket} in {zone}?"
 msgstr "{socket} in {zone} erlauben?"
 
-#: src/journal_page.rs:742 src/listeners_page.rs:560
+#: src/journal_page.rs:745 src/listeners_page.rs:561
 msgid ""
 "Other computers on networks in this zone will be able to connect to it. "
 "Opened for 1 hour, it closes by itself."
@@ -530,38 +530,38 @@ msgstr ""
 "Andere Rechner in Netzwerken dieser Zone können sich dann damit verbinden. "
 "Für 1 Stunde geöffnet, schließt es sich von selbst."
 
-#: src/journal_page.rs:745 src/listeners_page.rs:536 src/listeners_page.rs:563
-#: src/overview_page.rs:634 src/zones_page.rs:650 src/log_denied.rs:86
+#: src/journal_page.rs:748 src/listeners_page.rs:537 src/listeners_page.rs:564
+#: src/overview_page.rs:636 src/zones_page.rs:651 src/log_denied.rs:86
 #: src/log_denied.rs:146
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: src/journal_page.rs:746 src/listeners_page.rs:564
+#: src/journal_page.rs:749 src/listeners_page.rs:565
 msgid "For 1 Hour"
 msgstr "Für 1 Stunde"
 
-#: src/journal_page.rs:747 src/listeners_page.rs:565
+#: src/journal_page.rs:750 src/listeners_page.rs:566
 msgid "Permanently"
 msgstr "Dauerhaft"
 
-#: src/journal_page.rs:876
+#: src/journal_page.rs:879
 msgid "Invalid packets"
 msgstr "Ungültige Pakete"
 
-#: src/journal_page.rs:877
+#: src/journal_page.rs:880
 msgid "Spoofed sources"
 msgstr "Gefälschte Absender"
 
-#: src/journal_page.rs:878 src/overview_page.rs:693 src/overview_page.rs:705
+#: src/journal_page.rs:881 src/overview_page.rs:701 src/overview_page.rs:723
 #: src/window.rs:251
 msgid "No zone"
 msgstr "Keine Zone"
 
-#: src/journal_page.rs:879
+#: src/journal_page.rs:882
 msgid "6to4 addresses"
 msgstr "6to4-Adressen"
 
-#: src/journal_page.rs:886
+#: src/journal_page.rs:889
 msgid ""
 "The packet belongs to no valid connection, such as a reply to nothing or "
 "impossible TCP flags. firewalld drops these in every zone."
@@ -569,7 +569,7 @@ msgstr ""
 "Das Paket gehört zu keiner gültigen Verbindung, etwa eine Antwort auf nichts "
 "oder unmögliche TCP-Flags. firewalld verwirft solche Pakete in jeder Zone."
 
-#: src/journal_page.rs:889
+#: src/journal_page.rs:892
 msgid ""
 "The sender’s address is not reachable through the interface the packet came "
 "in on, which is typical for forged addresses. firewalld drops these in every "
@@ -579,13 +579,13 @@ msgstr ""
 "nicht erreichbar, was für gefälschte Adressen typisch ist. firewalld "
 "verwirft solche Pakete in jeder Zone."
 
-#: src/journal_page.rs:892
+#: src/journal_page.rs:895
 msgid "No zone took the packet, so the last rule of the firewall refused it."
 msgstr ""
 "Keine Zone hat das Paket angenommen, daher hat die letzte Regel der Firewall "
 "es abgewiesen."
 
-#: src/journal_page.rs:895
+#: src/journal_page.rs:898
 msgid ""
 "IPv6 packets with 6to4 addresses of private IPv4 networks are refused in "
 "every zone."
@@ -625,134 +625,144 @@ msgstr "Externe Brücke"
 msgid "External connection"
 msgstr "Externe Verbindung"
 
-#: src/labels.rs:49
+#: src/labels.rs:52
+msgid "no zone chosen, so the default zone applies"
+msgstr "keine Zone gewählt, daher gilt die Standardzone"
+
+#: src/labels.rs:53
+msgid "assigned in firewalld"
+msgstr "in firewalld zugewiesen"
+
+#: src/labels.rs:55
+msgid "in no zone, so the rules of the default zone apply"
+msgstr "in keiner Zone, daher gelten die Regeln der Standardzone"
+
+#: src/labels.rs:58
+msgid "port of the bridge {bridge}"
+msgstr "Port der Brücke {bridge}"
+
+#: src/labels.rs:65
 msgid "Trusted (all incoming allowed)"
 msgstr "Vertrauenswürdig (alles Eingehende erlaubt)"
 
-#: src/labels.rs:56
+#: src/labels.rs:72
 msgid "Remote login (SSH)"
 msgstr "Fernanmeldung (SSH)"
 
-#: src/labels.rs:57
+#: src/labels.rs:73
 msgid "Finding devices on the local network (mDNS)"
 msgstr "Geräte im lokalen Netzwerk finden (mDNS)"
 
-#: src/labels.rs:58
+#: src/labels.rs:74
 msgid "Access to Windows shared folders and printers"
 msgstr "Zugriff auf freigegebene Windows-Ordner und -Drucker"
 
-#: src/labels.rs:59
+#: src/labels.rs:75
 msgid "Automatic IPv6 address (DHCPv6)"
 msgstr "Automatische IPv6-Adresse (DHCPv6)"
 
-#: src/labels.rs:60
+#: src/labels.rs:76
 msgid "Phone connection (KDE Connect, GSConnect)"
 msgstr "Telefonverbindung (KDE Connect, GSConnect)"
 
-#: src/labels.rs:61
+#: src/labels.rs:77
 msgid "Web server (HTTP)"
 msgstr "Webserver (HTTP)"
 
-#: src/labels.rs:62
+#: src/labels.rs:78
 msgid "Secure web server (HTTPS)"
 msgstr "Sicherer Webserver (HTTPS)"
 
-#: src/labels.rs:63
+#: src/labels.rs:79
 msgid "Cockpit web console"
 msgstr "Cockpit-Webkonsole"
 
-#: src/labels.rs:64
+#: src/labels.rs:80
 msgid "Printer sharing (IPP)"
 msgstr "Druckerfreigabe (IPP)"
 
-#: src/labels.rs:65
+#: src/labels.rs:81
 msgid "Network printing (IPP client)"
 msgstr "Drucken im Netzwerk (IPP-Client)"
 
-#: src/labels.rs:72 src/labels.rs:75
+#: src/labels.rs:88 src/labels.rs:91
 msgid "Everything else incoming is refused"
 msgstr "Alles andere Eingehende wird abgewiesen"
 
-#: src/labels.rs:73
+#: src/labels.rs:89
 msgid "All incoming traffic is allowed"
 msgstr "Jeder eingehende Verkehr ist erlaubt"
 
-#: src/labels.rs:74
+#: src/labels.rs:90
 msgid "Everything else incoming is dropped silently"
 msgstr "Alles andere Eingehende wird stillschweigend verworfen"
 
-#: src/labels.rs:90 src/zones_page.rs:876
+#: src/labels.rs:106 src/zones_page.rs:877
 msgid "only until restart"
 msgstr "nur bis zum Neustart"
 
-#: src/labels.rs:97
+#: src/labels.rs:113
 msgid "temporarily, until {time}"
 msgstr "vorübergehend, bis {time}"
 
-#: src/listeners_page.rs:266
+#: src/listeners_page.rs:268
 msgid "Could not read the listening sockets: {error}"
 msgstr "Die lauschenden Sockets konnten nicht gelesen werden: {error}"
 
-#: src/listeners_page.rs:316
-msgid "{count} socket"
-msgid_plural "{count} sockets"
-msgstr[0] "{count} Socket"
-msgstr[1] "{count} Sockets"
-
-#: src/listeners_page.rs:322
+#: src/listeners_page.rs:327
 msgid "Unknown — the Zone Rules Are Hidden"
 msgstr "Unbekannt – die Zonenregeln sind verborgen"
 
-#: src/listeners_page.rs:414
+#: src/listeners_page.rs:415
 msgid "{zone} (default zone)"
 msgstr "{zone} (Standardzone)"
 
-#: src/listeners_page.rs:416
+#: src/listeners_page.rs:417
 msgid "no zone"
 msgstr "keine Zone"
 
-#: src/listeners_page.rs:437
+#: src/listeners_page.rs:438
 msgid "Close in {zone}…"
 msgstr "In {zone} schließen …"
 
-#: src/listeners_page.rs:438
+#: src/listeners_page.rs:439
 msgid "Close Port in {zone}"
 msgstr "Port in {zone} schließen"
 
-#: src/listeners_page.rs:439
+#: src/listeners_page.rs:440
 msgid "Allow in {zone}…"
 msgstr "In {zone} erlauben …"
 
-#: src/listeners_page.rs:481
+#: src/listeners_page.rs:482
 msgid "Unknown program"
 msgstr "Unbekanntes Programm"
 
-#: src/listeners_page.rs:511
+#: src/listeners_page.rs:512
 msgid "Other computers will no longer reach {socket} through the zone {zone}."
 msgstr ""
 "Andere Rechner erreichen {socket} über die Zone {zone} dann nicht mehr."
 
-#: src/listeners_page.rs:523
+#: src/listeners_page.rs:524
 msgid "Turning off the service {service} also closes: {ports}."
 msgstr "Das Ausschalten des Dienstes {service} schließt auch: {ports}."
 
-#: src/listeners_page.rs:530
+#: src/listeners_page.rs:531
 msgid "Close {service} in {zone}?"
 msgstr "{service} in {zone} schließen?"
 
-#: src/listeners_page.rs:537 src/overview_page.rs:621 src/window.rs:277
+#: src/listeners_page.rs:538 src/overview_page.rs:623 src/window.rs:277
 msgid "Close"
 msgstr "Schließen"
 
-#: src/listeners_page.rs:645
+#: src/listeners_page.rs:646
 msgid "Also reachable through route_localnet"
 msgstr "Auch über route_localnet erreichbar"
 
-#: src/listeners_page.rs:647
+#: src/listeners_page.rs:648
 msgid "Reachable through route_localnet"
 msgstr "Über route_localnet erreichbar"
 
-#: src/listeners_page.rs:650
+#: src/listeners_page.rs:651
 msgid ""
 "These interfaces accept packets for 127.0.0.0/8 (route_localnet is on, as "
 "Docker or kube-proxy set it). A sender on them that routes such packets "
@@ -762,15 +772,15 @@ msgstr ""
 "eingeschaltet, wie Docker oder kube-proxy es setzen). Ein Absender an ihnen, "
 "der solche Pakete über diesen Rechner leitet, erreicht den Socket."
 
-#: src/listeners_page.rs:655
+#: src/listeners_page.rs:656
 msgid "Also reachable through routing"
 msgstr "Auch über Routing erreichbar"
 
-#: src/listeners_page.rs:657
+#: src/listeners_page.rs:658
 msgid "Reachable through routing"
 msgstr "Über Routing erreichbar"
 
-#: src/listeners_page.rs:660
+#: src/listeners_page.rs:661
 msgid ""
 "Through these interfaces only if a sender on them routes through this "
 "computer, for example containers, virtual machines or VPN peers."
@@ -780,137 +790,147 @@ msgstr ""
 "Gegenstellen."
 
 #: src/listeners_page.rs:681
+msgid "{count} socket"
+msgid_plural "{count} sockets"
+msgstr[0] "{count} Socket"
+msgstr[1] "{count} Sockets"
+
+#: src/listeners_page.rs:692
 msgid "through routing only"
 msgstr "nur über Routing"
 
-#: src/listeners_page.rs:684
+#: src/listeners_page.rs:697
 msgid "only on {interface}"
 msgstr "nur an {interface}"
 
-#: src/listeners_page.rs:690
+#: src/listeners_page.rs:705
+msgid "on {interfaces} ({count})"
+msgstr "auf {interfaces} ({count})"
+
+#: src/listeners_page.rs:715
 msgid "user {uid}"
 msgstr "Benutzer {uid}"
 
-#: src/listeners_page.rs:693
+#: src/listeners_page.rs:718
 msgid "PID {pid}"
 msgstr "PID {pid}"
 
-#: src/listeners_page.rs:705
+#: src/listeners_page.rs:730
 msgid "Listens only on this computer’s own address"
 msgstr "Lauscht nur an der eigenen Adresse dieses Rechners"
 
-#: src/listeners_page.rs:706
+#: src/listeners_page.rs:731
 msgid "No network interface can reach it"
 msgstr "Keine Netzwerkschnittstelle kann es erreichen"
 
-#: src/listeners_page.rs:707
+#: src/listeners_page.rs:732
 msgid "Bound to an address no interface has"
 msgstr "An eine Adresse gebunden, die keine Schnittstelle hat"
 
-#: src/listeners_page.rs:708
+#: src/listeners_page.rs:733
 msgid "Blocked: panic mode blocks all connections"
 msgstr "Blockiert: Der Panikmodus blockiert alle Verbindungen"
 
-#: src/listeners_page.rs:709
+#: src/listeners_page.rs:734
 msgid "The zone’s rules are hidden by the system policy"
 msgstr "Die Regeln der Zone sind durch die Systemrichtlinie verborgen"
 
-#: src/listeners_page.rs:710
+#: src/listeners_page.rs:735
 msgid "The interface is in no zone"
 msgstr "Die Schnittstelle ist in keiner Zone"
 
-#: src/listeners_page.rs:711
+#: src/listeners_page.rs:736
 msgid "Allowed: the zone allows all incoming connections"
 msgstr "Erlaubt: Die Zone erlaubt alle eingehenden Verbindungen"
 
-#: src/listeners_page.rs:713
+#: src/listeners_page.rs:738
 msgid "Allowed by the service {service}"
 msgstr "Erlaubt durch den Dienst {service}"
 
-#: src/listeners_page.rs:716
+#: src/listeners_page.rs:741
 msgid "Allowed by the port {port}"
 msgstr "Erlaubt durch den Port {port}"
 
-#: src/listeners_page.rs:719
+#: src/listeners_page.rs:744
 msgid "Allowed: the zone allows the whole protocol {protocol}"
 msgstr "Erlaubt: Die Zone erlaubt das ganze Protokoll {protocol}"
 
-#: src/listeners_page.rs:722
+#: src/listeners_page.rs:747
 msgid "The zone has advanced rules — check them manually"
 msgstr "Die Zone hat erweiterte Regeln – prüfen Sie sie selbst"
 
-#: src/listeners_page.rs:723
+#: src/listeners_page.rs:748
 msgid "The zone {zone} allows it for its source addresses"
 msgstr "Die Zone {zone} erlaubt es für ihre Absenderadressen"
 
-#: src/listeners_page.rs:726
+#: src/listeners_page.rs:751
 msgid "The zone allows the service {service}, whose ports could not be read"
 msgstr ""
 "Die Zone erlaubt den Dienst {service}, dessen Ports nicht gelesen werden "
 "konnten"
 
-#: src/listeners_page.rs:729
+#: src/listeners_page.rs:754
 msgid "Blocked: no rule of the zone allows it"
 msgstr "Blockiert: Keine Regel der Zone erlaubt es"
 
-#: src/overview_page.rs:271
+#: src/overview_page.rs:273
 msgid "Could not read the network state: {error}"
 msgstr "Der Zustand des Netzwerks konnte nicht gelesen werden: {error}"
 
-#: src/overview_page.rs:338
+#: src/overview_page.rs:340
 msgid "Packet"
 msgid_plural "Packets"
 msgstr[0] "Paket"
 msgstr[1] "Pakete"
 
-#: src/overview_page.rs:346
+#: src/overview_page.rs:348
 msgid "The system journal is not readable"
 msgstr "Das Systemjournal ist nicht lesbar"
 
-#: src/overview_page.rs:362
+#: src/overview_page.rs:364
 msgid "Panic mode: all network traffic is blocked"
 msgstr "Panikmodus: Der gesamte Netzwerkverkehr ist blockiert"
 
-#: src/overview_page.rs:363
+#: src/overview_page.rs:365
 msgid "Turn Off"
 msgstr "Ausschalten"
 
-#: src/overview_page.rs:368
+#: src/overview_page.rs:370
 msgid "ufw is active too: what Brama shows may be wrong"
 msgstr "ufw ist ebenfalls aktiv: Was Brama anzeigt, kann falsch sein"
 
-#: src/overview_page.rs:369
+#: src/overview_page.rs:371
 msgid "Details"
 msgstr "Details"
 
-#: src/overview_page.rs:374
+#: src/overview_page.rs:376
 msgid ""
 "“{network}” is in the trusted zone: all incoming connections are allowed"
 msgstr ""
 "„{network}“ ist in der vertrauenswürdigen Zone: Alle eingehenden "
 "Verbindungen sind erlaubt"
 
-#: src/overview_page.rs:381
+#: src/overview_page.rs:383
 msgid "Rule details are hidden by the system policy"
 msgstr "Details der Regeln sind durch die Systemrichtlinie verborgen"
 
-#: src/overview_page.rs:448
+#: src/overview_page.rs:450
 msgid "Everything allowed"
 msgstr "Alles erlaubt"
 
-#: src/overview_page.rs:492 src/window.rs:211
+#: src/overview_page.rs:494 src/window.rs:211
 msgid "Could not change the zone: {error}"
 msgstr "Die Zone konnte nicht geändert werden: {error}"
 
-#: src/overview_page.rs:594
+#: src/overview_page.rs:596
 msgid "Could not turn off panic mode: {error}"
 msgstr "Der Panikmodus konnte nicht ausgeschaltet werden: {error}"
 
-#: src/overview_page.rs:610
+#: src/overview_page.rs:612
 msgid "Two Firewalls Are Active"
 msgstr "Zwei Firewalls sind aktiv"
 
-#: src/overview_page.rs:612
+#: src/overview_page.rs:614
 msgid ""
 "ufw and firewalld both filter network traffic, and a connection must pass "
 "both. A port that Brama shows as reachable from outside may be blocked by "
@@ -927,11 +947,11 @@ msgstr ""
 "Brama arbeitet nur mit firewalld und ändert ufw nicht. Um nur firewalld zu "
 "behalten, schalten Sie ufw mit dem Administratorpasswort aus:"
 
-#: src/overview_page.rs:627
+#: src/overview_page.rs:629
 msgid "Block All Network Traffic?"
 msgstr "Gesamten Netzwerkverkehr blockieren?"
 
-#: src/overview_page.rs:630
+#: src/overview_page.rs:632
 msgid ""
 "Every connection is cut at once, in both directions: VPN, SSH sessions, LXD "
 "containers and virtual machines, downloads and calls. Nothing gets in or out "
@@ -945,11 +965,15 @@ msgstr ""
 "\n"
 "Die Sperre ist vorübergehend und endet mit einem Neustart."
 
-#: src/overview_page.rs:661
+#: src/overview_page.rs:663
 msgid "Could not turn on panic mode: {error}"
 msgstr "Der Panikmodus konnte nicht eingeschaltet werden: {error}"
 
-#: src/overview_page.rs:704
+#: src/overview_page.rs:695
+msgid "Port of the bridge {bridge}"
+msgstr "Port der Brücke {bridge}"
+
+#: src/overview_page.rs:717
 msgid "Zone: {zone}"
 msgstr "Zone: {zone}"
 
@@ -1012,160 +1036,156 @@ msgstr "Die Firewall wendet auf {interface} keine Zone an."
 msgid "The firewall applies the “{effective}” zone to {interface}."
 msgstr "Die Firewall wendet auf {interface} die Zone „{effective}“ an."
 
-#: src/zones_page.rs:271
+#: src/zones_page.rs:272
 msgid "Could not read the zone: {error}"
 msgstr "Die Zone konnte nicht gelesen werden: {error}"
 
-#: src/zones_page.rs:376
+#: src/zones_page.rs:377
 msgid "No services allowed"
 msgstr "Keine Dienste erlaubt"
 
-#: src/zones_page.rs:394
+#: src/zones_page.rs:395
 msgid "No ports opened"
 msgstr "Keine Ports geöffnet"
 
-#: src/zones_page.rs:480
+#: src/zones_page.rs:481
 msgid "Remove port {port}"
 msgstr "Port {port} entfernen"
 
-#: src/zones_page.rs:530
+#: src/zones_page.rs:531
 msgid "Save"
 msgstr "Speichern"
 
-#: src/zones_page.rs:531
+#: src/zones_page.rs:532
 msgid "Save {item}"
 msgstr "{item} speichern"
 
-#: src/zones_page.rs:535
+#: src/zones_page.rs:536
 msgid "Remove"
 msgstr "Entfernen"
 
-#: src/zones_page.rs:536
+#: src/zones_page.rs:537
 msgid "Remove {item}"
 msgstr "{item} entfernen"
 
-#: src/zones_page.rs:542 src/log_denied.rs:87
+#: src/zones_page.rs:543 src/log_denied.rs:87
 msgid "Apply"
 msgstr "Anwenden"
 
-#: src/zones_page.rs:543
+#: src/zones_page.rs:544
 msgid "Apply {item}"
 msgstr "{item} anwenden"
 
-#: src/zones_page.rs:547
+#: src/zones_page.rs:548
 msgid "Delete"
 msgstr "Löschen"
 
-#: src/zones_page.rs:548
+#: src/zones_page.rs:549
 msgid "Delete {item}"
 msgstr "{item} löschen"
 
-#: src/zones_page.rs:629
+#: src/zones_page.rs:630
 msgid "Port or range, e.g. 8080 or 6000-6010"
 msgstr "Port oder Bereich, z. B. 8080 oder 6000-6010"
 
-#: src/zones_page.rs:633
+#: src/zones_page.rs:634
 msgid "Port"
 msgstr "Port"
 
-#: src/zones_page.rs:635
+#: src/zones_page.rs:636
 msgid "Protocol"
 msgstr "Protokoll"
 
-#: src/zones_page.rs:648
+#: src/zones_page.rs:649
 msgid "Add Port"
 msgstr "Port hinzufügen"
 
-#: src/zones_page.rs:650 src/zones_page.rs:829
+#: src/zones_page.rs:651 src/zones_page.rs:830
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: src/zones_page.rs:737
+#: src/zones_page.rs:738
 msgid "Open for 1 hour only"
 msgstr "Nur für 1 Stunde öffnen"
 
-#: src/zones_page.rs:738
+#: src/zones_page.rs:739
 msgid "Not saved; closes again by itself"
 msgstr "Nicht gespeichert; schließt sich von selbst wieder"
 
-#: src/zones_page.rs:746
+#: src/zones_page.rs:747
 msgid "Search services"
 msgstr "Dienste suchen"
 
-#: src/zones_page.rs:774
+#: src/zones_page.rs:775
 msgid "Add Service"
 msgstr "Dienst hinzufügen"
 
-#: src/zones_page.rs:808
+#: src/zones_page.rs:809
 msgid "Could not list the services: {error}"
 msgstr "Die Dienste konnten nicht aufgelistet werden: {error}"
 
-#: src/zones_page.rs:833
+#: src/zones_page.rs:834
 msgid "Add {item}"
 msgstr "{item} hinzufügen"
 
-#: src/zones_page.rs:877
+#: src/zones_page.rs:878
 msgid "saved, but not active"
 msgstr "gespeichert, aber nicht aktiv"
 
-#: src/zones_page.rs:885
+#: src/zones_page.rs:886
 msgid "No active connection uses this zone."
 msgstr "Keine aktive Verbindung verwendet diese Zone."
 
-#: src/zones_page.rs:891
-msgid "{connection} (no zone chosen, so the default zone applies)"
-msgstr "{connection} (keine Zone gewählt, daher gilt die Standardzone)"
-
-#: src/zones_page.rs:898
+#: src/zones_page.rs:895
 msgid "Used by: {connections}"
 msgstr "Verwendet von: {connections}"
 
-#: src/zones_page.rs:913
+#: src/zones_page.rs:910
 msgid "Masquerading"
 msgstr "Masquerading"
 
-#: src/zones_page.rs:913
+#: src/zones_page.rs:910
 msgid "On"
 msgstr "Ein"
 
-#: src/zones_page.rs:916
+#: src/zones_page.rs:913
 msgid "Rich rule"
 msgstr "Umfassende Regel"
 
-#: src/zones_page.rs:925
+#: src/zones_page.rs:922
 msgid "Port forwarding"
 msgstr "Port-Weiterleitung"
 
-#: src/zones_page.rs:931
+#: src/zones_page.rs:928
 msgid "Allowed protocols"
 msgstr "Erlaubte Protokolle"
 
-#: src/zones_page.rs:936
+#: src/zones_page.rs:933
 msgid "Source"
 msgstr "Quelle"
 
-#: src/zones_page.rs:940
+#: src/zones_page.rs:937
 msgid "Blocked ICMP types"
 msgstr "Blockierte ICMP-Typen"
 
-#: src/zones_page.rs:949
+#: src/zones_page.rs:946
 msgid "Enter a port."
 msgstr "Geben Sie einen Port ein."
 
-#: src/zones_page.rs:950
+#: src/zones_page.rs:947
 msgid "Enter a number, or two numbers joined by a dash."
 msgstr ""
 "Geben Sie eine Zahl ein oder zwei durch einen Bindestrich verbundene Zahlen."
 
-#: src/zones_page.rs:951
+#: src/zones_page.rs:948
 msgid "Ports are numbered from 1 to 65535."
 msgstr "Ports sind von 1 bis 65535 nummeriert."
 
-#: src/zones_page.rs:952
+#: src/zones_page.rs:949
 msgid "The range must start with the smaller number."
 msgstr "Der Bereich muss mit der kleineren Zahl beginnen."
 
-#: src/zones_page.rs:953
+#: src/zones_page.rs:950
 msgid "Choose TCP or UDP."
 msgstr "Wählen Sie TCP oder UDP."
 

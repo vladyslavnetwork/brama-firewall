@@ -96,6 +96,7 @@ mod tests {
             name: interface.into(),
             kind: ConnectionKind::Ethernet,
             interface: Some(interface.into()),
+            bridge: None,
             configured_zone: zone.map(str::to_owned),
             effective_zone: None,
             external: false,

@@ -19,7 +19,7 @@ use futures_util::{Stream, StreamExt};
 use gettextrs::gettext;
 use gtk::{gio, glib};
 
-use crate::backends::Backends;
+use crate::backends::{Backends, bridge_ports};
 use crate::journal_watch::now;
 use crate::labels;
 use crate::window::BramaWindow;
@@ -115,7 +115,7 @@ impl Agent {
         let agent = self.clone();
         glib::spawn_future_local(async move {
             let b = &agent.backends;
-            match brama_dbus::load_connections(&b.firewall, &b.network).await {
+            match brama_dbus::load_connections(&b.firewall, &b.network, &bridge_ports()).await {
                 Ok(state) => {
                     let events = agent.watch.borrow_mut().update(
                         state.connections.clone(),

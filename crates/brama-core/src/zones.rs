@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Model of the «Zones» screen beyond the rules themselves.
 
-use crate::network::{ConnectionKind, NetConnection};
+use crate::network::{ConnectionKind, NetConnection, ZoneOrigin};
 use crate::zone_choice::ZoneChoice;
 
 /// Services offered with a switch in every editable zone, even when off.
@@ -62,12 +62,11 @@ pub fn other_zones(all: &[String]) -> Vec<String> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ZoneUser {
     pub name: String,
-    /// The connection has no zone of its own; the default zone applies.
-    pub via_default: bool,
+    pub origin: ZoneOrigin,
 }
 
-/// Active connections whose chosen zone is `zone`, plus, when `zone` is the
-/// default zone, those without a zone of their own.
+/// Active connections filtered by `zone`: the zone firewalld applies, not
+/// the one NetworkManager is set to.
 pub fn zone_users(
     connections: &[NetConnection],
     zone: &str,
@@ -76,16 +75,12 @@ pub fn zone_users(
     connections
         .iter()
         .filter(|c| c.kind != ConnectionKind::Loopback)
-        .filter_map(|c| match c.configured_zone.as_deref() {
-            Some(configured) if configured == zone => Some(ZoneUser {
+        .filter_map(|c| {
+            let (used, origin) = c.zone(default_zone)?;
+            (used == zone).then(|| ZoneUser {
                 name: c.name.clone(),
-                via_default: false,
-            }),
-            None if default_zone == Some(zone) => Some(ZoneUser {
-                name: c.name.clone(),
-                via_default: true,
-            }),
-            _ => None,
+                origin,
+            })
         })
         .collect()
 }
@@ -132,11 +127,11 @@ mod tests {
             vec![
                 ZoneUser {
                     name: "Connection b".into(),
-                    via_default: true
+                    origin: ZoneOrigin::DefaultZone
                 },
                 ZoneUser {
                     name: "Connection c".into(),
-                    via_default: false
+                    origin: ZoneOrigin::NetworkManager
                 },
             ]
         );
@@ -144,9 +139,56 @@ mod tests {
             zone_users(&connections, "home", Some("public")),
             vec![ZoneUser {
                 name: "Connection a".into(),
-                via_default: false
+                origin: ZoneOrigin::NetworkManager
             }]
         );
         assert!(zone_users(&connections, "work", Some("public")).is_empty());
+    }
+
+    /// The laptop of docs/tasks/10.md: LXD and Docker bind their bridges in
+    /// firewalld, NetworkManager knows no zone for them.
+    #[test]
+    fn bridges_are_listed_where_firewalld_put_them() {
+        let external = |interface: &str, zone: Option<&str>| NetConnection {
+            name: interface.to_owned(),
+            kind: ConnectionKind::Bridge,
+            external: true,
+            ..connection(interface, Some(interface), None, zone)
+        };
+        let connections = vec![
+            connection("wifi", Some("wlan0"), None, Some("public")),
+            external("lxdbr0", Some("trusted")),
+            external("br-8b88ca43c409", Some("docker")),
+            external("virbr9", None),
+            NetConnection {
+                kind: ConnectionKind::Other("tun".into()),
+                bridge: Some("lxdbr0".into()),
+                ..external("tap0", Some("trusted"))
+            },
+        ];
+        let users = |zone| {
+            zone_users(&connections, zone, Some("public"))
+                .into_iter()
+                .map(|u| (u.name, u.origin))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            users("public"),
+            [
+                ("Connection wifi".to_owned(), ZoneOrigin::DefaultZone),
+                ("virbr9".to_owned(), ZoneOrigin::Unbound),
+            ]
+        );
+        assert_eq!(
+            users("trusted"),
+            [
+                ("lxdbr0".to_owned(), ZoneOrigin::Firewalld),
+                ("tap0".to_owned(), ZoneOrigin::BridgePort("lxdbr0".into())),
+            ]
+        );
+        assert_eq!(
+            users("docker"),
+            [("br-8b88ca43c409".to_owned(), ZoneOrigin::Firewalld)]
+        );
     }
 }

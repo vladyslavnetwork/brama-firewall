@@ -260,6 +260,7 @@ impl BramaZonesPage {
                     &backends.firewall,
                     &backends.network,
                     &backends.authority,
+                    &crate::backends::bridge_ports(),
                     &zone,
                 )
                 .await;
@@ -886,13 +887,9 @@ fn users_text(data: &ZoneData, zone: &str) -> String {
     }
     let names: Vec<String> = users
         .iter()
-        .map(|user| {
-            if user.via_default {
-                gettext("{connection} (no zone chosen, so the default zone applies)")
-                    .replace("{connection}", &user.name)
-            } else {
-                user.name.clone()
-            }
+        .map(|user| match labels::zone_origin(&user.origin) {
+            Some(origin) => format!("{} ({origin})", user.name),
+            None => user.name.clone(),
         })
         .collect();
     gettext("Used by: {connections}").replace("{connections}", &names.join(", "))

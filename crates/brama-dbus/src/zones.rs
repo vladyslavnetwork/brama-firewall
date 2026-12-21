@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use brama_core::{AccessLevel, COMMON_SERVICES, NetConnection, ZoneView};
 
 use crate::firewall::ServiceInfo;
+use crate::overview::{BridgePorts, apply_firewall_zones};
 use crate::{AuthorityBackend, Error, FirewallBackend, NetworkBackend, Result};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,7 +16,7 @@ pub struct ZoneData {
     pub default_zone: Option<String>,
     /// All zones firewalld knows.
     pub zones: Vec<String>,
-    /// Active connections, with the zone chosen for each.
+    /// Active connections, with the zone firewalld applies to each.
     pub connections: Vec<NetConnection>,
     /// `None` at the Locked level; its `permanent` is `None` below Unlocked.
     pub view: Option<ZoneView>,
@@ -30,6 +31,7 @@ pub async fn load_zone<F, N, A>(
     firewall: &F,
     network: &N,
     authority: &A,
+    bridges: &BridgePorts,
     zone: &str,
 ) -> Result<ZoneData>
 where
@@ -40,7 +42,8 @@ where
     let access = authority.access_level().await?;
     let default_zone = Some(firewall.default_zone().await?).filter(|z| !z.is_empty());
     let zones = firewall.zones().await?;
-    let connections = network.active_connections().await?;
+    let mut connections = network.active_connections().await?;
+    apply_firewall_zones(firewall, bridges, &mut connections).await?;
 
     let mut view = None;
     let mut services = HashMap::new();
@@ -123,6 +126,7 @@ mod tests {
             firewall,
             &MockNetwork::default(),
             authority,
+            &BridgePorts::new(),
             "public",
         ))
         .expect("loads")

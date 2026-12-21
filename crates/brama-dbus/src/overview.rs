@@ -1,9 +1,34 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Reads everything the «Overview» shows, within the current access level.
 
+use std::collections::HashMap;
+
 use brama_core::{ConnectionKind, NetConnection, Overview};
 
 use crate::{AuthorityBackend, FirewallBackend, NetworkBackend, Result, SystemdBackend};
+
+/// The bridge of every interface that is a port of one, both by name, as
+/// `brama_sys::bridge_ports` reads them.
+pub type BridgePorts = HashMap<String, String>;
+
+/// Fills in what NetworkManager does not know: the bridge of a port, and the
+/// zone firewalld applies. Every screen gets the zones from here.
+pub(crate) async fn apply_firewall_zones<F: FirewallBackend>(
+    firewall: &F,
+    bridges: &BridgePorts,
+    connections: impl IntoIterator<Item = &mut NetConnection>,
+) -> Result<()> {
+    for connection in connections {
+        let Some(interface) = &connection.interface else {
+            continue;
+        };
+        connection.bridge = bridges.get(interface).cloned();
+        // The zone of a port is ignored: its packets come in on the bridge.
+        let filtered = connection.bridge.as_ref().unwrap_or(interface);
+        connection.effective_zone = firewall.zone_of_interface(filtered).await?;
+    }
+    Ok(())
+}
 
 /// Full re-read of the overview state.
 ///
@@ -18,6 +43,7 @@ pub async fn load_overview<F, N, A, S>(
     network: &N,
     authority: &A,
     systemd: &S,
+    bridges: &BridgePorts,
     ufw_conf: Option<&str>,
 ) -> Result<Overview>
 where
@@ -41,11 +67,7 @@ where
         .filter(|c| c.kind != ConnectionKind::Loopback)
         .collect();
 
-    for connection in primary.iter_mut().chain(others.iter_mut()) {
-        if let Some(interface) = &connection.interface {
-            connection.effective_zone = firewall.zone_of_interface(interface).await?;
-        }
-    }
+    apply_firewall_zones(firewall, bridges, primary.iter_mut().chain(&mut others)).await?;
 
     let primary_zone = primary.as_ref().and_then(|c| c.effective_zone.clone());
     let allowed = match primary_zone {
@@ -82,18 +104,18 @@ pub struct ActiveNetworks {
 /// Reads the active connections and the zones firewalld applies to them.
 /// Only `info` methods of firewalld and NetworkManager properties: it never
 /// needs a password, so the background process may call it.
-pub async fn load_connections<F, N>(firewall: &F, network: &N) -> Result<ActiveNetworks>
+pub async fn load_connections<F, N>(
+    firewall: &F,
+    network: &N,
+    bridges: &BridgePorts,
+) -> Result<ActiveNetworks>
 where
     F: FirewallBackend,
     N: NetworkBackend,
 {
     let default_zone = Some(firewall.default_zone().await?).filter(|z| !z.is_empty());
     let mut connections = network.active_connections().await?;
-    for connection in &mut connections {
-        if let Some(interface) = &connection.interface {
-            connection.effective_zone = firewall.zone_of_interface(interface).await?;
-        }
-    }
+    apply_firewall_zones(firewall, bridges, &mut connections).await?;
     Ok(ActiveNetworks {
         connections,
         default_zone,
@@ -104,7 +126,7 @@ where
 mod tests {
     use super::*;
     use crate::mock::{MockAuthority, MockFirewall, MockNetwork, MockSystemd};
-    use brama_core::{AccessLevel, Allowed, NetConnection, ZoneTarget};
+    use brama_core::{AccessLevel, Allowed, NetConnection, ZoneOrigin, ZoneTarget, zone_users};
     use futures_executor::block_on;
 
     fn eth(uuid: &str, interface: &str, zone: Option<&str>) -> NetConnection {
@@ -113,6 +135,7 @@ mod tests {
             name: uuid.into(),
             kind: ConnectionKind::Ethernet,
             interface: Some(interface.into()),
+            bridge: None,
             configured_zone: zone.map(Into::into),
             effective_zone: None,
             external: false,
@@ -145,7 +168,8 @@ mod tests {
     #[test]
     fn background_reads_info_only() {
         let (firewall, network) = setup();
-        let state = block_on(load_connections(&firewall, &network)).expect("loads");
+        let state =
+            block_on(load_connections(&firewall, &network, &BridgePorts::new())).expect("loads");
         assert_eq!(state.default_zone.as_deref(), Some("public"));
         let zones: Vec<_> = state
             .connections
@@ -159,6 +183,66 @@ mod tests {
         assert_eq!(firewall.config_info_calls(), 0, "no config.info call");
     }
 
+    /// LXD's bridge is bound to `trusted` in firewalld and a virtual machine
+    /// is plugged into it; NetworkManager only shows both. «Overview» and
+    /// «Zones» read the same zone for each connection.
+    #[test]
+    fn bridge_bound_in_firewalld() {
+        let (firewall, network) = setup();
+        firewall.set_interface_zone("br0", "trusted");
+        // Has no effect on a port.
+        firewall.set_interface_zone("tap0", "work");
+        let external = |interface: &str| NetConnection {
+            kind: ConnectionKind::Bridge,
+            external: true,
+            ..eth(interface, interface, None)
+        };
+        network.set_connections(
+            Some("a"),
+            vec![
+                eth("a", "eth0", Some("home")),
+                external("br0"),
+                external("tap0"),
+            ],
+        );
+        let bridges = BridgePorts::from([("tap0".to_owned(), "br0".to_owned())]);
+        let authority = MockAuthority::server_policy();
+        let o = block_on(load_overview(
+            &firewall,
+            &network,
+            &authority,
+            &MockSystemd::default(),
+            &bridges,
+            None,
+        ))
+        .expect("loads");
+        let zones = block_on(crate::load_zone(
+            &firewall, &network, &authority, &bridges, "trusted",
+        ))
+        .expect("loads");
+
+        let expected = [
+            ("a", "home", ZoneOrigin::NetworkManager),
+            ("br0", "trusted", ZoneOrigin::Firewalld),
+            ("tap0", "trusted", ZoneOrigin::BridgePort("br0".into())),
+        ];
+        for (uuid, zone, origin) in expected {
+            let wanted = Some((zone.to_owned(), origin));
+            let overview = o.connection(uuid).expect("in the overview");
+            assert_eq!(overview.zone(Some("public")), wanted, "{uuid}");
+            let listed = zones.connections.iter().find(|c| c.uuid == uuid);
+            assert_eq!(listed, Some(overview), "{uuid}: both screens agree");
+        }
+        let users: Vec<_> = zone_users(&zones.connections, "trusted", Some("public"))
+            .into_iter()
+            .map(|u| u.name)
+            .collect();
+        assert_eq!(users, ["br0", "tap0"]);
+        assert!(zone_users(&zones.connections, "public", Some("public")).is_empty());
+        // Neither is a network of the user's: no warning.
+        assert!(o.warnings().is_empty());
+    }
+
     #[test]
     fn locked_reads_no_zone_contents() {
         let (firewall, network) = setup();
@@ -168,6 +252,7 @@ mod tests {
             &network,
             &authority,
             &MockSystemd::default(),
+            &BridgePorts::new(),
             None,
         ))
         .expect("loads");
@@ -194,6 +279,7 @@ mod tests {
             &network,
             &authority,
             &MockSystemd::default(),
+            &BridgePorts::new(),
             None,
         ))
         .expect("loads");
@@ -213,6 +299,7 @@ mod tests {
             &network,
             &authority,
             &MockSystemd::default(),
+            &BridgePorts::new(),
             None,
         ))
         .expect("loads");
@@ -226,6 +313,7 @@ mod tests {
             &network,
             &authority,
             &MockSystemd::default(),
+            &BridgePorts::new(),
             None,
         ))
         .expect("loads");
@@ -243,6 +331,7 @@ mod tests {
             &network,
             &MockAuthority::desktop_policy(),
             &MockSystemd::default(),
+            &BridgePorts::new(),
             None,
         ))
         .expect("loads");
@@ -254,6 +343,7 @@ mod tests {
             &network,
             &MockAuthority::desktop_policy(),
             &MockSystemd::default(),
+            &BridgePorts::new(),
             None,
         ))
         .expect("loads");
@@ -270,6 +360,7 @@ mod tests {
             &network,
             &MockAuthority::desktop_policy(),
             &MockSystemd::default(),
+            &BridgePorts::new(),
             None,
         ))
         .expect("loads");
@@ -293,7 +384,12 @@ mod tests {
         let authority = MockAuthority::server_policy();
         let read = |systemd: &MockSystemd, conf: Option<&str>| {
             block_on(load_overview(
-                &firewall, &network, &authority, systemd, conf,
+                &firewall,
+                &network,
+                &authority,
+                systemd,
+                &BridgePorts::new(),
+                conf,
             ))
             .expect("loads")
             .ufw_active

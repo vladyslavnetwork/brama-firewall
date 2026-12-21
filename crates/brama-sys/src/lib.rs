@@ -23,7 +23,7 @@ use std::collections::{HashMap, HashSet};
 use brama_core::{Interface, Listener, Socket};
 
 pub use cgroup::{CgroupPaths, owner};
-pub use interfaces::{RawInterface, interfaces};
+pub use interfaces::{RawInterface, bridge_ports, interfaces};
 pub use processes::{own_processes, user_names};
 pub use services::PortNames;
 pub use sockets::{RawSocket, listening_sockets};
@@ -86,6 +86,7 @@ impl Reader {
             .iter()
             .map(|i| (i.index, i.name.clone()))
             .collect();
+        let mut bridges = interfaces::ports(&raw_interfaces);
         let uid = current_uid();
         let own: HashSet<u32> = sockets
             .iter()
@@ -139,6 +140,7 @@ impl Reader {
             interfaces: raw_interfaces
                 .into_iter()
                 .map(|i| Interface {
+                    bridge: bridges.remove(&i.name),
                     name: i.name,
                     loopback: i.loopback,
                     up: i.up,

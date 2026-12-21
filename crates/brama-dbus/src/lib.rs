@@ -31,7 +31,7 @@ pub use firewall::{
 pub use listeners::{ServiceCache, load_firewall_state};
 pub use log_denied::{LOG_DENIED_VALUES, runtime_only_rules};
 pub use network::{NetworkBackend, NetworkEvent, NetworkManager};
-pub use overview::{ActiveNetworks, load_connections, load_overview};
+pub use overview::{ActiveNetworks, BridgePorts, load_connections, load_overview};
 pub use portal::request_background;
 pub use systemd::{Systemd, SystemdBackend};
 pub use zones::{ZoneData, load_zone};

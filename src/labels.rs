@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Human names for technical values.
 
-use brama_core::{ConnectionKind, ZoneChoice, ZoneTarget};
+use brama_core::{ConnectionKind, ZoneChoice, ZoneOrigin, ZoneTarget};
 use gettextrs::gettext;
 use gtk::glib;
 
@@ -41,6 +41,22 @@ pub fn external_kind(kind: &ConnectionKind) -> String {
     match kind {
         ConnectionKind::Bridge => gettext("External bridge"),
         _ => gettext("External connection"),
+    }
+}
+
+/// Why a connection is in its zone, when that needs a word; `None` when the
+/// zone was simply chosen in NetworkManager.
+pub fn zone_origin(origin: &ZoneOrigin) -> Option<String> {
+    match origin {
+        ZoneOrigin::NetworkManager => None,
+        ZoneOrigin::DefaultZone => Some(gettext("no zone chosen, so the default zone applies")),
+        ZoneOrigin::Firewalld => Some(gettext("assigned in firewalld")),
+        ZoneOrigin::Unbound => Some(gettext(
+            "in no zone, so the rules of the default zone apply",
+        )),
+        ZoneOrigin::BridgePort(bridge) => {
+            Some(gettext("port of the bridge {bridge}").replace("{bridge}", bridge))
+        }
     }
 }
 
