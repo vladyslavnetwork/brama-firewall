@@ -248,6 +248,117 @@ impl Visibility {
         let mut worst = self.interfaces.iter().filter(is_worst).peekable();
         worst.peek().is_some() && worst.all(|v| v.path != Path::Direct)
     }
+
+    /// Takes in the verdict of another socket of the same group: the worst
+    /// of both, for every interface and as a whole.
+    fn merge(&mut self, other: Visibility) {
+        for verdict in other.interfaces {
+            let same = self
+                .interfaces
+                .iter_mut()
+                .find(|v| v.interface == verdict.interface && v.path == verdict.path);
+            match same {
+                Some(own) if own.exposure < verdict.exposure => *own = verdict,
+                Some(_) => {}
+                None => self.interfaces.push(verdict),
+            }
+        }
+        self.interfaces.sort_by_key(|v| v.path);
+        if other.exposure > self.exposure {
+            self.exposure = other.exposure;
+            self.reason = other.reason;
+        }
+    }
+}
+
+/// Whose socket it is, as far as that is known.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+enum Holder {
+    Process(u32),
+    /// Someone else's socket: the process is not known, its unit is.
+    Unit(u32, String),
+    /// Nothing is known, so nothing says two such sockets belong together.
+    Socket(u32),
+}
+
+/// What makes sockets one row: the program, protocol, address and port.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ListenerKey {
+    protocol: Protocol,
+    address: IpAddr,
+    port: u16,
+    holder: Holder,
+}
+
+impl Listener {
+    pub fn key(&self) -> ListenerKey {
+        let holder = match (&self.process, &self.owner.unit) {
+            (Some(process), _) => Holder::Process(process.pid),
+            (None, Some(unit)) => Holder::Unit(self.uid, unit.clone()),
+            (None, None) => Holder::Socket(self.inode),
+        };
+        ListenerKey {
+            protocol: self.socket.protocol,
+            address: self.socket.address,
+            port: self.socket.port,
+            holder,
+        }
+    }
+}
+
+/// Sockets of one program that differ only in the interface, as a program
+/// opens them when it needs one per interface (wsdd, mDNS).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListenerGroup {
+    /// The first socket stands for the group.
+    pub first: Listener,
+    /// How many sockets there are, the first included.
+    pub sockets: usize,
+    /// The interfaces they are bound to, sorted; empty when at least one is
+    /// bound to none, as it is not limited to an interface.
+    pub devices: Vec<String>,
+    /// The worst verdict of all of them: reachable when any one is.
+    pub visibility: Visibility,
+}
+
+/// Puts the sockets that are the same to the user into one group each, in
+/// the order of their first sockets.
+pub fn group_listeners(
+    listeners: &[Listener],
+    interfaces: &[Interface],
+    firewall: &FirewallState,
+) -> Vec<ListenerGroup> {
+    let mut groups: Vec<ListenerGroup> = Vec::new();
+    let mut unbound: Vec<bool> = Vec::new();
+    let mut index: HashMap<ListenerKey, usize> = HashMap::new();
+    for listener in listeners {
+        let seen = visibility(&listener.socket, interfaces, firewall);
+        let at = *index.entry(listener.key()).or_insert_with(|| {
+            groups.push(ListenerGroup {
+                first: listener.clone(),
+                sockets: 0,
+                devices: Vec::new(),
+                visibility: seen.clone(),
+            });
+            unbound.push(false);
+            groups.len() - 1
+        });
+        let group = &mut groups[at];
+        group.sockets += 1;
+        group.visibility.merge(seen);
+        match &listener.socket.device {
+            Some(device) => group.devices.push(device.clone()),
+            None => unbound[at] = true,
+        }
+    }
+    for (group, unbound) in groups.iter_mut().zip(unbound) {
+        if unbound {
+            group.devices.clear();
+        }
+        group.devices.sort();
+        group.devices.dedup();
+    }
+    groups
 }
 
 /// The interfaces traffic can reach the socket from, direct ones first;
@@ -1172,6 +1283,124 @@ mod tests {
         // Through the bridge the port is as reachable as the bridge.
         trusted(&mut fw, "dummy0");
         assert_eq!(visibility(&s, &ifaces, &fw).exposure, Exposure::Exposed);
+    }
+
+    fn listener(inode: u32, socket: Socket, pid: Option<u32>, unit: Option<&str>) -> Listener {
+        Listener {
+            socket,
+            uid: 1000,
+            user: None,
+            inode,
+            owner: Owner {
+                unit: unit.map(str::to_owned),
+                app_id: None,
+            },
+            process: pid.map(|pid| Process {
+                pid,
+                name: "python3".into(),
+            }),
+        }
+    }
+
+    fn on(device: &str, address: &str, port: u16) -> Socket {
+        Socket {
+            device: Some(device.into()),
+            ..socket(address, port, Protocol::Udp)
+        }
+    }
+
+    /// wsdd: one socket of the same address and port for every interface.
+    #[test]
+    fn same_sockets_are_one_group() {
+        let fw = firewall();
+        let ws = || socket("239.255.255.250", 3702, Protocol::Udp);
+        let unit = Some("gvfs-daemon.service");
+        let listeners = [
+            listener(1, ws(), Some(7), unit),
+            listener(2, ws(), Some(7), unit),
+            listener(3, ws(), Some(7), unit),
+            // Another port, protocol, address or process is another row.
+            listener(
+                4,
+                socket("239.255.255.250", 3703, Protocol::Udp),
+                Some(7),
+                unit,
+            ),
+            listener(
+                5,
+                socket("239.255.255.250", 3702, Protocol::Tcp),
+                Some(7),
+                unit,
+            ),
+            listener(6, socket("0.0.0.0", 3702, Protocol::Udp), Some(7), unit),
+            listener(7, ws(), Some(8), unit),
+            // Of another user: by the unit, or not at all.
+            listener(8, ws(), None, Some("a.service")),
+            listener(9, ws(), None, Some("a.service")),
+            listener(10, ws(), None, None),
+            listener(11, ws(), None, None),
+        ];
+        let groups = group_listeners(&listeners, &interfaces(), &fw);
+        let seen: Vec<_> = groups.iter().map(|g| (g.first.inode, g.sockets)).collect();
+        assert_eq!(
+            seen,
+            [
+                (1, 3),
+                (4, 1),
+                (5, 1),
+                (6, 1),
+                (7, 1),
+                (8, 2),
+                (10, 1),
+                (11, 1)
+            ]
+        );
+        assert!(groups.iter().all(|g| g.devices.is_empty()));
+        let sockets: usize = groups.iter().map(|g| g.sockets).sum();
+        assert_eq!(sockets, listeners.len(), "no socket is lost");
+    }
+
+    #[test]
+    fn group_verdict_is_the_worst() {
+        let mut fw = firewall();
+        trusted(&mut fw, "dummy0");
+        let blocked = || listener(1, on("enp5s0", "0.0.0.0", 8000), Some(7), None);
+        let exposed = || listener(2, on("dummy0", "0.0.0.0", 8000), Some(7), None);
+        let gone = || listener(3, on("wlan9", "0.0.0.0", 8000), Some(7), None);
+        let orders = [
+            [blocked(), exposed(), gone()],
+            [gone(), exposed(), blocked()],
+            [exposed(), gone(), blocked()],
+        ];
+        for listeners in orders {
+            let groups = group_listeners(&listeners, &interfaces(), &fw);
+            assert_eq!(groups.len(), 1);
+            let group = &groups[0];
+            assert_eq!(group.sockets, 3);
+            assert_eq!(group.devices, ["dummy0", "enp5s0", "wlan9"]);
+            assert_eq!(group.visibility.exposure, Exposure::Exposed);
+            assert_eq!(group.visibility.reason, None);
+            assert!(!group.visibility.only_routed());
+            // Every interface keeps its own verdict.
+            let verdict = |name: &str| {
+                let found = group
+                    .visibility
+                    .interfaces
+                    .iter()
+                    .find(|v| v.interface == name);
+                found.map(|v| v.exposure)
+            };
+            assert_eq!(verdict("enp5s0"), Some(Exposure::Blocked));
+            assert_eq!(verdict("dummy0"), Some(Exposure::Exposed));
+        }
+
+        // Not limited to an interface as soon as one socket is not.
+        let any = listener(4, socket("0.0.0.0", 8000, Protocol::Udp), Some(7), None);
+        let groups = group_listeners(&[blocked(), any], &interfaces(), &fw);
+        assert_eq!(groups.len(), 1);
+        assert!(groups[0].devices.is_empty());
+        assert_eq!(groups[0].visibility.interfaces.len(), 2);
+        assert_eq!(groups[0].visibility.exposure, Exposure::Exposed);
     }
 
     #[test]

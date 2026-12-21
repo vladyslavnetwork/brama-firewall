@@ -686,10 +686,13 @@ impl BramaJournalPage {
         let Some(snapshot) = snapshot.as_ref() else {
             return Vec::new();
         };
+        let mut seen = HashSet::new();
         let listeners: Vec<_> = snapshot
             .listeners
             .iter()
             .filter(|l| group.reaches(l))
+            // One row for the sockets a program opens per interface.
+            .filter(|l| seen.insert(l.key()))
             .collect();
         if listeners.is_empty() {
             let row = adw::ActionRow::builder()

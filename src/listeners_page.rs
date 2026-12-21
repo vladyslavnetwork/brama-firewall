@@ -16,8 +16,8 @@ use std::time::Duration;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use brama_core::{
-    AccessLevel, Exposure, FirewallState, InterfaceVerdict, Listener, ListenerFix, Path, Reason,
-    Visibility, ZoneItem, also_closed, visibility,
+    AccessLevel, Exposure, FirewallState, InterfaceVerdict, Listener, ListenerFix, ListenerGroup,
+    ListenerKey, Path, Reason, ZoneItem, also_closed, group_listeners,
 };
 use brama_sys::Snapshot;
 use gettextrs::{gettext, ngettext};
@@ -30,6 +30,8 @@ use crate::labels;
 const RELOAD_DELAY: Duration = Duration::from_millis(150);
 /// Sockets are re-read this often while the page is shown.
 pub const SOCKET_POLL: Duration = Duration::from_secs(5);
+/// How many interfaces of a group its subtitle names.
+const DEVICES_SHOWN: usize = 3;
 /// See the overview: the page locks itself quietly when the retained
 /// authorization expires.
 const UNLOCKED_RECHECK: Duration = Duration::from_secs(10);
@@ -68,8 +70,8 @@ mod imp {
         pub snapshot: RefCell<Option<Snapshot>>,
         pub rendered: RefCell<Option<Data>>,
         pub rows: RefCell<Vec<(adw::PreferencesGroup, gtk::Widget)>>,
-        /// Sockets (by inode) whose row the user opened.
-        pub expanded: RefCell<HashSet<u32>>,
+        /// Rows the user opened.
+        pub expanded: RefCell<HashSet<ListenerKey>>,
         /// Names of installed applications by desktop file ID.
         pub apps: RefCell<Option<HashMap<String, String>>>,
         pub busy: Cell<bool>,
@@ -293,11 +295,17 @@ impl BramaListenersPage {
 
         let own_uid = brama_sys::current_uid();
         let mut counts: HashMap<Exposure, u32> = HashMap::new();
-        for listener in &data.snapshot.listeners {
-            let seen = visibility(&listener.socket, &data.snapshot.interfaces, &data.firewall);
-            *counts.entry(seen.exposure).or_default() += 1;
-            let group = self.group(seen.exposure);
-            let row = self.listener_row(listener, &seen, own_uid, &data);
+        let listeners = group_listeners(
+            &data.snapshot.listeners,
+            &data.snapshot.interfaces,
+            &data.firewall,
+        );
+        for listener in &listeners {
+            let exposure = listener.visibility.exposure;
+            // Sockets, not rows: a row may stand for several.
+            *counts.entry(exposure).or_default() += socket_count(listener);
+            let group = self.group(exposure);
+            let row = self.listener_row(listener, own_uid, &data);
             group.add(&row);
             imp.rows.borrow_mut().push((group, row.upcast()));
         }
@@ -312,10 +320,7 @@ impl BramaListenersPage {
             let group = self.group(exposure);
             let count = counts.get(&exposure).copied().unwrap_or(0);
             group.set_visible(count > 0);
-            group.set_description(Some(
-                &ngettext("{count} socket", "{count} sockets", count)
-                    .replace("{count}", &count.to_string()),
-            ));
+            group.set_description(Some(&sockets_text(count)));
         }
         let locked = data.access == AccessLevel::Locked;
         imp.unknown_group.set_title(&if locked {
@@ -341,30 +346,26 @@ impl BramaListenersPage {
         }
     }
 
-    fn listener_row(
-        &self,
-        listener: &Listener,
-        seen: &Visibility,
-        own_uid: u32,
-        data: &Data,
-    ) -> adw::ExpanderRow {
+    fn listener_row(&self, group: &ListenerGroup, own_uid: u32, data: &Data) -> adw::ExpanderRow {
+        let listener = &group.first;
+        let seen = &group.visibility;
         let (title, title_is_unit) = self.title(listener, own_uid);
         let row = adw::ExpanderRow::builder()
             .title(title)
-            .subtitle(subtitle(listener, seen, title_is_unit))
+            .subtitle(subtitle(group, title_is_unit))
             .use_markup(false)
             .build();
-        let inode = listener.inode;
-        row.set_expanded(self.imp().expanded.borrow().contains(&inode));
+        let key = listener.key();
+        row.set_expanded(self.imp().expanded.borrow().contains(&key));
         row.connect_expanded_notify(glib::clone!(
             #[weak(rename_to = page)]
             self,
             move |row| {
                 let mut expanded = page.imp().expanded.borrow_mut();
                 if row.is_expanded() {
-                    expanded.insert(inode);
+                    expanded.insert(key.clone());
                 } else {
-                    expanded.remove(&inode);
+                    expanded.remove(&key);
                 }
             }
         ));
@@ -672,16 +673,40 @@ fn path_heading(path: Path, also: bool) -> adw::ActionRow {
     row
 }
 
+fn socket_count(group: &ListenerGroup) -> u32 {
+    u32::try_from(group.sockets).unwrap_or(u32::MAX)
+}
+
+fn sockets_text(count: u32) -> String {
+    ngettext("{count} socket", "{count} sockets", count).replace("{count}", &count.to_string())
+}
+
 /// `0.0.0.0:22/tcp · root · ssh.socket`.
-fn subtitle(listener: &Listener, seen: &Visibility, title_is_unit: bool) -> String {
+fn subtitle(group: &ListenerGroup, title_is_unit: bool) -> String {
+    let listener = &group.first;
+    let seen = &group.visibility;
     let mut parts = vec![listener.socket.to_string()];
     // «Visible from the network» must not read as «visible to the Internet»
     // when only a routed path lets it in.
     if seen.exposure > Exposure::Blocked && seen.only_routed() {
         parts.push(gettext("through routing only"));
     }
-    if let Some(device) = &listener.socket.device {
-        parts.push(gettext("only on {interface}").replace("{interface}", device));
+    match group.devices.as_slice() {
+        [] if group.sockets > 1 => parts.push(sockets_text(socket_count(group))),
+        [] => {}
+        [device] => parts.push(gettext("only on {interface}").replace("{interface}", device)),
+        devices => {
+            // The opened row lists all of them.
+            let mut shown = devices[..devices.len().min(DEVICES_SHOWN)].join(", ");
+            if devices.len() > DEVICES_SHOWN {
+                shown.push_str(", …");
+            }
+            parts.push(
+                gettext("on {interfaces} ({count})")
+                    .replace("{interfaces}", &shown)
+                    .replace("{count}", &devices.len().to_string()),
+            );
+        }
     }
     parts.push(
         listener
@@ -740,13 +765,13 @@ pub fn exposed_count(
     if access == AccessLevel::Locked {
         return None;
     }
+    // The same sockets as in the section «Visible from the network».
+    let groups = group_listeners(&snapshot.listeners, &snapshot.interfaces, firewall);
     Some(
-        snapshot
-            .listeners
+        groups
             .iter()
-            .filter(|l| {
-                visibility(&l.socket, &snapshot.interfaces, firewall).exposure == Exposure::Exposed
-            })
-            .count(),
+            .filter(|g| g.visibility.exposure == Exposure::Exposed)
+            .map(|g| g.sockets)
+            .sum(),
     )
 }

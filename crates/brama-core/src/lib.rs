@@ -24,8 +24,9 @@ pub use journal::{
 };
 pub use layered::{LayerState, Layered};
 pub use listeners::{
-    Exposure, FirewallState, Interface, InterfaceVerdict, Listener, ListenerFix, Owner, Path,
-    Process, Reason, ServicePorts, Socket, Visibility, also_closed, visibility,
+    Exposure, FirewallState, Interface, InterfaceVerdict, Listener, ListenerFix, ListenerGroup,
+    ListenerKey, Owner, Path, Process, Reason, ServicePorts, Socket, Visibility, also_closed,
+    group_listeners, visibility,
 };
 pub use network::{ConnectionKind, NetConnection, TRUSTED_ZONE, ZoneOrigin};
 pub use overview::{Banner, Overview, Warning};
