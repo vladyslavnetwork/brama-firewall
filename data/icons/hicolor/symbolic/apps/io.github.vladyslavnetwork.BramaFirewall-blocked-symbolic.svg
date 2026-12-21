@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path class="error" fill="#2e3436" fill-rule="evenodd" d="M8 .5 2 2.6v5C2 11.400 4.400 14.200 8 15.500c3.600-1.300 6-4.100 6-7.900v-5zM5.600 4.300 4.500 5.400 6.900 7.800 4.500 10.200l1.100 1.100L8 8.900l2.400 2.400 1.100-1.100L9.100 7.800l2.400-2.400-1.100-1.100L8 6.700z"/>
+</svg>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Placeholder icon. SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <path fill="#2e3436" d="M1 2h14v13H10V9a2 2 0 0 0-4 0v6H1zm2 2v2h2V4zm4 0v2h2V4zm4 0v2h2V4z"/>
+  <path fill="#2e3436" fill-rule="evenodd" d="M8 .5 2 2.6v5C2 11.400 4.400 14.200 8 15.500c3.600-1.300 6-4.100 6-7.900v-5zM5 11.500V7a3 3 0 0 1 6 0v4.500zM7.500 4.500v7h1v-7z"/>
 </svg>
