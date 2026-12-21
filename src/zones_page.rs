@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The «Zones» page.
+//! «Networks & Protection»: what each type of network (a zone of firewalld)
+//! lets in, and the rules of the user's own.
 //!
 //! Like the overview, it shows only what a full re-read after a signal
 //! returned, and reads within the access level checked without interaction.
@@ -15,16 +16,18 @@ use std::time::Duration;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use brama_core::{
-    AccessLevel, COMMON_SERVICES, LayerState, Port, PortError, Presence, Protocol, ZoneAction,
-    ZoneChoice, ZoneItem, ZoneSelection, ZoneTarget, other_zones, zone_users,
+    AccessLevel, COMMON_SERVICES, LayerState, OwnRule, Port, PortError, Presence, Protocol,
+    ZoneAction, ZoneChoice, ZoneItem, ZoneSelection, ZoneTarget, other_zones, zone_users,
 };
 use brama_dbus::{FirewallBackend, ServiceInfo, ZoneData};
 use gettextrs::gettext;
 use gtk::glib;
 
-use crate::actions::TEMPORARY_SECONDS;
+use crate::actions::{self, Host, TEMPORARY_SECONDS};
 use crate::backends::Backends;
 use crate::labels;
+use crate::service_dialogs::port_error;
+use crate::{rule_dialogs, service_dialogs, service_page};
 
 const RELOAD_DELAY: Duration = Duration::from_millis(150);
 /// See the overview: the page locks itself quietly when the retained
@@ -48,7 +51,7 @@ mod imp {
         #[template_child]
         pub trusted_warning: TemplateChild<gtk::Label>,
         #[template_child]
-        pub zone_users: TemplateChild<gtk::Label>,
+        pub users_group: TemplateChild<adw::PreferencesGroup>,
         #[template_child]
         pub read_only_note: TemplateChild<gtk::Label>,
         #[template_child]
@@ -61,6 +64,12 @@ mod imp {
         pub services_group: TemplateChild<adw::PreferencesGroup>,
         #[template_child]
         pub add_service_button: TemplateChild<gtk::Button>,
+        #[template_child]
+        pub limited_group: TemplateChild<adw::PreferencesGroup>,
+        #[template_child]
+        pub blocked_group: TemplateChild<adw::PreferencesGroup>,
+        #[template_child]
+        pub block_button: TemplateChild<gtk::Button>,
         #[template_child]
         pub ports_group: TemplateChild<adw::PreferencesGroup>,
         #[template_child]
@@ -78,7 +87,10 @@ mod imp {
         pub rows: RefCell<Vec<(adw::PreferencesGroup, gtk::Widget)>>,
         /// Set while widgets are changed from code, not by the user.
         pub rendering: Cell<bool>,
-        pub busy: Cell<bool>,
+        /// Services of the user's own, as far as known.
+        pub own: RefCell<Vec<String>>,
+        /// «Virtual Networks» was opened.
+        pub virtual_open: Cell<bool>,
         pub reload_scheduled: Cell<bool>,
         pub loading: Cell<bool>,
         pub reload_again: Cell<bool>,
@@ -130,7 +142,20 @@ mod imp {
             self.unlock_button.connect_clicked(glib::clone!(
                 #[weak]
                 obj,
-                move |_| obj.unlock()
+                move |_| {
+                    if let Some(backends) = obj.backends() {
+                        actions::unlock(obj.host(), backends);
+                    }
+                }
+            ));
+            self.block_button.connect_clicked(glib::clone!(
+                #[weak]
+                obj,
+                move |_| {
+                    if let (Some(backends), Some(selection)) = (obj.backends(), obj.selection()) {
+                        rule_dialogs::block(&obj.host(), &backends, None, Some(selection.zone()));
+                    }
+                }
             ));
             self.add_port_button.connect_clicked(glib::clone!(
                 #[weak]
@@ -190,6 +215,20 @@ impl BramaZonesPage {
 
     fn selection(&self) -> Option<ZoneSelection> {
         self.imp().selection.borrow().clone()
+    }
+
+    /// Shows what a change did, whatever happened; the rows are built anew
+    /// even when nothing changed, to undo the switch the user moved.
+    fn host(&self) -> Host {
+        Host::new(self, |page: &Self| {
+            page.imp().rendered.replace(None);
+            page.reload();
+        })
+    }
+
+    /// Selects a zone from outside: a link of another page.
+    pub fn show_zone(&self, zone: &str) {
+        self.select(ZoneSelection::from_zone(zone));
     }
 
     fn select(&self, selection: ZoneSelection) {
@@ -264,13 +303,30 @@ impl BramaZonesPage {
                     &zone,
                 )
                 .await;
+                // Only after unlocking firewalld tells which services are
+                // the user's; what was known stays until then.
+                let own = match &result {
+                    Ok(data) if data.access == AccessLevel::Unlocked => {
+                        brama_dbus::own_services(&backends.firewall, &backends.services)
+                            .await
+                            .ok()
+                    }
+                    _ => None,
+                };
                 let imp = page.imp();
                 imp.loading.set(false);
+                if let Some(own) = own
+                    && *imp.own.borrow() != own
+                {
+                    imp.own.replace(own);
+                    imp.rendered.replace(None);
+                }
                 match result {
                     Ok(data) => page.render(data),
-                    Err(err) => page.toast(
-                        &gettext("Could not read the zone: {error}")
-                            .replace("{error}", &err.to_string()),
+                    Err(err) => actions::tell_failure(
+                        &page,
+                        &gettext("Could not read the rules: {error}"),
+                        &err,
                     ),
                 }
                 if imp.reload_again.replace(false) {
@@ -332,19 +388,26 @@ impl BramaZonesPage {
         };
         imp.zone_title.set_label(&title);
         let target = data.view.as_ref().map(|v| v.runtime.target);
-        imp.zone_target
-            .set_label(&target.map(labels::target).unwrap_or_default());
-        imp.zone_target.set_visible(target.is_some());
+        let mut about = Vec::new();
+        if let ZoneSelection::Choice(choice) = &selection {
+            about.push(labels::zone_explanation(*choice));
+        }
+        // The usual «everything else is refused» is part of that.
+        if let Some(target) = target.filter(|t| !editable || *t != ZoneTarget::Default) {
+            about.push(labels::target(target));
+        }
+        imp.zone_target.set_label(&about.join("\n"));
+        imp.zone_target.set_visible(!about.is_empty());
         imp.trusted_warning
             .set_visible(target == Some(ZoneTarget::Accept) || selection.zone() == "trusted");
-        imp.zone_users
-            .set_label(&users_text(&data, selection.zone()));
         imp.read_only_note.set_visible(!editable);
 
         // Rules.
         for (group, row) in imp.rows.take() {
             group.remove(&row);
         }
+        self.render_users(&data, selection.zone());
+        imp.block_button.set_visible(editable);
         imp.add_service_button.set_visible(editable);
         imp.add_port_button.set_visible(editable);
         match &data.view {
@@ -372,9 +435,17 @@ impl BramaZonesPage {
                         }
                     }
                 }
+                if editable {
+                    // Also those that are off, or they would be lost sight of.
+                    for own in imp.own.borrow().iter() {
+                        if !services.iter().any(|(s, _)| s == own) {
+                            services.push((own.clone(), None));
+                        }
+                    }
+                }
                 if services.is_empty() {
                     let row = adw::ActionRow::builder()
-                        .title(gettext("No services allowed"))
+                        .title(gettext("No services are open"))
                         .css_classes(["dim-label"])
                         .build();
                     self.add_row(&imp.services_group, row.upcast());
@@ -392,7 +463,7 @@ impl BramaZonesPage {
                 let ports = view.ports();
                 if ports.is_empty() {
                     let row = adw::ActionRow::builder()
-                        .title(gettext("No ports opened"))
+                        .title(gettext("No ports are open"))
                         .css_classes(["dim-label"])
                         .build();
                     self.add_row(&imp.ports_group, row.upcast());
@@ -400,6 +471,29 @@ impl BramaZonesPage {
                 for (port, presence) in ports {
                     let row = self.port_row(&selection, port, presence);
                     self.add_row(&imp.ports_group, row);
+                }
+
+                let (blocked, limited): (Vec<_>, Vec<_>) = view
+                    .own_rules()
+                    .into_iter()
+                    .partition(|(rule, _)| matches!(rule, OwnRule::Block { .. }));
+                imp.limited_group.set_visible(!limited.is_empty());
+                for (rule, presence) in limited {
+                    let row = self.rule_row(&selection, rule, presence, &data);
+                    self.add_row(&imp.limited_group, row);
+                }
+                imp.blocked_group
+                    .set_visible(editable || !blocked.is_empty());
+                if editable && blocked.is_empty() {
+                    let row = adw::ActionRow::builder()
+                        .title(gettext("No addresses are blocked"))
+                        .css_classes(["dim-label"])
+                        .build();
+                    self.add_row(&imp.blocked_group, row.upcast());
+                }
+                for (rule, presence) in blocked {
+                    let row = self.rule_row(&selection, rule, presence, &data);
+                    self.add_row(&imp.blocked_group, row);
                 }
 
                 let advanced = advanced_rows(&view.runtime);
@@ -416,6 +510,161 @@ impl BramaZonesPage {
     fn add_row(&self, group: &adw::PreferencesGroup, row: gtk::Widget) {
         group.add(&row);
         self.imp().rows.borrow_mut().push((group.clone(), row));
+    }
+
+    /// The networks in the zone: the user's one by one, the others folded.
+    fn render_users(&self, data: &ZoneData, zone: &str) {
+        let imp = self.imp();
+        let group = &imp.users_group;
+        let users = zone_users(&data.connections, zone, data.default_zone.as_deref());
+        let (own, virtual_ones): (Vec<_>, Vec<_>) = users.into_iter().partition(|u| u.users);
+        let subtitle = |user: &brama_core::ZoneUser| {
+            labels::zone_origin(&user.origin)
+                .map(|origin| crate::failure::sentence(&origin))
+                .unwrap_or_default()
+        };
+        if own.is_empty() && virtual_ones.is_empty() {
+            let row = adw::ActionRow::builder()
+                .title(gettext("You are not on such a network now"))
+                .css_classes(["dim-label"])
+                .build();
+            self.add_row(group, row.upcast());
+        }
+        for user in &own {
+            let row = adw::ActionRow::builder()
+                .title(&user.name)
+                .subtitle(subtitle(user))
+                .use_markup(false)
+                .build();
+            self.add_row(group, row.upcast());
+        }
+        if !virtual_ones.is_empty() {
+            let rows = virtual_ones
+                .iter()
+                .map(|user| (user.name.clone(), subtitle(user)))
+                .collect();
+            let row = crate::overview_page::virtual_networks(rows, imp.virtual_open.get());
+            row.connect_expanded_notify(glib::clone!(
+                #[weak(rename_to = page)]
+                self,
+                move |row| page.imp().virtual_open.set(row.is_expanded())
+            ));
+            self.add_row(group, row.upcast());
+        }
+    }
+
+    /// «Allow only from…» or a blocked address, in words, with its end.
+    fn rule_row(
+        &self,
+        selection: &ZoneSelection,
+        rule: OwnRule,
+        presence: Presence,
+        data: &ZoneData,
+    ) -> gtk::Widget {
+        let source = rule.source();
+        let title = match &rule {
+            OwnRule::Block { .. } => source.to_string(),
+            OwnRule::AllowFrom {
+                access: brama_core::Access::Service(name),
+                ..
+            } => labels::service(
+                name.as_str(),
+                data.services
+                    .get(name.as_str())
+                    .and_then(|i| i.short.as_deref()),
+            ),
+            OwnRule::AllowFrom {
+                access: brama_core::Access::Port(port),
+                ..
+            } => gettext("Port {port}").replace("{port}", &port.to_string()),
+        };
+        let blocked = matches!(rule, OwnRule::Block { .. });
+        let phrase = labels::own_rule(&rule);
+        let mut parts = Vec::new();
+        if !blocked {
+            parts.push(gettext("Only from {source}").replace("{source}", &source.to_string()));
+        }
+        let item = ZoneItem::Rule(rule);
+        parts.extend(self.presence_note(selection, &item, presence));
+        // A rule for some is no limit while everyone is let in.
+        if let ZoneItem::Rule(OwnRule::AllowFrom { access, .. }) = &item {
+            let everyone = match access {
+                brama_core::Access::Service(name) => ZoneItem::Service(name.as_str().to_owned()),
+                brama_core::Access::Port(port) => ZoneItem::Port(*port),
+            };
+            if data
+                .view
+                .as_ref()
+                .is_some_and(|v| v.runtime.contains(&everyone))
+            {
+                parts.push(gettext("has no effect: it is open for everyone"));
+            }
+        }
+        let row = adw::ActionRow::builder()
+            .title(title)
+            .subtitle(parts.join(" — "))
+            .use_markup(false)
+            .build();
+        if !selection.editable() {
+            return row.upcast();
+        }
+        self.add_divergence_buttons(&row, &item, Some(presence), &phrase);
+        let button = gtk::Button::builder()
+            .label(if blocked {
+                gettext("Unblock")
+            } else {
+                gettext("Remove")
+            })
+            .valign(gtk::Align::Center)
+            .build();
+        button.update_property(&[gtk::accessible::Property::Label(
+            &gettext("Remove the rule “{rule}”").replace("{rule}", &phrase),
+        )]);
+        let zone = selection.zone().to_owned();
+        button.connect_clicked(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            move |button| {
+                button.set_sensitive(false);
+                if !blocked {
+                    page.run_action(zone.clone(), ZoneAction::Disable(item.clone()));
+                } else if let Some(backends) = page.backends() {
+                    rule_dialogs::unblock(page.host(), backends, source);
+                }
+            }
+        ));
+        row.add_suffix(&button);
+        row.upcast()
+    }
+
+    /// The button that opens the details of a service.
+    fn details_button(&self, service: &str, title: &str) -> gtk::Button {
+        let button = gtk::Button::builder()
+            .icon_name("dialog-information-symbolic")
+            .valign(gtk::Align::Center)
+            .tooltip_text(gettext("Details"))
+            .css_classes(["flat"])
+            .build();
+        button.update_property(&[gtk::accessible::Property::Label(
+            &gettext("Details of {item}").replace("{item}", title),
+        )]);
+        let service = service.to_owned();
+        let title = title.to_owned();
+        button.connect_clicked(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            move |_| {
+                let Some(backends) = page.backends() else {
+                    return;
+                };
+                let zone = match page.selection() {
+                    Some(ZoneSelection::Choice(choice)) => Some(choice),
+                    _ => None,
+                };
+                service_page::open(&page, &backends, &service, &title, zone);
+            }
+        ));
+        button
     }
 
     fn service_row(
@@ -440,15 +689,19 @@ impl BramaZonesPage {
             let row = adw::ActionRow::builder()
                 .title(&title)
                 .subtitle(&subtitle)
+                .use_markup(false)
                 .build();
+            row.add_suffix(&self.details_button(service, &title));
             return row.upcast();
         }
 
         let row = adw::SwitchRow::builder()
             .title(&title)
             .subtitle(&subtitle)
+            .use_markup(false)
             .active(presence.is_some_and(Presence::is_active))
             .build();
+        row.add_suffix(&self.details_button(service, &title));
         self.add_divergence_buttons(row.upcast_ref(), &item, presence, service);
         let zone = selection.zone().to_owned();
         row.connect_active_notify(glib::clone!(
@@ -475,13 +728,33 @@ impl BramaZonesPage {
         }
         if selection.editable() {
             self.add_divergence_buttons(&row, &item, Some(presence), &port.to_string());
+            let zone = selection.zone().to_owned();
+            let limit = gtk::Button::builder()
+                .icon_name("system-users-symbolic")
+                .valign(gtk::Align::Center)
+                .tooltip_text(gettext("Allow Only From…"))
+                .css_classes(["flat"])
+                .build();
+            limit.connect_clicked(glib::clone!(
+                #[weak(rename_to = page)]
+                self,
+                #[strong]
+                item,
+                #[strong]
+                zone,
+                move |_| {
+                    if let Some(backends) = page.backends() {
+                        rule_dialogs::allow_from(page.host(), backends, zone.clone(), item.clone());
+                    }
+                }
+            ));
+            row.add_suffix(&limit);
             let remove = gtk::Button::builder()
                 .icon_name("user-trash-symbolic")
                 .valign(gtk::Align::Center)
                 .tooltip_text(gettext("Remove port {port}").replace("{port}", &port.to_string()))
                 .css_classes(["flat"])
                 .build();
-            let zone = selection.zone().to_owned();
             remove.connect_clicked(glib::clone!(
                 #[weak(rename_to = page)]
                 self,
@@ -573,53 +846,11 @@ impl BramaZonesPage {
         }
     }
 
-    /// A change the user asked for. Below Unlocked, the password is asked
-    /// once for everything first; then the change runs in both layers.
+    /// A change the user asked for; the password is asked when needed.
     fn run_action(&self, zone: String, action: ZoneAction) {
-        let imp = self.imp();
-        let Some(backends) = self.backends() else {
-            return;
-        };
-        if imp.busy.replace(true) {
-            return;
+        if let Some(backends) = self.backends() {
+            actions::run(self.host(), backends, vec![(zone, action)], None);
         }
-        let access = imp
-            .data
-            .borrow()
-            .as_ref()
-            .map_or(AccessLevel::Locked, |d| d.access);
-        glib::spawn_future_local(glib::clone!(
-            #[weak(rename_to = page)]
-            self,
-            async move {
-                if let Some(message) =
-                    crate::actions::perform(&backends, access, &zone, &action).await
-                {
-                    page.toast(&message);
-                }
-                page.imp().busy.set(false);
-                // Shows the real state, whatever happened; rebuilt even when
-                // nothing changed, to undo the switch the user moved.
-                page.imp().rendered.replace(None);
-                page.reload();
-            }
-        ));
-    }
-
-    fn unlock(&self) {
-        let Some(backends) = self.backends() else {
-            return;
-        };
-        glib::spawn_future_local(glib::clone!(
-            #[weak(rename_to = page)]
-            self,
-            async move {
-                if let Some(message) = crate::actions::unlock(&backends).await {
-                    page.toast(&message);
-                }
-                page.schedule_reload();
-            }
-        ));
     }
 
     fn add_port_dialog(&self) {
@@ -735,8 +966,8 @@ impl BramaZonesPage {
         };
 
         let temporary = adw::SwitchRow::builder()
-            .title(gettext("Open for 1 hour only"))
-            .subtitle(gettext("Not saved; closes again by itself"))
+            .title(gettext("For 1 hour only"))
+            .subtitle(gettext("Not saved; ends by itself"))
             .build();
         let options = gtk::ListBox::builder()
             .selection_mode(gtk::SelectionMode::None)
@@ -769,7 +1000,11 @@ impl BramaZonesPage {
         content.append(&spinner);
         content.append(&scrolled);
         let toolbar = adw::ToolbarView::new();
-        toolbar.add_top_bar(&adw::HeaderBar::new());
+        let header = adw::HeaderBar::new();
+        let new = gtk::Button::builder().label(gettext("New…")).build();
+        new.set_tooltip_text(Some(&gettext("Create a service of your own")));
+        header.pack_start(&new);
+        toolbar.add_top_bar(&header);
         toolbar.set_content(Some(&content));
         let dialog = adw::Dialog::builder()
             .title(gettext("Add Service"))
@@ -778,6 +1013,20 @@ impl BramaZonesPage {
             .child(&toolbar)
             .build();
 
+        new.connect_clicked(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            #[weak]
+            dialog,
+            #[strong]
+            zone,
+            #[strong]
+            backends,
+            move |_| {
+                dialog.close();
+                service_dialogs::create(page.host(), backends.clone(), None, Some(zone.clone()));
+            }
+        ));
         list.set_filter_func(glib::clone!(
             #[weak]
             search,
@@ -805,9 +1054,10 @@ impl BramaZonesPage {
                 let services = match services {
                     Ok(services) => services,
                     Err(err) => {
-                        page.toast(
-                            &gettext("Could not list the services: {error}")
-                                .replace("{error}", &err.to_string()),
+                        actions::tell_failure(
+                            &page,
+                            &gettext("Could not list the services: {error}"),
+                            &err,
                         );
                         dialog.close();
                         return;
@@ -823,6 +1073,7 @@ impl BramaZonesPage {
                     let row = adw::ActionRow::builder()
                         .title(&title)
                         .subtitle(&subtitle)
+                        .use_markup(false)
                         .build();
                     // Searched by name and description.
                     row.set_widget_name(&format!("{} {title}", info.name));
@@ -862,14 +1113,6 @@ impl BramaZonesPage {
         dialog.present(Some(self));
         search.grab_focus();
     }
-
-    fn toast(&self, message: &str) {
-        if let Some(window) = self.root().and_downcast::<crate::window::BramaWindow>() {
-            window.add_toast(adw::Toast::new(message));
-        } else {
-            eprintln!("brama-firewall: {message}");
-        }
-    }
 }
 
 fn presence_note(presence: Presence) -> Option<String> {
@@ -880,26 +1123,12 @@ fn presence_note(presence: Presence) -> Option<String> {
     }
 }
 
-fn users_text(data: &ZoneData, zone: &str) -> String {
-    let users = zone_users(&data.connections, zone, data.default_zone.as_deref());
-    if users.is_empty() {
-        return gettext("No active connection uses this zone.");
-    }
-    let names: Vec<String> = users
-        .iter()
-        .map(|user| match labels::zone_origin(&user.origin) {
-            Some(origin) => format!("{} ({origin})", user.name),
-            None => user.name.clone(),
-        })
-        .collect();
-    gettext("Used by: {connections}").replace("{connections}", &names.join(", "))
-}
-
 fn advanced_rows(rules: &brama_core::ZoneRules) -> Vec<adw::ActionRow> {
     let row = |title: String, value: String| {
         let row = adw::ActionRow::builder()
             .title(title)
             .subtitle(value)
+            .use_markup(false)
             .subtitle_selectable(true)
             .build();
         row.add_css_class("property");
@@ -907,10 +1136,13 @@ fn advanced_rows(rules: &brama_core::ZoneRules) -> Vec<adw::ActionRow> {
     };
     let mut rows = Vec::new();
     if rules.masquerade {
-        rows.push(row(gettext("Masquerading"), gettext("On")));
+        rows.push(row(
+            gettext("Sharing the connection with other networks"),
+            gettext("On"),
+        ));
     }
-    for rule in &rules.rich_rules {
-        rows.push(row(gettext("Rich rule"), rule.clone()));
+    for rule in rules.foreign_rules() {
+        rows.push(row(gettext("Rule"), rule.clone()));
     }
     for forward in &rules.forward_ports {
         let target = match (forward.to_address.is_empty(), forward.to_port.is_empty()) {
@@ -939,14 +1171,4 @@ fn advanced_rows(rules: &brama_core::ZoneRules) -> Vec<adw::ActionRow> {
         ));
     }
     rows
-}
-
-fn port_error(error: PortError) -> String {
-    match error {
-        PortError::Empty => gettext("Enter a port."),
-        PortError::NotANumber => gettext("Enter a number, or two numbers joined by a dash."),
-        PortError::OutOfRange => gettext("Ports are numbered from 1 to 65535."),
-        PortError::ReversedRange => gettext("The range must start with the smaller number."),
-        PortError::UnknownProtocol => gettext("Choose TCP or UDP."),
-    }
 }

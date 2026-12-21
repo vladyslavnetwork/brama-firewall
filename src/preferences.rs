@@ -10,27 +10,20 @@ use brama_dbus::FirewallBackend;
 use gettextrs::gettext;
 use gtk::{gio, glib};
 
+use crate::actions::{self, Host};
 use crate::backends::Backends;
-use crate::config;
 use crate::language::{self, LANGUAGE_KEY};
 use crate::log_denied;
+use crate::settings::{self, BACKGROUND_KEY, INDICATOR_KEY};
 
-const BACKGROUND_KEY: &str = "background";
 /// Signals often come in bursts; they are merged into one re-read.
 const RELOAD_DELAY: std::time::Duration = std::time::Duration::from_millis(150);
 
 /// Opens the preferences over `parent`.
 pub fn present(parent: &impl IsA<gtk::Widget>) {
-    let schema =
-        gio::SettingsSchemaSource::default().and_then(|source| source.lookup(config::APP_ID, true));
-    if schema.is_none() {
-        eprintln!(
-            "brama-firewall: settings schema {} not installed",
-            config::APP_ID
-        );
+    let Some(settings) = settings::open() else {
         return;
-    }
-    let settings = gio::Settings::new(config::APP_ID);
+    };
     let dialog = adw::PreferencesDialog::new();
     dialog.add(&general_page(&dialog, &settings));
     dialog.add(&logging_page(&dialog));
@@ -102,11 +95,23 @@ fn general_page(dialog: &adw::PreferencesDialog, settings: &gio::Settings) -> ad
     let row = adw::SwitchRow::builder()
         .title(gettext("Run in the Background"))
         .subtitle(gettext(
-            "Starts at login without a window to ask about new networks and tell about zone changes made not through Brama. Turning it off also removes it from autostart.",
+            "Starts with the computer, asks about new networks and tells when another program changes the protection.",
         ))
         .build();
     settings.bind(BACKGROUND_KEY, &row, "active").build();
     background.add(&row);
+    let indicator = adw::SwitchRow::builder()
+        .title(gettext("Show an Icon in the Top Bar"))
+        .subtitle(gettext(
+            "The icon tells whether everything is fine; its menu changes the type of the network. Where the desktop has no place for it, Brama tells about problems with notifications.",
+        ))
+        .build();
+    settings.bind(INDICATOR_KEY, &indicator, "active").build();
+    // Without the background there is nobody to show it.
+    row.bind_property("active", &indicator, "sensitive")
+        .sync_create()
+        .build();
+    background.add(&indicator);
     page.add(&background);
     page
 }
@@ -126,17 +131,17 @@ fn language_subtitle(row: &adw::ComboRow, code: &str) {
 
 fn logging_page(dialog: &adw::PreferencesDialog) -> adw::PreferencesPage {
     let page = adw::PreferencesPage::builder()
-        .title(gettext("Logging"))
+        .title(gettext("Recording"))
         .icon_name("document-open-recent-symbolic")
         .build();
     let group = adw::PreferencesGroup::builder()
-        .title(gettext("Logging"))
+        .title(gettext("Recording"))
         .description(gettext(
-            "Refused packets help to see who knocks; the “Log” page shows them.",
+            "What the firewall writes down for “Connection Attempts”.",
         ))
         .build();
     let row = adw::ActionRow::builder()
-        .title(gettext("Logging of refused packets"))
+        .title(gettext("Refused connections"))
         .subtitle_selectable(true)
         .build();
     let unlock = gtk::Button::builder()
@@ -161,7 +166,6 @@ fn logging_page(dialog: &adw::PreferencesDialog) -> adw::PreferencesPage {
         unlock: unlock.clone(),
         change: change.clone(),
         value: Default::default(),
-        access: Default::default(),
         scheduled: Default::default(),
         generation: Default::default(),
     });
@@ -210,7 +214,6 @@ struct LoggingRow {
     unlock: gtk::Button,
     change: gtk::Button,
     value: std::cell::RefCell<Option<String>>,
-    access: std::cell::Cell<Option<AccessLevel>>,
     /// A re-read is already waiting for the burst of signals to end.
     scheduled: std::cell::Cell<bool>,
     /// Counts the re-reads, so that an older one finishing late does not
@@ -273,61 +276,45 @@ impl LoggingRow {
             .set_visible(value.is_none() && access == Some(AccessLevel::Locked));
         self.change.set_sensitive(access.is_some());
         self.value.replace(value);
-        self.access.set(access);
     }
 
-    fn toast(&self, message: &str) {
-        match self.dialog.upgrade() {
-            Some(dialog) => dialog.add_toast(adw::Toast::new(message)),
-            None => eprintln!("brama-firewall: {message}"),
+    /// Results are told in the dialog, which covers the window.
+    fn host(self: &Rc<Self>) -> Host {
+        let dialog = self.dialog.clone();
+        let this = Rc::downgrade(self);
+        Host {
+            parent: self.row.clone().upcast(),
+            toast: Rc::new(move |toast| match dialog.upgrade() {
+                Some(dialog) => dialog.add_toast(toast),
+                None => eprintln!(
+                    "brama-firewall: {}",
+                    toast.title().unwrap_or_default().as_str()
+                ),
+            }),
+            reload: Rc::new(move || {
+                if let Some(this) = this.upgrade() {
+                    this.reload();
+                }
+            }),
         }
     }
 
     fn unlock(self: &Rc<Self>) {
-        let this = Rc::downgrade(self);
+        let host = self.host();
         glib::spawn_future_local(async move {
-            let Ok(backends) = Backends::shared().await else {
-                return;
-            };
-            let message = crate::actions::unlock(&backends).await;
-            if let Some(this) = this.upgrade() {
-                if let Some(message) = message {
-                    this.toast(&message);
-                }
-                this.reload();
+            if let Ok(backends) = Backends::shared().await {
+                actions::unlock(host, backends);
             }
         });
     }
 
     fn choose(self: &Rc<Self>) {
-        let Some(access) = self.access.get() else {
-            return;
-        };
-        let this = Rc::downgrade(self);
+        let host = self.host();
+        let current = self.value.borrow().clone();
         glib::spawn_future_local(async move {
-            let Ok(backends) = Backends::shared().await else {
-                return;
-            };
-            let Some(row) = this.upgrade() else {
-                return;
-            };
-            let toast_row = this.clone();
-            let reload_row = this.clone();
-            let host = log_denied::Host {
-                parent: row.row.clone().upcast(),
-                toast: Rc::new(move |message| {
-                    if let Some(row) = toast_row.upgrade() {
-                        row.toast(message);
-                    }
-                }),
-                reload: Rc::new(move || {
-                    if let Some(row) = reload_row.upgrade() {
-                        row.reload();
-                    }
-                }),
-            };
-            let current = row.value.borrow().clone();
-            log_denied::choose(host, backends, current, access);
+            if let Ok(backends) = Backends::shared().await {
+                log_denied::choose(host, backends, current);
+            }
         });
     }
 }

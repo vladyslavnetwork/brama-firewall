@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use brama_core::{AccessLevel, FirewallState, ServicePorts};
+use brama_core::{AccessLevel, FirewallState, ServicePorts, ZoneRules};
 
 use crate::{AuthorityBackend, Error, FirewallBackend, Result};
 
@@ -15,12 +15,26 @@ use crate::{AuthorityBackend, Error, FirewallBackend, Result};
 #[derive(Debug, Default)]
 pub struct ServiceCache {
     services: Mutex<HashMap<String, ServicePorts>>,
+    own: Mutex<Option<Vec<String>>>,
 }
 
 impl ServiceCache {
     pub fn clear(&self) {
         if let Ok(mut services) = self.services.lock() {
             services.clear();
+        }
+        if let Ok(mut own) = self.own.lock() {
+            *own = None;
+        }
+    }
+
+    pub(crate) fn own(&self) -> Option<Vec<String>> {
+        self.own.lock().ok()?.clone()
+    }
+
+    pub(crate) fn set_own(&self, names: Vec<String>) {
+        if let Ok(mut own) = self.own.lock() {
+            *own = Some(names);
         }
     }
 
@@ -72,22 +86,22 @@ where
             rules.insert(name, zone);
         }
 
-        let mut wanted: Vec<&String> = rules.values().flat_map(|r| &r.services).collect();
+        let mut wanted: Vec<String> = rules.values().flat_map(ZoneRules::named_services).collect();
         wanted.sort();
         wanted.dedup();
         for name in wanted {
-            if let Some(ports) = cache.get(name) {
-                services.insert(name.clone(), ports);
+            if let Some(ports) = cache.get(&name) {
+                services.insert(name, ports);
                 continue;
             }
-            match firewall.service_info(name).await {
+            match firewall.service_info(&name).await {
                 Ok(info) => {
                     let ports = ServicePorts {
                         ports: info.ports,
                         protocols: info.protocols,
                     };
                     cache.insert(name.clone(), ports.clone());
-                    services.insert(name.clone(), ports);
+                    services.insert(name, ports);
                 }
                 // A service the zone names but firewalld does not know: its
                 // ports stay unknown and the verdict says so.

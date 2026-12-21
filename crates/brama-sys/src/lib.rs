@@ -13,6 +13,7 @@ mod interfaces;
 pub mod journal;
 pub mod logdenied;
 mod netlink;
+mod polkit;
 mod processes;
 mod services;
 mod sockets;
@@ -20,10 +21,11 @@ mod ufw;
 
 use std::collections::{HashMap, HashSet};
 
-use brama_core::{Interface, Listener, Socket};
+use brama_core::{Interface, Listener, Socket, Source};
 
 pub use cgroup::{CgroupPaths, owner};
 pub use interfaces::{RawInterface, bridge_ports, interfaces};
+pub use polkit::read_polkitd_conf;
 pub use processes::{own_processes, user_names};
 pub use services::PortNames;
 pub use sockets::{RawSocket, listening_sockets};
@@ -147,6 +149,11 @@ impl Reader {
                     ipv6_disabled: i.ipv6_disabled,
                     route_localnet: i.route_localnet,
                     addresses: i.addresses,
+                    networks: i
+                        .prefixes
+                        .into_iter()
+                        .filter_map(|(address, prefix)| Source::network(address, prefix).ok())
+                        .collect(),
                     broadcasts: i.broadcasts,
                 })
                 .collect(),

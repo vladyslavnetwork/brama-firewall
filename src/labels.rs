@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Human names for technical values.
 
-use brama_core::{ConnectionKind, ZoneChoice, ZoneOrigin, ZoneTarget};
+use brama_core::{Access, ConnectionKind, Exposure, OwnRule, ZoneChoice, ZoneOrigin, ZoneTarget};
 use gettextrs::gettext;
 use gtk::glib;
 
@@ -13,11 +13,59 @@ pub fn zone_choice(choice: ZoneChoice) -> String {
     }
 }
 
+/// What a type of network means, in one line. Only what holds for the zones
+/// as Ubuntu ships them (docs/recon.md §14.3): `home` answers devices that
+/// look for this computer, `work` and `public` do not.
+pub fn zone_explanation(choice: ZoneChoice) -> String {
+    match choice {
+        ZoneChoice::Home => gettext(
+            "Your network at home. Other devices can find this computer and use the services you allow.",
+        ),
+        ZoneChoice::Work => gettext(
+            "A network at work. A little less is open than at home: other devices do not find this computer by themselves.",
+        ),
+        ZoneChoice::Public => gettext(
+            "A café, a station, a hotel. Only the services you allow are open; everything else is closed.",
+        ),
+    }
+}
+
+/// How far a program can be reached.
+pub fn exposure(exposure: Exposure) -> String {
+    match exposure {
+        Exposure::Exposed => gettext("Visible from the network"),
+        Exposure::Possibly => gettext("Possibly visible from the network"),
+        Exposure::Unknown => gettext("Not known until you unlock"),
+        Exposure::Blocked => gettext("Waits for connections, but the firewall lets none in"),
+        Exposure::LocalOnly => gettext("Only on this computer"),
+    }
+}
+
+/// A rule made in Brama, in words: «Remote login (SSH): only from
+/// 192.168.1.0/24».
+pub fn own_rule(rule: &OwnRule) -> String {
+    match rule {
+        OwnRule::AllowFrom { source, access } => {
+            let what = match access {
+                Access::Service(name) => service(name.as_str(), None),
+                Access::Port(port) => gettext("Port {port}").replace("{port}", &port.to_string()),
+            };
+            gettext("{service}: only from {source}")
+                .replace("{service}", &what)
+                .replace("{source}", &source.to_string())
+        }
+        OwnRule::Block { source } => {
+            gettext("{source} is blocked").replace("{source}", &source.to_string())
+        }
+    }
+}
+
 /// The three zones of the switcher by their human name, any other zone by
 /// its firewalld name.
 pub fn zone(zone: &str) -> String {
     match ZoneChoice::from_zone(zone) {
         Some(choice) => zone_choice(choice),
+        None if zone == brama_core::TRUSTED_ZONE => gettext("Trusted"),
         None => zone.to_owned(),
     }
 }
@@ -39,8 +87,8 @@ pub fn connection_kind(kind: &ConnectionKind) -> String {
 /// shows.
 pub fn external_kind(kind: &ConnectionKind) -> String {
     match kind {
-        ConnectionKind::Bridge => gettext("External bridge"),
-        _ => gettext("External connection"),
+        ConnectionKind::Bridge => gettext("Virtual network"),
+        _ => gettext("Set up by another program"),
     }
 }
 
@@ -49,20 +97,18 @@ pub fn external_kind(kind: &ConnectionKind) -> String {
 pub fn zone_origin(origin: &ZoneOrigin) -> Option<String> {
     match origin {
         ZoneOrigin::NetworkManager => None,
-        ZoneOrigin::DefaultZone => Some(gettext("no zone chosen, so the default zone applies")),
-        ZoneOrigin::Firewalld => Some(gettext("assigned in firewalld")),
-        ZoneOrigin::Unbound => Some(gettext(
-            "in no zone, so the rules of the default zone apply",
-        )),
+        ZoneOrigin::DefaultZone => Some(gettext("type not chosen yet")),
+        ZoneOrigin::Firewalld => Some(gettext("set in firewalld, not by you")),
+        ZoneOrigin::Unbound => Some(gettext("no type of its own")),
         ZoneOrigin::BridgePort(bridge) => {
-            Some(gettext("port of the bridge {bridge}").replace("{bridge}", bridge))
+            Some(gettext("part of {bridge}").replace("{bridge}", bridge))
         }
     }
 }
 
 /// The trusted zone, with what it means.
 pub fn trusted_zone_note() -> String {
-    gettext("Trusted (all incoming allowed)")
+    gettext("everything is let in")
 }
 
 /// Human description of a service: our own for common ones, otherwise
@@ -85,10 +131,10 @@ pub fn service(name: &str, short: Option<&str>) -> String {
 
 pub fn target(target: ZoneTarget) -> String {
     match target {
-        ZoneTarget::Default => gettext("Everything else incoming is refused"),
-        ZoneTarget::Accept => gettext("All incoming traffic is allowed"),
-        ZoneTarget::Drop => gettext("Everything else incoming is dropped silently"),
-        ZoneTarget::Reject => gettext("Everything else incoming is refused"),
+        ZoneTarget::Default => gettext("Everything else is refused"),
+        ZoneTarget::Accept => gettext("Everything is let in"),
+        ZoneTarget::Drop => gettext("Everything else is ignored without an answer"),
+        ZoneTarget::Reject => gettext("Everything else is refused"),
     }
 }
 

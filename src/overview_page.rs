@@ -14,17 +14,19 @@ use std::time::Duration;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use brama_core::{
-    AccessLevel, Allowed, Banner, FirewallState, NetConnection, Overview, Period, SwitcherState,
-    TRUSTED_ZONE, ZoneOrigin,
+    AccessLevel, Allowed, Banner, FirewallState, Guard, NetConnection, Overview, Period,
+    SwitcherState, TRUSTED_ZONE, ZoneOrigin,
 };
 use brama_dbus::FirewallBackend;
 use brama_sys::Snapshot;
 use gettextrs::{gettext, ngettext};
-use gtk::glib;
+use gtk::{gio, glib};
 
-use crate::backends::{Backends, bridge_ports};
+use crate::backends::{Backends, bridge_ports, ufw_conf};
+use crate::indicator::{guard_icon, guard_text};
 use crate::journal_watch::{JournalState, now};
 use crate::labels;
+use crate::settings::{self, BACKGROUND_KEY};
 use crate::zone_switcher::{BramaZoneSwitcher, Mismatch};
 
 /// Signals often come in bursts (one zone change touches NetworkManager and
@@ -53,6 +55,14 @@ mod imp {
         #[template_child]
         pub banner: TemplateChild<adw::Banner>,
         #[template_child]
+        pub state_row: TemplateChild<adw::ActionRow>,
+        #[template_child]
+        pub state_icon: TemplateChild<gtk::Image>,
+        #[template_child]
+        pub background_row: TemplateChild<adw::ActionRow>,
+        #[template_child]
+        pub background_button: TemplateChild<gtk::Button>,
+        #[template_child]
         pub current_group: TemplateChild<adw::PreferencesGroup>,
         #[template_child]
         pub network_row: TemplateChild<adw::ActionRow>,
@@ -63,11 +73,11 @@ mod imp {
         #[template_child]
         pub others_group: TemplateChild<adw::PreferencesGroup>,
         #[template_child]
-        pub services_lock: TemplateChild<gtk::Image>,
+        pub services_row: TemplateChild<adw::ActionRow>,
         #[template_child]
         pub services_value: TemplateChild<gtk::Label>,
         #[template_child]
-        pub exposed_lock: TemplateChild<gtk::Image>,
+        pub exposed_row: TemplateChild<adw::ActionRow>,
         #[template_child]
         pub exposed_value: TemplateChild<gtk::Label>,
         #[template_child]
@@ -82,8 +92,14 @@ mod imp {
         /// For the «visible from the network» counter.
         pub firewall: RefCell<Option<(AccessLevel, FirewallState)>>,
         pub sockets: RefCell<Option<Snapshot>>,
+        /// LogDenied; `None` while the system policy hides it.
+        pub recording: RefCell<Option<String>>,
         pub polling: Cell<bool>,
-        pub other_rows: RefCell<Vec<adw::ActionRow>>,
+        pub other_rows: RefCell<Vec<gtk::Widget>>,
+        /// «Virtual Networks» was opened.
+        pub virtual_open: Cell<bool>,
+        pub settings: RefCell<Option<gio::Settings>>,
+        pub ufw_monitor: RefCell<Option<gio::FileMonitor>>,
         pub(super) banner_action: Cell<Option<BannerAction>>,
         /// Connection shown in the open zone dialog, with its switcher.
         pub dialog: RefCell<Option<(String, adw::Dialog, BramaZoneSwitcher)>>,
@@ -140,6 +156,33 @@ mod imp {
                 obj,
                 move |_| obj.confirm_panic()
             ));
+
+            self.services_row.connect_activated(glib::clone!(
+                #[weak]
+                obj,
+                move |_| obj.open_current_zone()
+            ));
+            self.background_button.connect_clicked(glib::clone!(
+                #[weak]
+                obj,
+                move |_| {
+                    if let Some(settings) = obj.imp().settings.borrow().as_ref() {
+                        settings::set_boolean(settings, BACKGROUND_KEY, true);
+                    }
+                }
+            ));
+            if let Some(settings) = settings::open() {
+                settings.connect_changed(
+                    Some(BACKGROUND_KEY),
+                    glib::clone!(
+                        #[weak]
+                        obj,
+                        move |_, _| obj.render_background()
+                    ),
+                );
+                self.settings.replace(Some(settings));
+            }
+            obj.render_background();
 
             // Sockets have no signals: the counter is refreshed while shown.
             glib::timeout_add_local(
@@ -206,6 +249,14 @@ impl BramaOverviewPage {
         self.reload();
 
         crate::watch::follow_changes(&backends, self, Self::schedule_reload);
+        let page = self.downgrade();
+        self.imp()
+            .ufw_monitor
+            .replace(crate::watch::follow_ufw(move || {
+                if let Some(page) = page.upgrade() {
+                    page.schedule_reload();
+                }
+            }));
     }
 
     fn backends(&self) -> Option<Rc<Backends>> {
@@ -243,19 +294,13 @@ impl BramaOverviewPage {
             #[weak(rename_to = page)]
             self,
             async move {
-                // An unreadable ufw.conf is taken for no ufw: the banner
-                // speaks only of what is known.
-                let ufw_conf = brama_sys::read_ufw_conf().unwrap_or_else(|err| {
-                    eprintln!("brama-firewall: {}: {err}", brama_core::ufw::UFW_CONF);
-                    None
-                });
                 let result = brama_dbus::load_overview(
                     &backends.firewall,
                     &backends.network,
                     &backends.authority,
                     &backends.systemd,
                     &bridge_ports(),
-                    ufw_conf.as_deref(),
+                    ufw_conf().as_deref(),
                 )
                 .await;
                 let firewall = brama_dbus::load_firewall_state(
@@ -264,20 +309,25 @@ impl BramaOverviewPage {
                     &backends.services,
                 )
                 .await;
+                let recording = match &firewall {
+                    Ok((access, _)) if access.can_read_runtime() => {
+                        backends.firewall.log_denied().await.ok()
+                    }
+                    _ => None,
+                };
                 let sockets = backends.read_sockets().await;
                 let imp = page.imp();
                 imp.loading.set(false);
+                imp.recording.replace(recording);
                 match result {
                     Ok(overview) => page.render(overview),
-                    Err(err) => page.toast(
-                        &gettext("Could not read the network state: {error}")
-                            .replace("{error}", &err.to_string()),
-                    ),
+                    Err(err) => page.render_error(&err),
                 }
-                // The counter shows «—» when either part could not be read.
+                // The counter is empty when either part could not be read.
                 imp.firewall.replace(firewall.ok());
                 imp.sockets.replace(sockets.ok());
                 page.render_exposed();
+                page.render_blocked();
                 if imp.reload_again.replace(false) {
                     page.reload();
                 }
@@ -305,6 +355,61 @@ impl BramaOverviewPage {
         ));
     }
 
+    /// Whether Brama stays when the window is closed.
+    fn render_background(&self) {
+        let imp = self.imp();
+        let on = imp
+            .settings
+            .borrow()
+            .as_ref()
+            .is_some_and(|settings| settings.boolean(BACKGROUND_KEY));
+        let row = &imp.background_row;
+        if on {
+            row.set_title(&gettext("Brama is watching in the background"));
+            row.set_subtitle(&gettext(
+                "It asks about new networks and tells when something changes, even with the window closed.",
+            ));
+        } else {
+            row.set_title(&gettext("Background mode is off"));
+            row.set_subtitle(&gettext(
+                "The firewall works anyway, but nobody asks about new networks or tells about changes.",
+            ));
+        }
+        imp.background_button.set_visible(!on);
+    }
+
+    /// The state in one line, the first thing on the page.
+    fn render_state(&self, guard: Option<&Guard>) {
+        let imp = self.imp();
+        let (icon, class) = match guard {
+            Some(guard) => (
+                guard_icon(guard),
+                match guard {
+                    Guard::Fine => "success",
+                    Guard::Warning(_) => "warning",
+                    Guard::Blocked => "error",
+                },
+            ),
+            None => ("dialog-question-symbolic".to_owned(), "warning"),
+        };
+        imp.state_icon.set_icon_name(Some(&icon));
+        imp.state_icon.set_css_classes(&["lowres-icon", class]);
+    }
+
+    fn render_error(&self, error: &brama_dbus::Error) {
+        let imp = self.imp();
+        self.render_state(None);
+        imp.state_row
+            .set_title(&gettext("Not known whether the firewall works"));
+        imp.state_row
+            .set_subtitle(&crate::failure::sentence(&crate::failure::reason(error)));
+        crate::actions::tell_failure(
+            self,
+            &gettext("Could not read the state of the firewall: {error}"),
+            error,
+        );
+    }
+
     fn render_exposed(&self) {
         let imp = self.imp();
         let firewall = imp.firewall.borrow();
@@ -316,38 +421,55 @@ impl BramaOverviewPage {
             ),
             _ => (None, false),
         };
-        match count {
-            Some(count) => imp.exposed_value.set_label(&count.to_string()),
-            None => imp.exposed_value.set_label("—"),
-        }
-        imp.exposed_lock.set_visible(locked);
+        imp.exposed_value
+            .set_label(&count.map(|c| c.to_string()).unwrap_or_default());
+        imp.exposed_row.set_subtitle(&match count {
+            None if locked => gettext("Unlock to see"),
+            None => gettext("Not known"),
+            Some(0) => gettext("No other device can connect to a program here"),
+            Some(_) => gettext("Other devices can connect to them"),
+        });
     }
 
-    /// Packets refused in the last hour, from the journal.
+    /// Attempts refused in the last hour, from the journal.
     fn render_blocked(&self) {
         let imp = self.imp();
         let Some(backends) = self.backends() else {
             return;
         };
         let journal = &backends.journal;
+        let recording = imp.recording.borrow().clone();
         let (value, subtitle) = match journal.state() {
             JournalState::Ready => {
                 let since = now().saturating_sub(Period::Hour.usec());
                 let count = journal.log().count_since(since);
-                (
-                    count.to_string(),
-                    ngettext(
-                        "Packet",
-                        "Packets",
-                        u32::try_from(count).unwrap_or(u32::MAX),
+                match recording.as_deref() {
+                    // Nothing is written down: «0» would say nobody tried.
+                    Some("off") if count == 0 => (
+                        String::new(),
+                        gettext("The firewall does not record who tried to connect"),
                     ),
-                )
+                    None if count == 0 => (
+                        String::new(),
+                        gettext("Unlock to see whether attempts are recorded"),
+                    ),
+                    _ => (
+                        count.to_string(),
+                        ngettext(
+                            "Attempt to connect",
+                            "Attempts to connect",
+                            u32::try_from(count).unwrap_or(u32::MAX),
+                        ),
+                    ),
+                }
             }
             JournalState::Denied => (
-                "—".to_owned(),
-                gettext("The system journal is not readable"),
+                String::new(),
+                gettext("Your account may not read the system journal"),
             ),
-            JournalState::Loading | JournalState::Failed(_) => ("—".to_owned(), gettext("Packets")),
+            JournalState::Loading | JournalState::Failed(_) => {
+                (String::new(), gettext("Not known"))
+            }
         };
         imp.blocked_value.set_label(&value);
         imp.blocked_row.set_subtitle(&subtitle);
@@ -357,30 +479,42 @@ impl BramaOverviewPage {
         let imp = self.imp();
         let default_zone = overview.default_zone.as_deref();
 
+        let connections: Vec<NetConnection> = overview.connections().cloned().collect();
+        let guard = Guard::new(overview.panic, overview.ufw_active, &connections, None);
+        self.render_state(Some(&guard));
+        imp.state_row.set_title(&guard_text(&guard));
+        imp.state_row.set_subtitle(&match &guard {
+            Guard::Fine => gettext("Only what you allowed is let in."),
+            Guard::Warning(_) => String::new(),
+            Guard::Blocked => gettext("Nothing gets in or out of this computer."),
+        });
+
         // Banner, by priority.
         let (action, title, button, danger) = match overview.banner() {
             Some(Banner::Panic) => (
                 BannerAction::DisablePanic,
-                gettext("Panic mode: all network traffic is blocked"),
-                Some(gettext("Turn Off")),
+                gettext("Everything is blocked: there is no network until you unblock it"),
+                Some(gettext("Unblock")),
                 true,
             ),
             Some(Banner::Ufw) => (
                 BannerAction::ExplainUfw,
-                gettext("ufw is active too: what Brama shows may be wrong"),
+                gettext("A second firewall (ufw) is on: what Brama shows may be wrong"),
                 Some(gettext("Details")),
                 true,
             ),
             Some(Banner::Trusted { name }) => (
                 BannerAction::None,
-                gettext("“{network}” is in the trusted zone: all incoming connections are allowed")
-                    .replace("{network}", &name),
+                gettext(
+                    "Any device on “{network}” can connect to this computer: nothing is closed",
+                )
+                .replace("{network}", &name),
                 None,
                 true,
             ),
             Some(Banner::Locked) => (
                 BannerAction::Unlock,
-                gettext("Rule details are hidden by the system policy"),
+                gettext("To see and change the rules, press “Unlock”. A password will be needed."),
                 Some(gettext("Unlock")),
                 false,
             ),
@@ -419,19 +553,15 @@ impl BramaOverviewPage {
         for row in imp.other_rows.take() {
             imp.others_group.remove(&row);
         }
-        for connection in &overview.others {
+        let (users, virtual_ones): (Vec<_>, Vec<_>) =
+            overview.others.iter().partition(|c| c.is_users());
+        for connection in users {
             let row = adw::ActionRow::builder()
                 .title(&connection.name)
                 .subtitle(other_subtitle(connection, default_zone))
+                .use_markup(false)
+                .activatable(true)
                 .build();
-            // NetworkManager does not choose the zone of a connection it
-            // only shows (an LXD or Docker bridge): nothing to open.
-            if !connection.is_users() {
-                imp.others_group.add(&row);
-                imp.other_rows.borrow_mut().push(row);
-                continue;
-            }
-            row.set_activatable(true);
             row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
             let uuid = connection.uuid.clone();
             row.connect_activated(glib::clone!(
@@ -439,27 +569,41 @@ impl BramaOverviewPage {
                 self,
                 move |_| page.open_zone_dialog(&uuid)
             ));
-            imp.others_group.add(&row);
-            imp.other_rows.borrow_mut().push(row);
+            self.add_other(row.upcast());
+        }
+        // Networks of containers and virtual machines: nothing to choose.
+        if !virtual_ones.is_empty() {
+            let rows = virtual_ones
+                .into_iter()
+                .map(|c| (c.name.clone(), other_subtitle(c, default_zone)))
+                .collect();
+            let row = virtual_networks(rows, imp.virtual_open.get());
+            row.connect_expanded_notify(glib::clone!(
+                #[weak(rename_to = page)]
+                self,
+                move |row| page.imp().virtual_open.set(row.is_expanded())
+            ));
+            self.add_other(row.upcast());
         }
         imp.others_group.set_visible(!overview.others.is_empty());
 
         // Allowed services.
-        match overview.allowed {
-            Some(Allowed::Everything) => {
-                imp.services_value.set_label(&gettext("Everything allowed"));
-                imp.services_lock.set_visible(false);
+        let (value, subtitle) = match overview.allowed {
+            Some(Allowed::Everything) => (
+                gettext("All"),
+                gettext("This network type lets everything in"),
+            ),
+            Some(Allowed::Services(count)) => (
+                count.to_string(),
+                gettext("Turned on for this type of network"),
+            ),
+            None if overview.access.hides_rule_details() => {
+                (String::new(), gettext("Unlock to see"))
             }
-            Some(Allowed::Services(count)) => {
-                imp.services_value.set_label(&count.to_string());
-                imp.services_lock.set_visible(false);
-            }
-            None => {
-                imp.services_value.set_label("—");
-                imp.services_lock
-                    .set_visible(overview.access.hides_rule_details());
-            }
-        }
+            None => (String::new(), gettext("Not known")),
+        };
+        imp.services_value.set_label(&value);
+        imp.services_row.set_subtitle(&subtitle);
 
         imp.panic_button.set_visible(!overview.panic);
 
@@ -481,6 +625,27 @@ impl BramaOverviewPage {
         imp.model.replace(Some(overview));
     }
 
+    fn add_other(&self, row: gtk::Widget) {
+        let imp = self.imp();
+        imp.others_group.add(&row);
+        imp.other_rows.borrow_mut().push(row);
+    }
+
+    /// «Networks & Protection» on the type of the current network.
+    fn open_current_zone(&self) {
+        let zone = self.imp().model.borrow().as_ref().and_then(|m| {
+            let primary = m.primary.as_ref()?;
+            Some(primary.zone(m.default_zone.as_deref())?.0)
+        });
+        let Some(window) = self.root().and_downcast::<crate::window::BramaWindow>() else {
+            return;
+        };
+        match zone {
+            Some(zone) => window.open_zone(&zone),
+            None => window.push_section("zones"),
+        }
+    }
+
     fn set_zone(&self, uuid: String, zone: String, switcher: BramaZoneSwitcher) {
         let Some(backends) = self.backends() else {
             return;
@@ -490,9 +655,10 @@ impl BramaOverviewPage {
             self,
             async move {
                 if let Err(err) = backends.set_network_zone(&uuid, &zone).await {
-                    page.toast(
-                        &gettext("Could not change the zone: {error}")
-                            .replace("{error}", &err.to_string()),
+                    crate::actions::tell_failure(
+                        &page,
+                        &gettext("Could not change the type of the network: {error}"),
+                        &err,
                     );
                     // Show the state as it still is.
                     page.rerender_switcher(&uuid, &switcher);
@@ -578,40 +744,25 @@ impl BramaOverviewPage {
             return;
         };
         let action = self.imp().banner_action.get();
-        glib::spawn_future_local(glib::clone!(
-            #[weak(rename_to = page)]
-            self,
-            async move {
-                match action {
-                    Some(BannerAction::Unlock) => {
-                        if backends.firewall.authorize_all().await.is_err() {
-                            page.toast(&gettext("Not unlocked"));
-                        }
-                        // The access level is re-read either way.
-                        page.schedule_reload();
-                    }
-                    Some(BannerAction::DisablePanic) => {
-                        if let Err(err) = backends.firewall.disable_panic().await {
-                            page.toast(
-                                &gettext("Could not turn off panic mode: {error}")
-                                    .replace("{error}", &err.to_string()),
-                            );
-                        }
-                    }
-                    Some(BannerAction::ExplainUfw) => page.explain_ufw(),
-                    Some(BannerAction::None) | None => {}
-                }
-            }
-        ));
+        match action {
+            // The access level is re-read either way.
+            Some(BannerAction::Unlock) => crate::actions::unlock(
+                crate::actions::Host::new(self, Self::schedule_reload),
+                backends,
+            ),
+            Some(BannerAction::DisablePanic) => self.set_panic(false),
+            Some(BannerAction::ExplainUfw) => self.explain_ufw(),
+            Some(BannerAction::None) | None => {}
+        }
     }
 
     /// Why two firewalls at once make the overview unreliable, and how to
     /// keep only firewalld. Brama does not touch ufw.
     fn explain_ufw(&self) {
         let dialog = adw::AlertDialog::new(
-            Some(&gettext("Two Firewalls Are Active")),
+            Some(&gettext("Two Firewalls Are On")),
             Some(&gettext(
-                "ufw and firewalld both filter network traffic, and a connection must pass both. A port that Brama shows as reachable from outside may be blocked by ufw, and the zones chosen here are not the whole story.\n\nBrama works with firewalld only and does not change ufw. To keep firewalld alone, turn ufw off with the administrator password:",
+                "This computer has two firewalls on: firewalld, which Brama shows, and ufw. A connection must pass both, so something Brama shows as open may still be closed.\n\nBrama does not change ufw. To keep only the firewall Brama works with, turn ufw off with this command and the administrator password:",
             )),
         );
         let command = gtk::Label::builder()
@@ -626,10 +777,10 @@ impl BramaOverviewPage {
 
     fn confirm_panic(&self) {
         let dialog = adw::AlertDialog::new(
-            Some(&gettext("Block All Network Traffic?")),
+            Some(&gettext("Block Everything?")),
             // One literal: xgettext must see exactly the string used at run time.
             Some(&gettext(
-                "Every connection is cut at once, in both directions: VPN, SSH sessions, LXD containers and virtual machines, downloads and calls. Nothing gets in or out until panic mode is turned off.\n\nThe block is temporary and ends with a reboot.",
+                "All connections are cut at once, in both directions: websites, calls, downloads, VPN, remote sessions, containers and virtual machines. Nothing gets in or out until you unblock it.\n\nA restart of the computer ends the block too.",
             )),
         );
         dialog.add_responses(&[
@@ -644,37 +795,88 @@ impl BramaOverviewPage {
             glib::clone!(
                 #[weak(rename_to = page)]
                 self,
-                move |_, _| page.enable_panic()
+                move |_, _| page.set_panic(true)
             ),
         );
         dialog.present(Some(self));
     }
 
-    fn enable_panic(&self) {
-        let Some(backends) = self.backends() else {
+    /// Asked from the indicator: the same question as the button's, or
+    /// whether to end the block.
+    pub fn ask_panic(&self, block: bool) {
+        if block {
+            self.confirm_panic();
             return;
-        };
+        }
+        let dialog = adw::AlertDialog::new(
+            Some(&gettext("Unblock Everything?")),
+            Some(&gettext(
+                "The network works again, with the same rules as before the block.",
+            )),
+        );
+        dialog.add_responses(&[
+            ("cancel", &gettext("Cancel")),
+            ("unblock", &gettext("Unblock")),
+        ]);
+        dialog.set_response_appearance("unblock", adw::ResponseAppearance::Suggested);
+        dialog.set_default_response(Some("unblock"));
+        dialog.set_close_response("cancel");
+        dialog.connect_response(
+            Some("unblock"),
+            glib::clone!(
+                #[weak(rename_to = page)]
+                self,
+                move |_, _| page.set_panic(false)
+            ),
+        );
+        dialog.present(Some(self));
+    }
+
+    fn set_panic(&self, on: bool) {
+        // Asked right after the start, the page has no backends yet.
         glib::spawn_future_local(glib::clone!(
             #[weak(rename_to = page)]
             self,
             async move {
-                if let Err(err) = backends.firewall.enable_panic().await {
-                    page.toast(
-                        &gettext("Could not turn on panic mode: {error}")
-                            .replace("{error}", &err.to_string()),
-                    );
+                let result = match Backends::shared().await {
+                    Ok(backends) if on => backends.firewall.enable_panic().await,
+                    Ok(backends) => backends.firewall.disable_panic().await,
+                    Err(err) => Err(err),
+                };
+                let message = if on {
+                    gettext("Could not block the network: {error}")
+                } else {
+                    gettext("Could not unblock the network: {error}")
+                };
+                if let Err(err) = result {
+                    crate::actions::tell_failure(&page, &message, &err);
                 }
             }
         ));
     }
+}
 
-    fn toast(&self, message: &str) {
-        if let Some(window) = self.root().and_downcast::<crate::window::BramaWindow>() {
-            window.add_toast(adw::Toast::new(message));
-        } else {
-            eprintln!("brama-firewall: {message}");
-        }
+/// «Virtual Networks (6)»: those other programs set up for themselves, with
+/// what is known about each inside.
+pub fn virtual_networks(rows: Vec<(String, String)>, open: bool) -> adw::ExpanderRow {
+    let row = adw::ExpanderRow::builder()
+        .title(gettext("Virtual networks ({count})").replace("{count}", &rows.len().to_string()))
+        .subtitle(gettext(
+            "Made by programs such as Docker or LXD for containers and virtual machines",
+        ))
+        .use_markup(false)
+        .expanded(open)
+        .build();
+    for (title, subtitle) in rows {
+        row.add_row(
+            &adw::ActionRow::builder()
+                .title(title)
+                .subtitle(subtitle)
+                .use_markup(false)
+                .build(),
+        );
     }
+    row
 }
 
 fn connection_subtitle(connection: &NetConnection) -> String {
@@ -692,13 +894,13 @@ fn other_subtitle(connection: &NetConnection, default_zone: Option<&str>) -> Str
         // «External bridge · Trusted (all incoming allowed)», «Port of the
         // bridge lxdbr0 · Trusted (all incoming allowed)»
         let kind = match &connection.bridge {
-            Some(bridge) => gettext("Port of the bridge {bridge}").replace("{bridge}", bridge),
+            Some(bridge) => gettext("Part of {bridge}").replace("{bridge}", bridge),
             None => labels::external_kind(&connection.kind),
         };
         let zone = match &filtered {
             Some((zone, _)) if zone == TRUSTED_ZONE => labels::trusted_zone_note(),
             Some((zone, _)) => labels::zone(zone),
-            None => gettext("No zone"),
+            None => gettext("No type"),
         };
         let zone = match origin {
             Some(ZoneOrigin::Unbound) => with_origin(zone, &ZoneOrigin::Unbound),
@@ -714,13 +916,13 @@ fn other_subtitle(connection: &NetConnection, default_zone: Option<&str>) -> Str
     }
     let zone = match filtered {
         Some((zone, origin)) => {
-            let zone = gettext("Zone: {zone}").replace("{zone}", &labels::zone(&zone));
+            let zone = labels::zone(&zone);
             match origin {
                 ZoneOrigin::Unbound => with_origin(zone, &origin),
                 _ => zone,
             }
         }
-        None => gettext("No zone"),
+        None => gettext("No type"),
     };
     format!("{} · {zone}", connection_subtitle(connection))
 }

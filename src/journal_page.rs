@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The «Log» page: who knocked. Packets firewalld refused, from LogDenied
-//! lines of the kernel journal, grouped «source → port».
+//! «Connection Attempts»: who tried to connect. Packets firewalld refused,
+//! from LogDenied lines of the kernel journal, grouped «source → port».
 //!
 //! New packets come in through [`JournalWatch`] while the window is shown.
 //! The LogDenied state is read like the zone rules, within the access level
@@ -17,17 +17,19 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use brama_core::{
     AccessLevel, DenyCause, FirewallState, Group, GroupCause, GroupKey, ListenerFix,
-    PacketProtocol, Period, Port, ServiceDrop, Target, Usec, ZoneChoice,
+    PacketProtocol, Period, Port, ServiceDrop, Source, Target, Usec, ZoneChoice, is_neighbour,
 };
 use brama_dbus::FirewallBackend;
 use brama_sys::{PortNames, Snapshot};
 use gettextrs::{gettext, ngettext};
 use gtk::glib;
 
-use crate::actions::TEMPORARY_SECONDS;
+use crate::actions::{self, Host};
 use crate::backends::Backends;
+use crate::detail_page::{BramaDetailPage, button_row, property_row};
 use crate::journal_watch::{JournalState, now};
 use crate::labels;
+use crate::{program_page, rule_dialogs};
 
 const RELOAD_DELAY: Duration = Duration::from_millis(150);
 /// Bursts of packets are drawn once.
@@ -68,7 +70,7 @@ mod imp {
         #[template_child]
         pub log_denied_row: TemplateChild<adw::ActionRow>,
         #[template_child]
-        pub unlock_button: TemplateChild<gtk::Button>,
+        pub turn_on_button: TemplateChild<gtk::Button>,
         #[template_child]
         pub change_button: TemplateChild<gtk::Button>,
         #[template_child]
@@ -87,6 +89,8 @@ mod imp {
         pub denied_command: TemplateChild<gtk::Label>,
         #[template_child]
         pub failed_page: TemplateChild<adw::StatusPage>,
+        #[template_child]
+        pub off_page: TemplateChild<adw::StatusPage>,
 
         pub backends: RefCell<Option<Rc<Backends>>>,
         pub firewall: RefCell<Option<(AccessLevel, FirewallState)>>,
@@ -99,7 +103,6 @@ mod imp {
         /// Entries of the zone filter after «All zones».
         pub zones: RefCell<Vec<GroupCause>>,
         pub expanded: RefCell<HashSet<GroupKey>>,
-        pub busy: Cell<bool>,
         pub loading: Cell<bool>,
         pub polling: Cell<bool>,
         pub reload_again: Cell<bool>,
@@ -128,15 +131,24 @@ mod imp {
             self.parent_constructed();
             let obj = self.obj();
 
-            self.unlock_button.connect_clicked(glib::clone!(
+            self.turn_on_button.connect_clicked(glib::clone!(
                 #[weak]
                 obj,
-                move |_| obj.unlock()
+                move |_| {
+                    if let Some(backends) = obj.backends() {
+                        crate::log_denied::turn_on(obj.host(), backends);
+                    }
+                }
             ));
             self.change_button.connect_clicked(glib::clone!(
                 #[weak]
                 obj,
-                move |_| obj.choose_log_denied()
+                move |_| {
+                    if let Some(backends) = obj.backends() {
+                        let current = obj.imp().log_denied.borrow().clone();
+                        crate::log_denied::choose(obj.host(), backends, current);
+                    }
+                }
             ));
             // The model comes after the properties in the template, so the
             // default period is chosen here.
@@ -229,6 +241,10 @@ impl BramaJournalPage {
         self.imp().backends.borrow().clone()
     }
 
+    fn host(&self) -> Host {
+        Host::new(self, Self::schedule_reload)
+    }
+
     fn access(&self) -> AccessLevel {
         self.imp()
             .firewall
@@ -294,15 +310,22 @@ impl BramaJournalPage {
                     _ => None,
                 };
                 let sockets = backends.read_sockets().await;
+                if let Ok(snapshot) = &sockets {
+                    backends
+                        .names
+                        .load(&backends.systemd, &snapshot.listeners)
+                        .await;
+                }
                 let imp = page.imp();
                 imp.loading.set(false);
                 match firewall {
                     Ok(firewall) => {
                         imp.firewall.replace(Some(firewall));
                     }
-                    Err(err) => page.toast(
-                        &gettext("Could not read the firewall state: {error}")
-                            .replace("{error}", &err.to_string()),
+                    Err(err) => actions::tell_failure(
+                        &page,
+                        &gettext("Could not read the state of the firewall: {error}"),
+                        &err,
                     ),
                 }
                 imp.log_denied.replace(log_denied);
@@ -378,7 +401,7 @@ impl BramaJournalPage {
             return;
         }
         let selected = self.zone_filter();
-        let mut labels = vec![gettext("All zones")];
+        let mut labels = vec![gettext("All")];
         labels.extend(entries.iter().map(cause_label));
         let model = gtk::StringList::new(&labels.iter().map(String::as_str).collect::<Vec<_>>());
         let index = match &selected {
@@ -403,7 +426,10 @@ impl BramaJournalPage {
         let state = watch.state();
         let access = self.access();
         let log_denied = imp.log_denied.borrow().clone();
-        self.render_log_denied(access, log_denied.as_deref());
+        imp.log_denied_row.set_subtitle(&match &log_denied {
+            Some(value) => crate::log_denied::state_text(value),
+            None => crate::log_denied::unknown_text(),
+        });
 
         match &state {
             JournalState::Denied => {
@@ -423,6 +449,14 @@ impl BramaJournalPage {
         let since = now().saturating_sub(self.period().usec());
         let log = watch.log();
         let all: Vec<&Group> = log.groups();
+        // Not an empty list: nobody may have been written down at all.
+        if state == JournalState::Ready
+            && all.iter().all(|g| g.last < since)
+            && log_denied.as_deref().is_none_or(|value| value == "off")
+        {
+            self.render_off(log_denied.is_some());
+            return;
+        }
         let mut causes: Vec<GroupCause> = all.iter().map(|g| g.key.cause.clone()).collect();
         causes.sort();
         causes.dedup();
@@ -481,15 +515,15 @@ impl BramaJournalPage {
         let total: u64 = shown.iter().map(|(_, count)| count).sum();
         imp.events_group.set_description(Some(&match state {
             JournalState::Loading => gettext("Reading the journal…"),
-            _ if shown.is_empty() => gettext("No refused packets in this period."),
+            _ if shown.is_empty() => gettext("Nobody tried in this period."),
             _ => {
                 let count = u32::try_from(total).unwrap_or(u32::MAX);
-                ngettext("{count} refused packet", "{count} refused packets", count)
+                ngettext("{count} attempt refused", "{count} attempts refused", count)
                     .replace("{count}", &total.to_string())
             }
         }));
         for (group, count) in shown.iter().take(MAX_ROWS) {
-            let row = self.group_row(group, *count, since, firewall.as_ref());
+            let row = self.group_row(&backends, group, *count, since, firewall.as_ref());
             imp.events_group.add(&row);
             imp.rows.borrow_mut().push(row.upcast());
         }
@@ -498,8 +532,8 @@ impl BramaJournalPage {
             let row = adw::ActionRow::builder()
                 .title(
                     ngettext(
-                        "{count} more group is not shown; narrow the filter",
-                        "{count} more groups are not shown; narrow the filter",
+                        "{count} more row is not shown; choose a shorter period",
+                        "{count} more rows are not shown; choose a shorter period",
                         u32::try_from(more).unwrap_or(u32::MAX),
                     )
                     .replace("{count}", &more.to_string()),
@@ -513,19 +547,30 @@ impl BramaJournalPage {
         imp.rendered.replace(Some(rendered));
     }
 
-    fn render_log_denied(&self, access: AccessLevel, value: Option<&str>) {
+    /// The page in place of the list while nothing is recorded, or while it
+    /// is not known whether anything is.
+    fn render_off(&self, known: bool) {
         let imp = self.imp();
-        let subtitle = match value {
-            Some(value) => crate::log_denied::state_text(value),
-            None => crate::log_denied::unknown_text(),
-        };
-        imp.log_denied_row.set_subtitle(&subtitle);
-        imp.unlock_button
-            .set_visible(value.is_none() && access == AccessLevel::Locked);
+        // The rows are built anew when the list returns.
+        imp.rendered.replace(None);
+        if known {
+            imp.off_page
+                .set_title(&gettext("Attempts Are Not Recorded"));
+            imp.off_page.set_description(Some(&gettext(
+                "The firewall does its work, but does not write down who tried to connect. Turn on recording to see them here.",
+            )));
+        } else {
+            imp.off_page.set_title(&gettext("No Attempts Yet"));
+            imp.off_page.set_description(Some(&gettext(
+                "Perhaps the firewall does not write down who tried to connect: this is hidden until you enter a password.",
+            )));
+        }
+        imp.stack.set_visible_child_name("off");
     }
 
     fn group_row(
         &self,
+        backends: &Rc<Backends>,
         group: &Group,
         count: u64,
         since: Usec,
@@ -534,26 +579,22 @@ impl BramaJournalPage {
         let imp = self.imp();
         let key = &group.key;
         let title = format!("{} → {}", key.src, self.target_text(key, firewall));
-        let mut parts = vec![
-            format!("×{count}"),
-            time_span(group.first.max(since), group.last),
-            cause_label(&key.cause),
-        ];
-        if !group.interfaces.is_empty() {
-            parts.push(
-                group
-                    .interfaces
-                    .iter()
-                    .cloned()
-                    .collect::<Vec<_>>()
-                    .join(", "),
-            );
-        }
+        let mut parts = Vec::new();
+        parts.extend(self.sender_text(key.src));
+        parts.push(
+            ngettext(
+                "{count} time",
+                "{count} times",
+                u32::try_from(count).unwrap_or(u32::MAX),
+            )
+            .replace("{count}", &count.to_string()),
+        );
+        parts.push(time_span(group.first.max(since), group.last));
         if group.broadcast {
-            parts.push(gettext("broadcast"));
+            parts.push(gettext("to everyone on the network"));
         }
         let row = adw::ExpanderRow::builder()
-            .title(title)
+            .title(&title)
             .subtitle(parts.join(" · "))
             .use_markup(false)
             .build();
@@ -585,60 +626,97 @@ impl BramaJournalPage {
             );
         }
         if let Target::Port(_) = key.target {
-            for listener_row in self.listener_rows(group) {
+            for listener_row in self.listener_rows(backends, group) {
                 row.add_row(&listener_row);
             }
         }
         if let Some(fix) = allow_fix(group) {
-            let zone = labels::zone(fix.zone());
-            let action_row = adw::ActionRow::builder()
-                .title(gettext("Allow this port in the zone {zone}").replace("{zone}", &zone))
-                .use_markup(false)
-                .build();
-            let button = gtk::Button::builder()
-                .label(gettext("Allow…"))
-                .valign(gtk::Align::Center)
-                .build();
-            button.connect_clicked(glib::clone!(
-                #[weak(rename_to = page)]
-                self,
-                move |_| page.on_allow(&fix)
-            ));
-            action_row.add_suffix(&button);
-            row.add_row(&action_row);
+            let what = title_of_target(&self.target_text(key, firewall));
+            let allow = button_row(
+                &gettext("Let It In…"),
+                glib::clone!(
+                    #[weak(rename_to = page)]
+                    self,
+                    #[strong]
+                    backends,
+                    move |_| program_page::allow(&page.host(), &backends, &fix, &what)
+                ),
+            );
+            row.add_row(&allow);
         }
-        for event in group.recent.iter().rev() {
-            let mut title = vec![time_of_day(event.time)];
-            title.extend(event.in_interface.clone());
-            if let Some(mac) = &event.mac {
-                title.push(format!("MAC {mac}"));
-            }
-            let event_row = adw::ActionRow::builder()
-                .title(title.join(" · "))
-                .subtitle(event.raw.trim_end())
-                .subtitle_selectable(true)
-                .use_markup(false)
-                .build();
-            event_row.add_css_class("property");
-            row.add_row(&event_row);
+        // An address nobody can send from, or this computer's own, is not
+        // one to block.
+        if let Ok(source) = Source::host(key.src)
+            && !self.is_own(key.src)
+        {
+            let zone = match &key.cause {
+                GroupCause::Zone(zone) => Some(zone.clone()),
+                GroupCause::Service(_) => None,
+            };
+            let block = button_row(
+                &gettext("Block This Address…"),
+                glib::clone!(
+                    #[weak(rename_to = page)]
+                    self,
+                    #[strong]
+                    backends,
+                    move |_| {
+                        rule_dialogs::block(&page.host(), &backends, Some(source), zone.as_deref());
+                    }
+                ),
+            );
+            block.add_css_class("destructive-action");
+            row.add_row(&block);
         }
+        let details = adw::ActionRow::builder()
+            .title(gettext("Details"))
+            .subtitle(gettext("Each attempt as the system recorded it"))
+            .activatable(true)
+            .build();
+        details.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+        details.connect_activated(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            #[strong]
+            backends,
+            #[strong]
+            key,
+            move |_| open_details(&page, &backends, &key, &title)
+        ));
+        row.add_row(&details);
         row
     }
 
-    /// «22/tcp (ssh)», «icmp echo-request».
+    /// Whose address it is, as far as that is known.
+    fn sender_text(&self, address: std::net::IpAddr) -> Option<String> {
+        if self.is_own(address) {
+            return Some(gettext("this computer"));
+        }
+        let snapshot = self.imp().snapshot.borrow();
+        is_neighbour(&snapshot.as_ref()?.interfaces, address)
+            .then(|| gettext("a device on your network"))
+    }
+
+    fn is_own(&self, address: std::net::IpAddr) -> bool {
+        self.imp()
+            .snapshot
+            .borrow()
+            .as_ref()
+            .is_some_and(|s| s.interfaces.iter().any(|i| i.addresses.contains(&address)))
+    }
+
+    /// «Remote login (SSH)», «port 8081/tcp», «icmp echo-request».
     fn target_text(
         &self,
         key: &GroupKey,
         firewall: Option<&(AccessLevel, FirewallState)>,
     ) -> String {
         match key.target {
-            Target::Port(port) => {
-                let base = format!("{port}/{}", key.protocol);
-                match self.port_name(port, &key.protocol, firewall) {
-                    Some(name) => format!("{base} ({name})"),
-                    None => base,
-                }
-            }
+            Target::Port(port) => self
+                .port_name(port, &key.protocol, firewall)
+                .unwrap_or_else(|| {
+                    gettext("port {port}").replace("{port}", &format!("{port}/{}", key.protocol))
+                }),
             Target::Icmp(kind) => match icmp_name(&key.protocol, kind) {
                 Some(name) => format!("{} {name}", key.protocol),
                 None => format!("{} {kind}", key.protocol),
@@ -670,18 +748,25 @@ impl BramaJournalPage {
                 .collect();
             names.sort();
             if let Some(name) = names.first() {
-                return Some((*name).clone());
+                return Some(labels::service(name, None));
             }
         }
         let mut names = self.imp().port_names.borrow_mut();
         names
             .get_or_insert_with(PortNames::read)
             .get(port, protocol)
-            .map(str::to_owned)
+            .map(|name| {
+                let port = Port {
+                    start: port,
+                    end: port,
+                    protocol,
+                };
+                format!("{name} ({port})")
+            })
     }
 
     /// Who listens on the port the packets were sent to.
-    fn listener_rows(&self, group: &Group) -> Vec<adw::ActionRow> {
+    fn listener_rows(&self, backends: &Backends, group: &Group) -> Vec<adw::ActionRow> {
         let snapshot = self.imp().snapshot.borrow();
         let Some(snapshot) = snapshot.as_ref() else {
             return Vec::new();
@@ -696,10 +781,8 @@ impl BramaJournalPage {
             .collect();
         if listeners.is_empty() {
             let row = adw::ActionRow::builder()
-                .title(gettext("Nobody listens on this port"))
-                .subtitle(gettext(
-                    "Without the firewall the connection would be refused as well.",
-                ))
+                .title(gettext("No program here waits for this"))
+                .subtitle(gettext("Nobody would answer even without the firewall."))
                 .use_markup(false)
                 .build();
             row.add_prefix(&gtk::Image::from_icon_name("network-offline-symbolic"));
@@ -708,14 +791,11 @@ impl BramaJournalPage {
         listeners
             .into_iter()
             .map(|listener| {
-                let program = listener
-                    .process
-                    .as_ref()
-                    .map(|p| p.name.clone())
-                    .or_else(|| listener.owner.unit.clone())
-                    .unwrap_or_else(|| gettext("System process"));
                 let row = adw::ActionRow::builder()
-                    .title(gettext("Listening: {program}").replace("{program}", &program))
+                    .title(
+                        gettext("For the program: {program}")
+                            .replace("{program}", &backends.names.program(listener)),
+                    )
                     .subtitle(listener.socket.to_string())
                     .use_markup(false)
                     .activatable(true)
@@ -730,117 +810,69 @@ impl BramaJournalPage {
             })
             .collect()
     }
+}
 
-    fn on_allow(&self, fix: &ListenerFix) {
-        let ListenerFix::Allow { port, .. } = fix else {
-            return;
-        };
-        let dialog = adw::AlertDialog::new(
-            Some(
-                &gettext("Allow {socket} in {zone}?")
-                    .replace("{socket}", &port.to_string())
-                    .replace("{zone}", &labels::zone(fix.zone())),
-            ),
-            Some(&gettext(
-                "Other computers on networks in this zone will be able to connect to it. Opened for 1 hour, it closes by itself.",
-            )),
-        );
-        dialog.add_response("cancel", &gettext("Cancel"));
-        dialog.add_response("hour", &gettext("For 1 Hour"));
-        dialog.add_response("always", &gettext("Permanently"));
-        dialog.set_response_appearance("hour", adw::ResponseAppearance::Suggested);
-        dialog.set_default_response(Some("hour"));
-        dialog.set_close_response("cancel");
-        let fix = fix.clone();
-        dialog.connect_response(
-            None,
-            glib::clone!(
-                #[weak(rename_to = page)]
-                self,
-                move |_, response| {
-                    let action = match response {
-                        "hour" => fix.action(Some(TEMPORARY_SECONDS)),
-                        "always" => fix.action(None),
-                        _ => return,
-                    };
-                    page.run(fix.zone().to_owned(), action);
-                }
-            ),
-        );
-        dialog.present(Some(self));
+/// A port alone in the middle of a sentence is fine as it is.
+fn title_of_target(target: &str) -> String {
+    format!("“{target}”")
+}
+
+/// «Details»: why it was refused, and the newest raw records.
+fn open_details(page: &BramaJournalPage, backends: &Rc<Backends>, key: &GroupKey, title: &str) {
+    let key = key.clone();
+    let state = backends.clone();
+    BramaDetailPage::open(page, backends, title, move |page| {
+        let log = state.journal.log();
+        let group = log.groups().into_iter().find(|g| g.key == key);
+        let shown = format!("{:?}", group.map(|g| (g.last, g.recent.len())));
+        page.show(shown, || detail_groups(&key, group));
+    });
+}
+
+fn detail_groups(key: &GroupKey, group: Option<&Group>) -> Vec<adw::PreferencesGroup> {
+    let about = adw::PreferencesGroup::new();
+    about.add(&property_row(&gettext("Sender"), &key.src.to_string()));
+    let target = match key.target {
+        Target::Port(port) => format!("{port}/{}", key.protocol),
+        Target::Icmp(kind) => match icmp_name(&key.protocol, kind) {
+            Some(name) => format!("{} {name}", key.protocol),
+            None => format!("{} {kind}", key.protocol),
+        },
+        Target::Nothing => key.protocol.to_string(),
+    };
+    about.add(&property_row(&gettext("Port and protocol"), &target));
+    about.add(&property_row(
+        &gettext("Refused by the rules of"),
+        &cause_label(&key.cause),
+    ));
+    let Some(group) = group else {
+        // Older than the chosen period: the records are no longer kept.
+        return vec![about];
+    };
+    let to: Vec<String> = group.destinations.iter().map(ToString::to_string).collect();
+    if !to.is_empty() {
+        about.add(&property_row(&gettext("Sent to"), &to.join(", ")));
     }
-
-    fn run(&self, zone: String, action: brama_core::ZoneAction) {
-        let imp = self.imp();
-        let Some(backends) = self.backends() else {
-            return;
-        };
-        if imp.busy.replace(true) {
-            return;
-        }
-        let access = self.access();
-        glib::spawn_future_local(glib::clone!(
-            #[weak(rename_to = page)]
-            self,
-            async move {
-                if let Some(message) =
-                    crate::actions::perform(&backends, access, &zone, &action).await
-                {
-                    page.toast(&message);
-                }
-                page.imp().busy.set(false);
-                page.reload();
-            }
+    if !group.interfaces.is_empty() {
+        let interfaces: Vec<String> = group.interfaces.iter().cloned().collect();
+        about.add(&property_row(
+            &gettext("Came in through"),
+            &interfaces.join(", "),
         ));
     }
-
-    fn unlock(&self) {
-        let Some(backends) = self.backends() else {
-            return;
-        };
-        glib::spawn_future_local(glib::clone!(
-            #[weak(rename_to = page)]
-            self,
-            async move {
-                if let Some(message) = crate::actions::unlock(&backends).await {
-                    page.toast(&message);
-                }
-                page.schedule_reload();
-            }
-        ));
-    }
-
-    /// «Change…»: the shared LogDenied dialog (also in the preferences).
-    fn choose_log_denied(&self) {
-        let Some(backends) = self.backends() else {
-            return;
-        };
-        let page = self.downgrade();
-        let toast_page = page.clone();
-        let host = crate::log_denied::Host {
-            parent: self.clone().upcast(),
-            toast: Rc::new(move |message| {
-                if let Some(page) = toast_page.upgrade() {
-                    page.toast(message);
-                }
-            }),
-            reload: Rc::new(move || {
-                if let Some(page) = page.upgrade() {
-                    page.schedule_reload();
-                }
-            }),
-        };
-        let current = self.imp().log_denied.borrow().clone();
-        crate::log_denied::choose(host, backends, current, self.access());
-    }
-
-    fn toast(&self, message: &str) {
-        if let Some(window) = self.root().and_downcast::<crate::window::BramaWindow>() {
-            window.add_toast(adw::Toast::new(message));
-        } else {
-            eprintln!("brama-firewall: {message}");
+    let raw = adw::PreferencesGroup::builder()
+        .title(gettext("Latest Records"))
+        .description(gettext("As the system journal keeps them"))
+        .build();
+    for event in group.recent.iter().rev() {
+        let mut title = vec![time_of_day(event.time)];
+        title.extend(event.in_interface.clone());
+        if let Some(mac) = &event.mac {
+            title.push(format!("MAC {mac}"));
         }
+        raw.add(&property_row(&title.join(" · "), event.raw.trim_end()));
     }
+    vec![about, raw]
 }
 
 /// «Allow this port» for packets a zone of the switcher refused on the way
@@ -877,8 +909,8 @@ fn cause_label(cause: &GroupCause) -> String {
     match cause {
         GroupCause::Zone(zone) => labels::zone(zone),
         GroupCause::Service(ServiceDrop::InvalidState) => gettext("Invalid packets"),
-        GroupCause::Service(ServiceDrop::ReversePath) => gettext("Spoofed sources"),
-        GroupCause::Service(ServiceDrop::FinalReject) => gettext("No zone"),
+        GroupCause::Service(ServiceDrop::ReversePath) => gettext("Forged senders"),
+        GroupCause::Service(ServiceDrop::FinalReject) => gettext("No type"),
         GroupCause::Service(ServiceDrop::Rfc3964) => gettext("6to4 addresses"),
     }
 }
@@ -886,16 +918,16 @@ fn cause_label(cause: &GroupCause) -> String {
 fn service_drop_text(drop: ServiceDrop) -> String {
     match drop {
         ServiceDrop::InvalidState => gettext(
-            "The packet belongs to no valid connection, such as a reply to nothing or impossible TCP flags. firewalld drops these in every zone.",
+            "It belongs to no connection, like a reply to a question nobody asked. The firewall drops these on every network, and it is usually harmless.",
         ),
         ServiceDrop::ReversePath => gettext(
-            "The sender’s address is not reachable through the interface the packet came in on, which is typical for forged addresses. firewalld drops these in every zone.",
+            "The sender’s address cannot be on the network it came from, which is typical for forged addresses. The firewall drops these on every network.",
         ),
-        ServiceDrop::FinalReject => {
-            gettext("No zone took the packet, so the last rule of the firewall refused it.")
-        }
+        ServiceDrop::FinalReject => gettext(
+            "The network it came from has no type, so the last rule of the firewall refused it.",
+        ),
         ServiceDrop::Rfc3964 => gettext(
-            "IPv6 packets with 6to4 addresses of private IPv4 networks are refused in every zone.",
+            "It has an IPv6 address made from a private IPv4 one (6to4). The firewall refuses these on every network.",
         ),
     }
 }

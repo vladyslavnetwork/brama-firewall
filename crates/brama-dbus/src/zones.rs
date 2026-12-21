@@ -57,6 +57,13 @@ where
         let zone_view = ZoneView { runtime, permanent };
 
         let mut names: Vec<String> = zone_view.services().into_iter().map(|(s, _)| s).collect();
+        for rules in std::iter::once(&zone_view.runtime).chain(&zone_view.permanent) {
+            for name in rules.named_services() {
+                if !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+        }
         for common in COMMON_SERVICES {
             if !names.iter().any(|n| n == common) {
                 names.push(common.to_owned());

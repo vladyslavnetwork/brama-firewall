@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The «Listeners» page: who listens on the network and whether the current
-//! zones let other computers reach it.
+//! «Apps on the Network»: programs that wait for connections, one row each,
+//! and whether the current zones let other devices reach them.
 //!
 //! Sockets have no change signals, so they are read every few seconds, and
 //! only while the page is shown. The firewall state is re-read after
@@ -9,23 +9,25 @@
 //! keyboard focus stays where it is.
 
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::rc::Rc;
 use std::time::Duration;
 
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use brama_core::{
-    AccessLevel, Exposure, FirewallState, InterfaceVerdict, Listener, ListenerFix, ListenerGroup,
-    ListenerKey, Path, Reason, ZoneItem, also_closed, group_listeners,
+    AccessLevel, Exposure, FirewallState, InterfaceVerdict, ListenerGroup, Program, ProgramKey,
+    close_access, group_listeners, programs,
 };
 use brama_sys::Snapshot;
 use gettextrs::{gettext, ngettext};
-use gtk::{gio, glib};
+use gtk::glib;
 
-use crate::actions::TEMPORARY_SECONDS;
-use crate::backends::Backends;
+use crate::actions::{self, Host};
+use crate::backends::{Backends, bridge_ports};
+use crate::detail_page::button_row;
 use crate::labels;
+use crate::program_page::{self, reason_text, timed_until};
 
 const RELOAD_DELAY: Duration = Duration::from_millis(150);
 /// Sockets are re-read this often while the page is shown.
@@ -42,6 +44,8 @@ pub struct Data {
     pub access: AccessLevel,
     pub firewall: FirewallState,
     pub snapshot: Snapshot,
+    /// Interfaces of networks other programs set up for themselves.
+    pub others: Vec<String>,
 }
 
 mod imp {
@@ -63,6 +67,10 @@ mod imp {
         #[template_child]
         pub local_group: TemplateChild<adw::PreferencesGroup>,
         #[template_child]
+        pub system_group: TemplateChild<adw::PreferencesGroup>,
+        #[template_child]
+        pub system_row: TemplateChild<adw::SwitchRow>,
+        #[template_child]
         pub empty_page: TemplateChild<adw::StatusPage>,
 
         pub backends: RefCell<Option<Rc<Backends>>>,
@@ -70,11 +78,9 @@ mod imp {
         pub snapshot: RefCell<Option<Snapshot>>,
         pub rendered: RefCell<Option<Data>>,
         pub rows: RefCell<Vec<(adw::PreferencesGroup, gtk::Widget)>>,
+        pub others: RefCell<Vec<String>>,
         /// Rows the user opened.
-        pub expanded: RefCell<HashSet<ListenerKey>>,
-        /// Names of installed applications by desktop file ID.
-        pub apps: RefCell<Option<HashMap<String, String>>>,
-        pub busy: Cell<bool>,
+        pub expanded: RefCell<HashSet<ProgramKey>>,
         pub reload_scheduled: Cell<bool>,
         pub loading: Cell<bool>,
         pub reload_again: Cell<bool>,
@@ -104,7 +110,19 @@ mod imp {
             self.unlock_button.connect_clicked(glib::clone!(
                 #[weak]
                 obj,
-                move |_| obj.unlock()
+                move |_| {
+                    if let Some(backends) = obj.backends() {
+                        actions::unlock(Host::new(&obj, Self::Type::schedule_reload), backends);
+                    }
+                }
+            ));
+            self.system_row.connect_active_notify(glib::clone!(
+                #[weak]
+                obj,
+                move |_| {
+                    obj.imp().rendered.replace(None);
+                    obj.render();
+                }
             ));
             // Fresh sockets as soon as the page is shown.
             obj.connect_map(|page| page.poll());
@@ -168,14 +186,6 @@ impl BramaListenersPage {
         self.imp().backends.borrow().clone()
     }
 
-    fn access(&self) -> AccessLevel {
-        self.imp()
-            .firewall
-            .borrow()
-            .as_ref()
-            .map_or(AccessLevel::Locked, |(access, _)| *access)
-    }
-
     fn schedule_reload(&self) {
         let imp = self.imp();
         if imp.reload_scheduled.replace(true) {
@@ -215,7 +225,25 @@ impl BramaListenersPage {
                 )
                 .await;
                 let sockets = backends.read_sockets().await;
+                // Unknown is taken for none: the row then says only that the
+                // program is visible.
+                let others = brama_dbus::load_connections(
+                    &backends.firewall,
+                    &backends.network,
+                    &bridge_ports(),
+                )
+                .await
+                .map(|active| {
+                    active
+                        .connections
+                        .into_iter()
+                        .filter(|c| !c.is_users())
+                        .filter_map(|c| c.interface)
+                        .collect()
+                })
+                .unwrap_or_default();
                 let imp = page.imp();
+                imp.others.replace(others);
                 imp.loading.set(false);
                 match firewall {
                     Ok(firewall) => {
@@ -225,12 +253,13 @@ impl BramaListenersPage {
                         });
                         imp.firewall.replace(Some(firewall));
                     }
-                    Err(err) => page.toast(
-                        &gettext("Could not read the firewall state: {error}")
-                            .replace("{error}", &err.to_string()),
+                    Err(err) => actions::tell_failure(
+                        &page,
+                        &gettext("Could not read the state of the firewall: {error}"),
+                        &err,
                     ),
                 }
-                page.take_sockets(sockets);
+                page.take_sockets(sockets).await;
                 if imp.reload_again.replace(false) {
                     page.reload();
                 }
@@ -253,20 +282,30 @@ impl BramaListenersPage {
             async move {
                 let sockets = backends.read_sockets().await;
                 page.imp().polling.set(false);
-                page.take_sockets(sockets);
+                page.take_sockets(sockets).await;
             }
         ));
     }
 
-    fn take_sockets(&self, sockets: Result<Snapshot, String>) {
+    async fn take_sockets(&self, sockets: Result<Snapshot, String>) {
         match sockets {
             Ok(snapshot) => {
+                if let Some(backends) = self.backends() {
+                    backends
+                        .names
+                        .load(&backends.systemd, &snapshot.listeners)
+                        .await;
+                }
                 self.imp().snapshot.replace(Some(snapshot));
                 self.render();
             }
-            Err(err) => self.toast(
-                &gettext("Could not read the listening sockets: {error}").replace("{error}", &err),
-            ),
+            Err(err) => {
+                eprintln!("brama-firewall: {err}");
+                actions::tell(
+                    self,
+                    &gettext("Could not read which programs wait for connections"),
+                );
+            }
         }
     }
 
@@ -282,34 +321,42 @@ impl BramaListenersPage {
             access,
             firewall,
             snapshot,
+            others: imp.others.borrow().clone(),
         };
         if imp.rendered.borrow().as_ref() == Some(&data) {
             return;
         }
 
+        let Some(backends) = self.backends() else {
+            return;
+        };
+
         for (group, row) in imp.rows.take() {
             group.remove(&row);
         }
         // Applications may have been installed meanwhile.
-        imp.apps.replace(None);
+        backends.names.forget_apps();
 
-        let own_uid = brama_sys::current_uid();
-        let mut counts: HashMap<Exposure, u32> = HashMap::new();
-        let listeners = group_listeners(
+        let found = programs(group_listeners(
             &data.snapshot.listeners,
             &data.snapshot.interfaces,
             &data.firewall,
-        );
-        for listener in &listeners {
-            let exposure = listener.visibility.exposure;
-            // Sockets, not rows: a row may stand for several.
-            *counts.entry(exposure).or_default() += socket_count(listener);
-            let group = self.group(exposure);
-            let row = self.listener_row(listener, own_uid, &data);
-            group.add(&row);
-            imp.rows.borrow_mut().push((group, row.upcast()));
+        ));
+        let (system, mut shown): (Vec<_>, Vec<_>) =
+            found.into_iter().partition(Program::can_be_folded);
+        // What a real network reaches comes first.
+        shown.sort_by_key(|p| {
+            (
+                std::cmp::Reverse(p.exposure),
+                virtual_only(p, &data).is_some(),
+            )
+        });
+        let mut used: HashSet<Exposure> = HashSet::new();
+        for program in &shown {
+            used.insert(program.exposure);
+            let group = self.group(program.exposure);
+            self.add_program(&group, &backends, program, &data);
         }
-
         for exposure in [
             Exposure::Exposed,
             Exposure::Possibly,
@@ -317,22 +364,51 @@ impl BramaListenersPage {
             Exposure::Blocked,
             Exposure::LocalOnly,
         ] {
-            let group = self.group(exposure);
-            let count = counts.get(&exposure).copied().unwrap_or(0);
-            group.set_visible(count > 0);
-            group.set_description(Some(&sockets_text(count)));
+            self.group(exposure).set_visible(used.contains(&exposure));
         }
+
+        let count = u32::try_from(system.len()).unwrap_or(u32::MAX);
+        imp.system_group.set_visible(count > 0);
+        imp.system_row.set_subtitle(
+            &ngettext(
+                "{count} service, not visible from the network",
+                "{count} services, none visible from the network",
+                count,
+            )
+            .replace("{count}", &count.to_string()),
+        );
+        if imp.system_row.is_active() {
+            for program in &system {
+                self.add_program(&imp.system_group, &backends, program, &data);
+            }
+        }
+
         let locked = data.access == AccessLevel::Locked;
         imp.unknown_group.set_title(&if locked {
-            gettext("Unknown — the Zone Rules Are Hidden")
+            gettext("Unlock to See")
         } else {
-            gettext("Unknown")
+            gettext("Not Known")
         });
         imp.unlock_button.set_visible(locked);
         imp.empty_page
             .set_visible(data.snapshot.listeners.is_empty());
 
         imp.rendered.replace(Some(data));
+    }
+
+    fn add_program(
+        &self,
+        group: &adw::PreferencesGroup,
+        backends: &Rc<Backends>,
+        program: &Program,
+        data: &Data,
+    ) {
+        let row = self.program_row(backends, program, data);
+        group.add(&row);
+        self.imp()
+            .rows
+            .borrow_mut()
+            .push((group.clone(), row.upcast()));
     }
 
     fn group(&self, exposure: Exposure) -> adw::PreferencesGroup {
@@ -346,20 +422,53 @@ impl BramaListenersPage {
         }
     }
 
-    fn listener_row(&self, group: &ListenerGroup, own_uid: u32, data: &Data) -> adw::ExpanderRow {
-        let listener = &group.first;
-        let seen = &group.visibility;
-        let (title, title_is_unit) = self.title(listener, own_uid);
+    fn program_row(
+        &self,
+        backends: &Rc<Backends>,
+        program: &Program,
+        data: &Data,
+    ) -> adw::ExpanderRow {
+        let title = program
+            .first()
+            .map(|listener| backends.names.program(listener))
+            .unwrap_or_default();
+        // The rule that lets the network in, if one does.
+        let open = program
+            .sockets
+            .iter()
+            .flat_map(|s| &s.visibility.interfaces)
+            .filter(|v| v.exposure == program.exposure && v.exposure > Exposure::Unknown)
+            // Its own network rather than one of containers.
+            .min_by_key(|v| v.path);
+        let mut verdict = match program.exposure {
+            Exposure::Unknown if data.access != AccessLevel::Locked => gettext("Not known"),
+            exposure => labels::exposure(exposure),
+        };
+        // «Visible from the network» must not read as «visible to the
+        // Internet» when only containers or VPN peers get in.
+        if open.is_some() && program.only_routed() {
+            verdict = format!("{verdict} — {}", gettext("only by a roundabout way"));
+        }
+        // As are the networks of containers, told by name.
+        if let Some(networks) = virtual_only(program, data) {
+            verdict = gettext("Visible only from virtual networks ({networks})")
+                .replace("{networks}", &networks);
+        }
+        if let Some(until) = open.and_then(|v| timed_until(backends, v)) {
+            verdict = format!("{verdict} — {}", labels::temporary_until(until));
+        }
         let row = adw::ExpanderRow::builder()
-            .title(title)
-            .subtitle(subtitle(group, title_is_unit))
+            .title(&title)
+            .subtitle(verdict)
             .use_markup(false)
             .build();
-        let key = listener.key();
+        let key = program.key.clone();
         row.set_expanded(self.imp().expanded.borrow().contains(&key));
         row.connect_expanded_notify(glib::clone!(
             #[weak(rename_to = page)]
             self,
+            #[strong]
+            key,
             move |row| {
                 let mut expanded = page.imp().expanded.borrow_mut();
                 if row.is_expanded() {
@@ -370,307 +479,87 @@ impl BramaListenersPage {
             }
         ));
 
-        if let Some(reason) = &seen.reason {
-            let detail = adw::ActionRow::builder()
-                .title(reason_text(reason))
-                .use_markup(false)
-                .build();
-            row.add_row(&detail);
-        }
-        // Direct paths first, then those that need a sender to route
-        // through this computer, under a heading that says so.
-        let mut heading = None;
-        for verdict in &seen.interfaces {
-            if heading != Some(verdict.path) && verdict.path != Path::Direct {
-                let also = seen.interfaces.iter().any(|v| v.path == Path::Direct);
-                row.add_row(&path_heading(verdict.path, also));
-                heading = Some(verdict.path);
+        if let Some(open) = open {
+            row.add_row(&self.why_row(open));
+            if !close_access(program).0.is_empty() {
+                let program = program.clone();
+                let services = data.firewall.services.clone();
+                let close = button_row(
+                    &gettext("Close Access…"),
+                    glib::clone!(
+                        #[weak(rename_to = page)]
+                        self,
+                        #[strong]
+                        backends,
+                        move |_| program_page::close(
+                            &Host::new(&page, Self::schedule_reload),
+                            &backends,
+                            &program,
+                            &services,
+                        )
+                    ),
+                );
+                close.add_css_class("destructive-action");
+                row.add_row(&close);
             }
-            row.add_row(&self.verdict_row(listener, verdict, data));
         }
+        for socket in &program.sockets {
+            row.add_row(
+                &adw::ActionRow::builder()
+                    .title(socket.first.socket.to_string())
+                    .subtitle(socket_text(socket))
+                    .use_markup(false)
+                    .build(),
+            );
+        }
+        let details = adw::ActionRow::builder()
+            .title(gettext("Details"))
+            .subtitle(gettext("Every address and network, and what decides"))
+            .activatable(true)
+            .build();
+        details.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+        details.connect_activated(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            #[strong]
+            backends,
+            move |_| program_page::open(&page, &backends, &key, &title)
+        ));
+        row.add_row(&details);
         row
     }
 
-    /// When the service or port that lets the network in closes, if Brama
-    /// opened it for a while.
-    fn timed_until(&self, verdict: &InterfaceVerdict) -> Option<i64> {
-        let item = match &verdict.reason {
-            Reason::Service(service) => ZoneItem::Service(service.clone()),
-            Reason::Port(port) => ZoneItem::Port(*port),
-            _ => return None,
-        };
-        self.backends()?
-            .timed_until(verdict.zone.as_deref()?, &item)
-    }
-
-    fn verdict_row(
-        &self,
-        listener: &Listener,
-        verdict: &InterfaceVerdict,
-        data: &Data,
-    ) -> adw::ActionRow {
-        let zone = match (&verdict.zone, verdict.via_default) {
-            (Some(zone), false) => labels::zone(zone),
-            (Some(zone), true) => {
-                gettext("{zone} (default zone)").replace("{zone}", &labels::zone(zone))
-            }
-            (None, _) => gettext("no zone"),
-        };
-        let mut subtitle = reason_text(&verdict.reason);
-        if let Some(until) = self.timed_until(verdict) {
-            subtitle = format!("{subtitle} — {}", labels::temporary_until(until));
-        }
+    /// «Why is it visible?», leading to the rule in «Networks & Protection».
+    fn why_row(&self, verdict: &InterfaceVerdict) -> adw::ActionRow {
         let row = adw::ActionRow::builder()
-            .title(format!("{} · {zone}", verdict.interface))
-            .subtitle(subtitle)
+            .title(gettext("Why is it visible?"))
             .use_markup(false)
             .build();
-        let icon = match verdict.exposure {
-            Exposure::Exposed => "dialog-warning-symbolic",
-            Exposure::Possibly | Exposure::Unknown => "dialog-question-symbolic",
-            Exposure::Blocked | Exposure::LocalOnly => "security-high-symbolic",
+        let reason = reason_text(&verdict.reason);
+        let Some(zone) = verdict.zone.clone() else {
+            row.set_subtitle(&reason);
+            return row;
         };
-        row.add_prefix(&gtk::Image::from_icon_name(icon));
-
-        if let Some(fix) = ListenerFix::for_verdict(&listener.socket, verdict) {
-            let zone = labels::zone(fix.zone());
-            let label = match &fix {
-                ListenerFix::CloseService { .. } => gettext("Close in {zone}…"),
-                ListenerFix::ClosePort { .. } => gettext("Close Port in {zone}"),
-                ListenerFix::Allow { .. } => gettext("Allow in {zone}…"),
+        row.set_subtitle(&format!("{} — {reason}", labels::zone(&zone)));
+        row.set_activatable(true);
+        row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+        row.connect_activated(move |row| {
+            if let Some(window) = row.root().and_downcast::<crate::window::BramaWindow>() {
+                window.open_zone(&zone);
             }
-            .replace("{zone}", &zone);
-            let button = gtk::Button::builder()
-                .label(label)
-                .valign(gtk::Align::Center)
-                .build();
-            if matches!(fix, ListenerFix::Allow { .. }) {
-                button.add_css_class("flat");
-            } else {
-                button.add_css_class("destructive-action");
-            }
-            let listener = listener.clone();
-            let services = data.firewall.services.clone();
-            button.connect_clicked(glib::clone!(
-                #[weak(rename_to = page)]
-                self,
-                move |_| page.on_fix(&listener, &fix, &services)
-            ));
-            row.add_suffix(&button);
-        }
-        row
-    }
-
-    /// The row title and whether it is the unit's name.
-    fn title(&self, listener: &Listener, own_uid: u32) -> (String, bool) {
-        let unit = listener.owner.unit.clone();
-        if listener.uid == own_uid {
-            if let Some(name) = listener
-                .owner
-                .app_id
-                .as_deref()
-                .and_then(|id| self.app_name(id))
-            {
-                return (name, false);
-            }
-            if let Some(process) = &listener.process {
-                return (process.name.clone(), false);
-            }
-        }
-        match unit {
-            Some(unit) => (unit, true),
-            None if listener.uid == own_uid => (gettext("Unknown program"), false),
-            None => (gettext("System process"), false),
-        }
-    }
-
-    fn app_name(&self, app_id: &str) -> Option<String> {
-        let imp = self.imp();
-        let mut apps = imp.apps.borrow_mut();
-        let apps = apps.get_or_insert_with(|| {
-            gio::AppInfo::all()
-                .into_iter()
-                .filter_map(|app| Some((app.id()?.to_string(), app.display_name().to_string())))
-                .collect()
         });
-        apps.get(&format!("{app_id}.desktop")).cloned()
-    }
-
-    fn on_fix(
-        &self,
-        listener: &Listener,
-        fix: &ListenerFix,
-        services: &HashMap<String, brama_core::ServicePorts>,
-    ) {
-        let zone = fix.zone().to_owned();
-        let zone_name = labels::zone(&zone);
-        let socket = listener.socket.to_string();
-        match fix {
-            ListenerFix::ClosePort { .. } => self.run(zone, fix.action(None)),
-            ListenerFix::CloseService { service, .. } => {
-                let mut body = gettext(
-                    "Other computers will no longer reach {socket} through the zone {zone}.",
-                )
-                .replace("{socket}", &socket)
-                .replace("{zone}", &zone_name);
-                let others = services
-                    .get(service)
-                    .map(|ports| also_closed(ports, &listener.socket))
-                    .unwrap_or_default();
-                if !others.is_empty() {
-                    let list: Vec<String> = others.iter().map(ToString::to_string).collect();
-                    body.push_str("\n\n");
-                    body.push_str(
-                        &gettext("Turning off the service {service} also closes: {ports}.")
-                            .replace("{service}", service)
-                            .replace("{ports}", &list.join(", ")),
-                    );
-                }
-                let dialog = adw::AlertDialog::new(
-                    Some(
-                        &gettext("Close {service} in {zone}?")
-                            .replace("{service}", service)
-                            .replace("{zone}", &zone_name),
-                    ),
-                    Some(&body),
-                );
-                dialog.add_response("cancel", &gettext("Cancel"));
-                dialog.add_response("close", &gettext("Close"));
-                dialog.set_response_appearance("close", adw::ResponseAppearance::Destructive);
-                dialog.set_default_response(Some("cancel"));
-                dialog.set_close_response("cancel");
-                let action = fix.action(None);
-                dialog.connect_response(
-                    Some("close"),
-                    glib::clone!(
-                        #[weak(rename_to = page)]
-                        self,
-                        move |_, _| page.run(zone.clone(), action.clone())
-                    ),
-                );
-                dialog.present(Some(self));
-            }
-            ListenerFix::Allow { .. } => {
-                let dialog = adw::AlertDialog::new(
-                    Some(
-                        &gettext("Allow {socket} in {zone}?")
-                            .replace("{socket}", &socket)
-                            .replace("{zone}", &zone_name),
-                    ),
-                    Some(&gettext(
-                        "Other computers on networks in this zone will be able to connect to it. Opened for 1 hour, it closes by itself.",
-                    )),
-                );
-                dialog.add_response("cancel", &gettext("Cancel"));
-                dialog.add_response("hour", &gettext("For 1 Hour"));
-                dialog.add_response("always", &gettext("Permanently"));
-                dialog.set_response_appearance("hour", adw::ResponseAppearance::Suggested);
-                dialog.set_default_response(Some("hour"));
-                dialog.set_close_response("cancel");
-                let fix = fix.clone();
-                dialog.connect_response(
-                    None,
-                    glib::clone!(
-                        #[weak(rename_to = page)]
-                        self,
-                        move |_, response| {
-                            let action = match response {
-                                "hour" => fix.action(Some(TEMPORARY_SECONDS)),
-                                "always" => fix.action(None),
-                                _ => return,
-                            };
-                            page.run(fix.zone().to_owned(), action);
-                        }
-                    ),
-                );
-                dialog.present(Some(self));
-            }
-        }
-    }
-
-    fn run(&self, zone: String, action: brama_core::ZoneAction) {
-        let imp = self.imp();
-        let Some(backends) = self.backends() else {
-            return;
-        };
-        if imp.busy.replace(true) {
-            return;
-        }
-        let access = self.access();
-        glib::spawn_future_local(glib::clone!(
-            #[weak(rename_to = page)]
-            self,
-            async move {
-                if let Some(message) =
-                    crate::actions::perform(&backends, access, &zone, &action).await
-                {
-                    page.toast(&message);
-                }
-                page.imp().busy.set(false);
-                page.reload();
-            }
-        ));
-    }
-
-    fn unlock(&self) {
-        let Some(backends) = self.backends() else {
-            return;
-        };
-        glib::spawn_future_local(glib::clone!(
-            #[weak(rename_to = page)]
-            self,
-            async move {
-                if let Some(message) = crate::actions::unlock(&backends).await {
-                    page.toast(&message);
-                }
-                page.schedule_reload();
-            }
-        ));
-    }
-
-    fn toast(&self, message: &str) {
-        if let Some(window) = self.root().and_downcast::<crate::window::BramaWindow>() {
-            window.add_toast(adw::Toast::new(message));
-        } else {
-            eprintln!("brama-firewall: {message}");
-        }
+        row
     }
 }
 
-/// The heading over routed paths in an opened row.
-/// `also`: the socket is reached directly through other interfaces too.
-fn path_heading(path: Path, also: bool) -> adw::ActionRow {
-    let (title, explanation) = match path {
-        Path::RouteLocalnet => (
-            if also {
-                gettext("Also reachable through route_localnet")
-            } else {
-                gettext("Reachable through route_localnet")
-            },
-            gettext(
-                "These interfaces accept packets for 127.0.0.0/8 (route_localnet is on, as Docker or kube-proxy set it). A sender on them that routes such packets through this computer reaches the socket.",
-            ),
-        ),
-        Path::Routed | Path::Direct => (
-            if also {
-                gettext("Also reachable through routing")
-            } else {
-                gettext("Reachable through routing")
-            },
-            gettext(
-                "Through these interfaces only if a sender on them routes through this computer, for example containers, virtual machines or VPN peers.",
-            ),
-        ),
-    };
-    let row = adw::ActionRow::builder()
-        .title(title)
-        .subtitle(explanation)
-        .use_markup(false)
-        .activatable(false)
-        .build();
-    row.add_prefix(&gtk::Image::from_icon_name("mail-forward-symbolic"));
-    row.add_css_class("dim-label");
-    row
+/// The virtual networks a visible program is reached from, when no other
+/// network reaches it.
+fn virtual_only(program: &Program, data: &Data) -> Option<String> {
+    let through = program.through();
+    (program.exposure == Exposure::Exposed
+        && !through.is_empty()
+        && through.iter().all(|i| data.others.iter().any(|o| o == i)))
+    .then(|| through.into_iter().collect::<Vec<_>>().join(", "))
 }
 
 fn socket_count(group: &ListenerGroup) -> u32 {
@@ -681,22 +570,16 @@ fn sockets_text(count: u32) -> String {
     ngettext("{count} socket", "{count} sockets", count).replace("{count}", &count.to_string())
 }
 
-/// `0.0.0.0:22/tcp · root · ssh.socket`.
-fn subtitle(group: &ListenerGroup, title_is_unit: bool) -> String {
+/// What is known about the sockets of one address.
+fn socket_text(group: &ListenerGroup) -> String {
     let listener = &group.first;
-    let seen = &group.visibility;
-    let mut parts = vec![listener.socket.to_string()];
-    // «Visible from the network» must not read as «visible to the Internet»
-    // when only a routed path lets it in.
-    if seen.exposure > Exposure::Blocked && seen.only_routed() {
-        parts.push(gettext("through routing only"));
-    }
+    let mut parts = vec![labels::exposure(group.visibility.exposure)];
     match group.devices.as_slice() {
         [] if group.sockets > 1 => parts.push(sockets_text(socket_count(group))),
         [] => {}
         [device] => parts.push(gettext("only on {interface}").replace("{interface}", device)),
         devices => {
-            // The opened row lists all of them.
+            // The details list all of them.
             let mut shown = devices[..devices.len().min(DEVICES_SHOWN)].join(", ");
             if devices.len() > DEVICES_SHOWN {
                 shown.push_str(", …");
@@ -708,51 +591,12 @@ fn subtitle(group: &ListenerGroup, title_is_unit: bool) -> String {
             );
         }
     }
-    parts.push(
-        listener
-            .user
-            .clone()
-            .unwrap_or_else(|| gettext("user {uid}").replace("{uid}", &listener.uid.to_string())),
-    );
+    parts.push(program_page::user(listener));
     if let Some(process) = &listener.process {
         parts.push(gettext("PID {pid}").replace("{pid}", &process.pid.to_string()));
     }
-    if let Some(unit) = &listener.owner.unit
-        && !title_is_unit
-    {
-        parts.push(unit.clone());
-    }
+    parts.extend(listener.owner.unit.clone());
     parts.join(" · ")
-}
-
-fn reason_text(reason: &Reason) -> String {
-    match reason {
-        Reason::Loopback => gettext("Listens only on this computer’s own address"),
-        Reason::NoNetwork => gettext("No network interface can reach it"),
-        Reason::AddressNotAssigned => gettext("Bound to an address no interface has"),
-        Reason::PanicMode => gettext("Blocked: panic mode blocks all connections"),
-        Reason::RulesHidden => gettext("The zone’s rules are hidden by the system policy"),
-        Reason::NoZone => gettext("The interface is in no zone"),
-        Reason::ZoneAcceptsAll => gettext("Allowed: the zone allows all incoming connections"),
-        Reason::Service(service) => {
-            gettext("Allowed by the service {service}").replace("{service}", service)
-        }
-        Reason::Port(port) => {
-            gettext("Allowed by the port {port}").replace("{port}", &port.to_string())
-        }
-        Reason::Protocol(protocol) => {
-            gettext("Allowed: the zone allows the whole protocol {protocol}")
-                .replace("{protocol}", protocol)
-        }
-        Reason::AdvancedRules => gettext("The zone has advanced rules — check them manually"),
-        Reason::SourceZone(zone) => gettext("The zone {zone} allows it for its source addresses")
-            .replace("{zone}", &labels::zone(zone)),
-        Reason::ServiceUnknown(service) => {
-            gettext("The zone allows the service {service}, whose ports could not be read")
-                .replace("{service}", service)
-        }
-        Reason::NotAllowed => gettext("Blocked: no rule of the zone allows it"),
-    }
 }
 
 /// The «Visible from the network» counter of the overview: `None` when the
@@ -765,13 +609,16 @@ pub fn exposed_count(
     if access == AccessLevel::Locked {
         return None;
     }
-    // The same sockets as in the section «Visible from the network».
-    let groups = group_listeners(&snapshot.listeners, &snapshot.interfaces, firewall);
+    // The same programs as in the section «Visible from the Network».
+    let found = programs(group_listeners(
+        &snapshot.listeners,
+        &snapshot.interfaces,
+        firewall,
+    ));
     Some(
-        groups
+        found
             .iter()
-            .filter(|g| g.visibility.exposure == Exposure::Exposed)
-            .map(|g| g.sockets)
-            .sum(),
+            .filter(|p| p.exposure == Exposure::Exposed)
+            .count(),
     )
 }

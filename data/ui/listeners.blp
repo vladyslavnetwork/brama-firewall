@@ -18,28 +18,21 @@ template $BramaListenersPage: Adw.Bin {
         margin-start: 12;
         margin-end: 12;
 
-        Label {
-          label: _("Programs waiting for incoming connections, and whether other computers can reach them through the current zones.");
-          wrap: true;
-          xalign: 0;
-
-          styles [
-            "dim-label",
-          ]
-        }
-
         Adw.PreferencesGroup exposed_group {
           title: _("Visible from the Network");
+          description: _("Other devices can connect to these programs");
           visible: false;
         }
 
         Adw.PreferencesGroup possibly_group {
           title: _("Possibly Visible");
+          description: _("Rules of other programs may let devices in");
           visible: false;
         }
 
         Adw.PreferencesGroup unknown_group {
-          title: _("Unknown");
+          title: _("Not Known");
+          description: _("The rules that decide are hidden");
           visible: false;
 
           header-suffix: Button unlock_button {
@@ -54,19 +47,30 @@ template $BramaListenersPage: Adw.Bin {
         }
 
         Adw.PreferencesGroup blocked_group {
-          title: _("Listening, but Blocked");
+          title: _("Closed by the Firewall");
+          description: _("They wait for connections, but no other device gets through");
           visible: false;
         }
 
         Adw.PreferencesGroup local_group {
           title: _("Only on This Computer");
+          description: _("Used by programs of this computer; the network does not see them");
           visible: false;
+        }
+
+        Adw.PreferencesGroup system_group {
+          title: _("System Services");
+          visible: false;
+
+          Adw.SwitchRow system_row {
+            title: _("Show system services");
+          }
         }
 
         Adw.StatusPage empty_page {
           icon-name: "network-transmit-receive-symbolic";
-          title: _("Nothing Is Listening");
-          description: _("No program waits for incoming connections.");
+          title: _("No Programs Here");
+          description: _("No program waits for connections from other devices.");
           visible: false;
 
           styles [

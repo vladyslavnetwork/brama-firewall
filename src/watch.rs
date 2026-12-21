@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use brama_dbus::{AuthorityBackend, FirewallBackend, FirewallEvent, NetworkBackend};
 use futures_util::{Stream, StreamExt};
-use gtk::glib;
 use gtk::prelude::*;
+use gtk::{gio, glib};
 
 use crate::backends::Backends;
 
@@ -44,6 +44,22 @@ pub fn follow_changes<W: IsA<glib::Object>>(
     glib::spawn_future_local(async move {
         drain(b.authority.changes().await, "polkit", w, on_change).await;
     });
+}
+
+/// Calls `on_change` whenever ufw is turned on or off, for as long as the
+/// monitor is kept.
+pub fn follow_ufw(on_change: impl Fn() + 'static) -> Option<gio::FileMonitor> {
+    let conf = gio::File::for_path(brama_core::ufw::UFW_CONF);
+    match conf.monitor_file(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE) {
+        Ok(monitor) => {
+            monitor.connect_changed(move |_, _, _, _| on_change());
+            Some(monitor)
+        }
+        Err(err) => {
+            eprintln!("brama-firewall: {}: {err}", brama_core::ufw::UFW_CONF);
+            None
+        }
+    }
 }
 
 async fn drain<W: IsA<glib::Object>, S: Stream + Unpin>(

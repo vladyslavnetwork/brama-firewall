@@ -131,29 +131,31 @@ impl BramaZoneSwitcher {
 
         let mut lines = Vec::new();
         match state {
-            SwitcherState::Selected(_) => {}
+            SwitcherState::Selected(choice) => lines.push(labels::zone_explanation(*choice)),
             SwitcherState::NotChosen => lines.push(match default_zone {
-                Some(zone) => gettext("Not chosen yet: the default zone “{zone}” applies.")
-                    .replace("{zone}", &labels::zone(zone)),
-                None => gettext("Not chosen yet: the default zone applies."),
+                Some(zone) => gettext(
+                    "You have not chosen the type of this network yet. For now it is treated as “{zone}”.",
+                )
+                .replace("{zone}", &labels::zone(zone)),
+                None => gettext("You have not chosen the type of this network yet."),
             }),
             SwitcherState::Other(zone) => lines.push(
-                gettext("This network is in the “{zone}” zone, which is none of these choices.")
+                gettext("This network has the special type “{zone}”, set by someone else.")
                     .replace("{zone}", zone),
             ),
         }
         if let Some(m) = mismatch {
             lines.push(match (m.effective, m.expected) {
                 (Some(effective), Some(expected)) => gettext(
-                    "The firewall applies the “{effective}” zone to {interface}, not “{expected}”.",
+                    "But the firewall treats it as “{effective}”, not “{expected}”: another program changed it ({interface}).",
                 )
                 .replace("{effective}", &labels::zone(effective))
                 .replace("{expected}", &labels::zone(expected))
                 .replace("{interface}", m.interface),
-                (None, _) => gettext("The firewall applies no zone to {interface}.")
+                (None, _) => gettext("But the firewall does not know this network ({interface}).")
                     .replace("{interface}", m.interface),
                 (Some(effective), None) => {
-                    gettext("The firewall applies the “{effective}” zone to {interface}.")
+                    gettext("The firewall treats it as “{effective}” ({interface}).")
                         .replace("{effective}", &labels::zone(effective))
                         .replace("{interface}", m.interface)
                 }

@@ -15,8 +15,10 @@ pub mod network;
 pub mod overview;
 pub mod portal;
 pub mod proxies;
+pub mod services;
 mod signals;
 pub mod systemd;
+pub mod tray;
 pub mod zones;
 
 #[cfg(any(test, feature = "mock"))]
@@ -33,7 +35,9 @@ pub use log_denied::{LOG_DENIED_VALUES, runtime_only_rules};
 pub use network::{NetworkBackend, NetworkEvent, NetworkManager};
 pub use overview::{ActiveNetworks, BridgePorts, load_connections, load_overview};
 pub use portal::request_background;
+pub use services::{create_service, delete_service, own_services, zones_using};
 pub use systemd::{Systemd, SystemdBackend};
+pub use tray::{Tray, TrayEvent, TrayItem, TrayState, panel_changes};
 pub use zones::{ZoneData, load_zone};
 
 /// Stream of change notifications from a backend.

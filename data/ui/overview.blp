@@ -23,10 +23,34 @@ template $BramaOverviewPage: Adw.Bin {
           margin-start: 12;
           margin-end: 12;
 
+          Adw.PreferencesGroup {
+            Adw.ActionRow state_row {
+              title: _("Reading the state of the firewall…");
+              title-lines: 0;
+              use-markup: false;
+
+              [prefix]
+              Image state_icon {
+                icon-size: large;
+                accessible-role: presentation;
+              }
+            }
+
+            Adw.ActionRow background_row {
+              [suffix]
+              Button background_button {
+                label: _("Turn On");
+                valign: center;
+              }
+            }
+          }
+
           Adw.PreferencesGroup current_group {
             title: _("Current Network");
 
-            Adw.ActionRow network_row {}
+            Adw.ActionRow network_row {
+              use-markup: false;
+            }
 
             Adw.PreferencesRow {
               activatable: false;
@@ -57,26 +81,24 @@ template $BramaOverviewPage: Adw.Bin {
           }
 
           Adw.PreferencesGroup {
-            title: _("Status");
+            title: _("What Is Open");
 
             Adw.ActionRow services_row {
-              title: _("Services allowed in this zone");
+              title: _("Services other devices can use");
+              activatable: true;
 
               [suffix]
               Box {
                 spacing: 6;
 
-                Image services_lock {
-                  icon-name: "changes-prevent-symbolic";
-                  tooltip-text: _("Hidden by the system policy. Unlock to see it.");
-                }
-
                 Label services_value {
-                  label: "—";
-
                   styles [
                     "numeric",
                   ]
+                }
+
+                Image {
+                  icon-name: "go-next-symbolic";
                 }
               }
             }
@@ -91,14 +113,7 @@ template $BramaOverviewPage: Adw.Bin {
               Box {
                 spacing: 6;
 
-                Image exposed_lock {
-                  icon-name: "changes-prevent-symbolic";
-                  tooltip-text: _("Hidden by the system policy. Unlock to see it.");
-                }
-
                 Label exposed_value {
-                  label: "—";
-
                   styles [
                     "numeric",
                   ]
@@ -112,7 +127,6 @@ template $BramaOverviewPage: Adw.Bin {
 
             Adw.ActionRow blocked_row {
               title: _("Refused in the last hour");
-              subtitle: _("Packets");
               activatable: true;
               action-name: "win.show-page";
               action-target: "'log'";
@@ -122,8 +136,6 @@ template $BramaOverviewPage: Adw.Bin {
                 spacing: 6;
 
                 Label blocked_value {
-                  label: "—";
-
                   styles [
                     "numeric",
                   ]

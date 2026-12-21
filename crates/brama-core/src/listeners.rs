@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::net::IpAddr;
 
+use crate::own_rules::{Access, OwnRule, Source};
 use crate::zone_choice::ZoneChoice;
 use crate::zone_rules::{Port, Protocol, ZoneAction, ZoneItem, ZoneRules, ZoneTarget};
 
@@ -30,8 +31,33 @@ pub struct Interface {
     /// in on the interface are accepted.
     pub route_localnet: bool,
     pub addresses: Vec<IpAddr>,
+    /// The networks its addresses are in, loopback aside.
+    pub networks: Vec<Source>,
     /// Broadcast addresses of its IPv4 networks.
     pub broadcasts: Vec<std::net::Ipv4Addr>,
+}
+
+impl Interface {
+    /// What «only from this network» stands for: the networks other devices
+    /// on it have addresses of. A lone address is no network, and link-local
+    /// ones are left out, as every network has the same.
+    pub fn neighbours(&self) -> Vec<Source> {
+        let mut found: Vec<Source> = Vec::new();
+        for network in &self.networks {
+            if !network.is_host() && !network.is_link_local() && !found.contains(network) {
+                found.push(*network);
+            }
+        }
+        found
+    }
+}
+
+/// Whether `address` is of a device on a network this computer is in.
+pub fn is_neighbour(interfaces: &[Interface], address: IpAddr) -> bool {
+    interfaces
+        .iter()
+        .flat_map(|i| &i.networks)
+        .any(|network| !network.is_host() && network.contains(address))
 }
 
 /// Where a socket listens.
@@ -121,6 +147,8 @@ pub enum Reason {
     Port(Port),
     /// The zone or a service of it allows a whole protocol.
     Protocol(String),
+    /// «Allow only from…» lets this source in, and nobody else.
+    OnlyFrom(OwnRule),
     /// The zone has rich rules, forward ports or sources.
     AdvancedRules,
     /// A zone bound to source addresses allows the port for those addresses.
@@ -404,9 +432,13 @@ fn paths<'a>(
             .filter(|i| has(i))
             .map(|i| (*i, Path::Direct))
             .collect()
-    } else if address.is_unspecified() {
+    } else if address.is_unspecified() || address.is_multicast() {
+        // No interface has the address of a group: packets to it come in
+        // on the interfaces where the program joined it, which the kernel
+        // does not tell for a socket. All that could are taken.
         let (ipv4, ipv6) = match socket.address {
             IpAddr::V4(_) => (true, false),
+            IpAddr::V6(_) if address.is_multicast() => (address.is_ipv4(), address.is_ipv6()),
             IpAddr::V6(_) => (!socket.v6only, true),
         };
         up.iter()
@@ -500,7 +532,9 @@ fn zone_verdict(
         Allows::Maybe(reason) => return (Exposure::Possibly, reason),
         Allows::No => {}
     }
-    if !rules.rich_rules.is_empty() || !rules.forward_ports.is_empty() || !rules.sources.is_empty()
+    if rules.foreign_rules().next().is_some()
+        || !rules.forward_ports.is_empty()
+        || !rules.sources.is_empty()
     {
         return (Exposure::Possibly, Reason::AdvancedRules);
     }
@@ -552,6 +586,31 @@ fn allows(socket: &Socket, rules: &ZoneRules, services: &HashMap<String, Service
     if rules.protocols.iter().any(|p| p == protocol) {
         return Allows::Yes(Reason::Protocol(protocol.to_owned()));
     }
+    // A blocked address takes nothing back from a verdict: the others still
+    // get in.
+    for rule in rules.own_rules() {
+        let OwnRule::AllowFrom { access, .. } = &rule else {
+            continue;
+        };
+        match access {
+            Access::Port(port) if covers(port, socket) => {
+                return Allows::Yes(Reason::OnlyFrom(rule));
+            }
+            Access::Port(_) => {}
+            Access::Service(name) => match services.get(name.as_str()) {
+                Some(service) => {
+                    if service.ports.iter().any(|p| covers(p, socket))
+                        || service.protocols.iter().any(|p| p == protocol)
+                    {
+                        return Allows::Yes(Reason::OnlyFrom(rule));
+                    }
+                }
+                None => {
+                    unknown.get_or_insert_with(|| name.as_str().to_owned());
+                }
+            },
+        }
+    }
     match unknown {
         Some(service) => Allows::Maybe(Reason::ServiceUnknown(service)),
         None => Allows::No,
@@ -571,6 +630,8 @@ pub enum ListenerFix {
     CloseService { zone: String, service: String },
     /// Remove the zone's port (or range) that covers the socket.
     ClosePort { zone: String, port: Port },
+    /// Take back «allow only from…».
+    RemoveRule { zone: String, rule: OwnRule },
     /// Open the socket's port in the zone.
     Allow { zone: String, port: Port },
 }
@@ -586,6 +647,10 @@ impl ListenerFix {
                 service: service.clone(),
             }),
             (Exposure::Exposed, Reason::Port(port)) => Some(Self::ClosePort { zone, port: *port }),
+            (Exposure::Exposed, Reason::OnlyFrom(rule)) => Some(Self::RemoveRule {
+                zone,
+                rule: rule.clone(),
+            }),
             // Opening a port is offered where the socket is reached directly,
             // not to make a routed path work.
             (Exposure::Blocked, Reason::NotAllowed) if verdict.path == Path::Direct => {
@@ -606,6 +671,7 @@ impl ListenerFix {
         match self {
             Self::CloseService { zone, .. }
             | Self::ClosePort { zone, .. }
+            | Self::RemoveRule { zone, .. }
             | Self::Allow { zone, .. } => zone,
         }
     }
@@ -618,6 +684,7 @@ impl ListenerFix {
                 ZoneAction::Disable(ZoneItem::Service(service.clone()))
             }
             Self::ClosePort { port, .. } => ZoneAction::Disable(ZoneItem::Port(*port)),
+            Self::RemoveRule { rule, .. } => ZoneAction::Disable(ZoneItem::Rule(rule.clone())),
             Self::Allow { port, .. } => match temporary {
                 Some(seconds) => ZoneAction::OpenFor(ZoneItem::Port(*port), seconds),
                 None => ZoneAction::Enable(ZoneItem::Port(*port)),
@@ -673,6 +740,7 @@ mod tests {
             ipv6_disabled: false,
             route_localnet: false,
             addresses: addresses.iter().map(|a| ip(a)).collect(),
+            networks: Vec::new(),
             broadcasts: Vec::new(),
         }
     }
@@ -1420,5 +1488,102 @@ mod tests {
         );
         assert_eq!(v.exposure, Exposure::Exposed);
         assert!(v.only_routed());
+    }
+
+    /// «Allow only from…»: the network reaches the socket, and the reason
+    /// says who.
+    #[test]
+    fn allowed_only_from_a_source() {
+        let only = |rule: &str| {
+            let mut state = firewall();
+            if let Some(zones) = &mut state.zones {
+                zones.insert(
+                    "public".to_owned(),
+                    ZoneRules {
+                        rich_rules: vec![rule.to_owned()],
+                        ..rules(&[], &[])
+                    },
+                );
+            }
+            let lan = [iface("enp5s0", &["10.209.73.151"])];
+            let v = visibility(&socket("0.0.0.0", 22, Protocol::Tcp), &lan, &state);
+            (v.exposure, v.interfaces[0].clone())
+        };
+        let service = r#"rule family="ipv4" source address="10.0.0.0/8" service name="ssh" accept"#;
+        let (exposure, verdict) = only(service);
+        assert_eq!(exposure, Exposure::Exposed);
+        let rule = OwnRule::parse(service).expect("ours");
+        assert_eq!(verdict.reason, Reason::OnlyFrom(rule.clone()));
+        let fix = ListenerFix::for_verdict(&socket("0.0.0.0", 22, Protocol::Tcp), &verdict);
+        assert_eq!(
+            fix.map(|f| f.action(None)),
+            Some(ZoneAction::Disable(ZoneItem::Rule(rule)))
+        );
+
+        let port = r#"rule family="ipv4" source address="10.0.0.0/8" port port="20-23" protocol="tcp" accept"#;
+        assert_eq!(only(port).0, Exposure::Exposed);
+        let other = r#"rule family="ipv4" source address="10.0.0.0/8" port port="80" protocol="tcp" accept"#;
+        assert_eq!(only(other).0, Exposure::Blocked);
+        // A blocked address opens nothing.
+        let block = r#"rule family="ipv4" source address="10.0.0.5" drop"#;
+        assert_eq!(only(block).0, Exposure::Blocked);
+        // A service whose ports are not known.
+        let unknown = r#"rule family="ipv4" source address="10.0.0.0/8" service name="x" accept"#;
+        assert_eq!(only(unknown).0, Exposure::Possibly);
+        // Not in Brama's form: still for the user to check.
+        let foreign = r#"rule family="ipv4" source address="10.0.0.5" log drop"#;
+        assert_eq!(only(foreign).1.reason, Reason::AdvancedRules);
+    }
+
+    /// No interface has the address of a multicast group, yet packets to it
+    /// come in and the zone filters them by port.
+    #[test]
+    fn multicast_groups_are_filtered_by_the_zone() {
+        let wsd = socket("239.255.255.250", 3702, Protocol::Udp);
+        let v = visibility(&wsd, &interfaces(), &firewall());
+        assert_eq!(v.exposure, Exposure::Blocked);
+        let names: Vec<_> = v.interfaces.iter().map(|i| i.interface.as_str()).collect();
+        assert_eq!(names, ["enp5s0", "dummy0"]);
+
+        let mut open = firewall();
+        if let Some(public) = open.zones.as_mut().and_then(|z| z.get_mut("public")) {
+            public.ports.push(Port {
+                start: 3702,
+                end: 3702,
+                protocol: Protocol::Udp,
+            });
+        }
+        assert_eq!(
+            visibility(&wsd, &interfaces(), &open).exposure,
+            Exposure::Exposed
+        );
+        let v6 = socket("ff02::c", 3702, Protocol::Udp);
+        let v = visibility(&v6, &interfaces(), &open);
+        assert_eq!(v.interfaces[0].interface, "enp5s0");
+        assert_eq!(v.interfaces[0].path, Path::Direct);
+    }
+
+    #[test]
+    fn networks_of_an_interface() {
+        let network = |text: &str| Source::parse(text).expect("a network");
+        let lan = Interface {
+            networks: vec![
+                network("192.168.1.0/24"),
+                network("fe80::/64"),
+                network("fd00:1::/64"),
+                network("fd00:1::5"),
+                network("fd00:1::/64"),
+            ],
+            ..iface("eth0", &["192.168.1.5"])
+        };
+        assert_eq!(
+            lan.neighbours(),
+            [network("192.168.1.0/24"), network("fd00:1::/64")]
+        );
+        let all = [lan];
+        assert!(is_neighbour(&all, ip("192.168.1.77")));
+        assert!(is_neighbour(&all, ip("fe80::1")));
+        assert!(!is_neighbour(&all, ip("192.168.2.77")));
+        assert!(!is_neighbour(&all, ip("fd00:2::5")));
     }
 }

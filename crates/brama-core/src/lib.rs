@@ -3,12 +3,16 @@
 //! without I/O. Everything here is covered by unit tests.
 
 pub mod access;
+pub mod guard;
 pub mod journal;
+pub mod keep;
 pub mod language;
 pub mod layered;
 pub mod listeners;
 pub mod network;
 pub mod overview;
+pub mod own_rules;
+pub mod programs;
 pub mod runtime_only;
 pub mod timed;
 pub mod ufw;
@@ -18,6 +22,7 @@ pub mod zone_rules;
 pub mod zones;
 
 pub use access::{AccessLevel, AuthorizationChecks};
+pub use guard::{Concern, Guard};
 pub use journal::{
     Chain, DenyAction, DenyCause, DenyEvent, DenyLog, Group, GroupCause, GroupKey, Icmp,
     PacketProtocol, Period, ServiceDrop, Target, Usec, is_broadcast,
@@ -26,10 +31,15 @@ pub use layered::{LayerState, Layered};
 pub use listeners::{
     Exposure, FirewallState, Interface, InterfaceVerdict, Listener, ListenerFix, ListenerGroup,
     ListenerKey, Owner, Path, Process, Reason, ServicePorts, Socket, Visibility, also_closed,
-    group_listeners, visibility,
+    group_listeners, is_neighbour, visibility,
 };
 pub use network::{ConnectionKind, NetConnection, TRUSTED_ZONE, ZoneOrigin};
 pub use overview::{Banner, Overview, Warning};
+pub use own_rules::{
+    Access, NewService, OwnRule, PortsError, ServiceName, Source, SourceError, parse_ports,
+    service_name,
+};
+pub use programs::{Program, ProgramKey, close_access, programs, unit_stem};
 pub use runtime_only::{
     RuleOwner, RuntimeOnly, SettingValue, Settings, lost_interfaces, runtime_only,
 };

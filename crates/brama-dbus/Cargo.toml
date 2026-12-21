@@ -10,17 +10,16 @@ publish = false
 
 [features]
 # In-memory backends for tests of code that uses the traits.
-mock = ["dep:futures-channel"]
+mock = []
 
 [dependencies]
 brama-core.workspace = true
-futures-channel = { workspace = true, optional = true }
+futures-channel.workspace = true
 futures-util.workspace = true
 thiserror.workspace = true
 zbus.workspace = true
 
 [dev-dependencies]
-futures-channel.workspace = true
 futures-executor.workspace = true
 
 [lints]

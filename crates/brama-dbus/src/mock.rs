@@ -5,8 +5,8 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
 use brama_core::{
-    Layer, Layered, NetConnection, SettingValue, Settings, ZoneChange, ZoneItem, ZoneRules,
-    ZoneTarget,
+    Layer, Layered, NetConnection, NewService, SettingValue, Settings, ZoneChange, ZoneItem,
+    ZoneRules, ZoneTarget,
 };
 use futures_channel::mpsc;
 use futures_util::StreamExt;
@@ -105,6 +105,10 @@ pub struct MockFirewall {
     interface_zones: RefCell<HashMap<String, String>>,
     zones: RefCell<HashMap<String, Layered<ZoneRules>>>,
     services: RefCell<Vec<ServiceInfo>>,
+    /// Created and not deleted, in the permanent configuration.
+    own_services: RefCell<Vec<NewService>>,
+    /// Those of them the runtime knows.
+    loaded_own: RefCell<Vec<String>>,
     panic: Cell<bool>,
     config_info_calls: Cell<usize>,
     config_calls: Cell<usize>,
@@ -374,13 +378,70 @@ impl FirewallBackend for MockFirewall {
             return Err(Error::Cancelled);
         }
         *self.log_denied.borrow_mut() = value.to_owned();
+        self.events.emit(FirewallEvent::LogDeniedChanged);
+        self.reload().await
+    }
+
+    async fn add_service(&self, service: &NewService) -> Result<()> {
+        if self.cancel_password.get() {
+            return Err(Error::Cancelled);
+        }
+        let name = service.name.as_str();
+        let taken = self.services.borrow().iter().any(|s| s.name == name)
+            || self
+                .own_services
+                .borrow()
+                .iter()
+                .any(|s| s.name == service.name);
+        if taken {
+            return Err(firewall_error("NAME_CONFLICT", name));
+        }
+        self.own_services.borrow_mut().push(service.clone());
+        Ok(())
+    }
+
+    async fn remove_service(&self, name: &str) -> Result<()> {
+        if self.cancel_password.get() {
+            return Err(Error::Cancelled);
+        }
+        let mut own = self.own_services.borrow_mut();
+        let before = own.len();
+        own.retain(|s| s.name.as_str() != name);
+        if own.len() == before {
+            return Err(firewall_error("INVALID_SERVICE", name));
+        }
+        Ok(())
+    }
+
+    async fn own_service_names(&self) -> Result<Vec<String>> {
+        self.config_calls.set(self.config_calls.get() + 1);
+        let own = self.own_services.borrow();
+        Ok(own.iter().map(|s| s.name.as_str().to_owned()).collect())
+    }
+
+    /// Like firewalld: the runtime becomes the permanent configuration, and
+    /// zones can use the services created since.
+    async fn reload(&self) -> Result<()> {
         for rules in self.zones.borrow_mut().values_mut() {
             rules.runtime = rules.permanent.clone();
         }
         for settings in self.policies.borrow_mut().values_mut() {
             settings.runtime = settings.permanent.clone();
         }
-        self.events.emit(FirewallEvent::LogDeniedChanged);
+        {
+            let own = self.own_services.borrow();
+            let mut loaded = self.loaded_own.borrow_mut();
+            let mut services = self.services.borrow_mut();
+            services.retain(|s| !loaded.contains(&s.name));
+            *loaded = own.iter().map(|s| s.name.as_str().to_owned()).collect();
+            services.extend(own.iter().map(|s| ServiceInfo {
+                name: s.name.as_str().to_owned(),
+                short: Some(s.short.clone()),
+                description: Some(s.description.clone()),
+                ports: s.ports.clone(),
+                protocols: Vec::new(),
+            }));
+        }
         self.events.emit(FirewallEvent::Reloaded);
         Ok(())
     }
@@ -424,6 +485,10 @@ impl FirewallBackend for MockFirewall {
                 }
                 ZoneItem::Port(port) => {
                     toggle(&mut rules.ports, *port, change.enable, &port.to_string())?
+                }
+                ZoneItem::Rule(rule) => {
+                    let rule = rule.to_string();
+                    toggle(&mut rules.rich_rules, rule.clone(), change.enable, &rule)?
                 }
             }
         }
@@ -522,6 +587,7 @@ mod tests {
 #[derive(Default)]
 pub struct MockSystemd {
     active: RefCell<Vec<String>>,
+    descriptions: RefCell<HashMap<String, String>>,
 }
 
 impl MockSystemd {
@@ -532,10 +598,20 @@ impl MockSystemd {
             .replace(units.iter().map(|u| (*u).to_owned()).collect());
         systemd
     }
+
+    pub fn describe(&self, unit: &str, description: &str) {
+        self.descriptions
+            .borrow_mut()
+            .insert(unit.to_owned(), description.to_owned());
+    }
 }
 
 impl SystemdBackend for MockSystemd {
     async fn unit_active(&self, unit: &str) -> Result<bool> {
         Ok(self.active.borrow().iter().any(|u| u == unit))
+    }
+
+    async fn unit_description(&self, unit: &str) -> Result<Option<String>> {
+        Ok(self.descriptions.borrow().get(unit).cloned())
     }
 }

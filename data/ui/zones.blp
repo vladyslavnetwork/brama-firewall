@@ -22,7 +22,7 @@ template $BramaZonesPage: Adw.Bin {
 
           Adw.ToggleGroup zone_toggles {
             hexpand: true;
-            homogeneous: true;
+            homogeneous: false;
 
             Adw.Toggle {
               name: "home";
@@ -47,7 +47,7 @@ template $BramaZonesPage: Adw.Bin {
 
           DropDown other_zones {
             visible: false;
-            tooltip-text: _("Other zones");
+            tooltip-text: _("Special network types");
           }
         }
 
@@ -74,19 +74,10 @@ template $BramaZonesPage: Adw.Bin {
             xalign: 0;
             wrap: true;
             visible: false;
-            label: _("This zone accepts every incoming connection. Use it only for networks you trust completely.");
+            label: _("Everything is let in from such networks. Use this type only for networks you trust completely.");
 
             styles [
               "error",
-            ]
-          }
-
-          Label zone_users {
-            xalign: 0;
-            wrap: true;
-
-            styles [
-              "dim-label",
             ]
           }
 
@@ -94,12 +85,16 @@ template $BramaZonesPage: Adw.Bin {
             xalign: 0;
             wrap: true;
             visible: false;
-            label: _("Zones of this list are shown read-only.");
+            label: _("Special types are made by other programs. Brama shows them and does not change them.");
 
             styles [
               "dim-label",
             ]
           }
+        }
+
+        Adw.PreferencesGroup users_group {
+          title: _("Networks of This Type");
         }
 
         Stack rules_stack {
@@ -110,7 +105,8 @@ template $BramaZonesPage: Adw.Bin {
 
             child: Adw.StatusPage {
               icon-name: "changes-prevent-symbolic";
-              title: _("The rules of this zone are hidden by the system policy");
+              title: _("Unlock to See the Rules");
+              description: _("What this network type lets in is shown and changed only with a password.");
 
               child: Button unlock_button {
                 label: _("Unlock");
@@ -140,7 +136,7 @@ template $BramaZonesPage: Adw.Bin {
                 wrap: true;
                 visible: false;
                 label: _(
-                  "These are the rules in effect now. Whether they are saved for the next start is shown after unlocking."
+                  "This is what works now. To change it, a password will be needed."
                 );
 
                 styles [
@@ -150,10 +146,31 @@ template $BramaZonesPage: Adw.Bin {
 
               Adw.PreferencesGroup services_group {
                 title: _("Services");
+                description: _("What other devices on such networks can use on this computer");
 
                 [header-suffix]
                 Button add_service_button {
-                  label: _("Add Service…");
+                  label: _("Add…");
+                  valign: center;
+
+                  styles [
+                    "flat",
+                  ]
+                }
+              }
+
+              Adw.PreferencesGroup limited_group {
+                title: _("Only for Some Devices");
+                description: _("Open for the addresses you named, closed for all others");
+              }
+
+              Adw.PreferencesGroup blocked_group {
+                title: _("Blocked Addresses");
+                description: _("Nothing from these addresses is let in");
+
+                [header-suffix]
+                Button block_button {
+                  label: _("Block…");
                   valign: center;
 
                   styles [
@@ -164,10 +181,11 @@ template $BramaZonesPage: Adw.Bin {
 
               Adw.PreferencesGroup ports_group {
                 title: _("Ports");
+                description: _("For programs that are not among the services");
 
                 [header-suffix]
                 Button add_port_button {
-                  label: _("Add Port…");
+                  label: _("Add…");
                   valign: center;
 
                   styles [
@@ -178,7 +196,7 @@ template $BramaZonesPage: Adw.Bin {
 
               Adw.PreferencesGroup advanced_group {
                 title: _("Advanced");
-                description: _("Read-only");
+                description: _("Rules made by other programs. Brama shows them and does not change them.");
               }
             };
           }

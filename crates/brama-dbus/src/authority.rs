@@ -8,7 +8,10 @@
 
 use std::collections::HashMap;
 use std::future::Future;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
+use brama_core::keep::KeepClock;
 use brama_core::{AccessLevel, AuthorizationChecks};
 use futures_util::StreamExt;
 
@@ -38,6 +41,7 @@ impl FirewallAction {
 /// Result of one non-interactive `CheckAuthorization`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Check {
+    /// Authorized, and for long enough to read everything.
     pub authorized: bool,
     /// Authorized only thanks to a retained (temporary) authorization, i.e.
     /// after a password; it will expire.
@@ -80,11 +84,17 @@ const TEMPORARY_AUTHORIZATION: &str = "polkit.temporary_authorization_id";
 #[derive(Debug, Clone)]
 pub struct PolkitAuthority {
     connection: zbus::Connection,
+    clock: Arc<Mutex<KeepClock>>,
 }
 
 impl PolkitAuthority {
-    pub fn new(connection: zbus::Connection) -> Self {
-        Self { connection }
+    /// `keep` is how long polkit keeps an authorization
+    /// ([`brama_core::keep::keep_time`]).
+    pub fn new(connection: zbus::Connection, keep: Duration) -> Self {
+        Self {
+            connection,
+            clock: Arc::new(Mutex::new(KeepClock::new(keep))),
+        }
     }
 
     async fn proxy(&self) -> Result<AuthorityProxy<'static>> {
@@ -114,9 +124,18 @@ impl AuthorityBackend for PolkitAuthority {
             .await?
             .check_authorization(&subject, action.id(), HashMap::new(), 0, "")
             .await?;
+        let kept = details.get(TEMPORARY_AUTHORIZATION).filter(|_| authorized);
+        // One about to end counts as ended: firewalld would ask for the
+        // password in the middle of a read.
+        let lasts = kept.is_none_or(|id| {
+            self.clock
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .lasts(id, Instant::now())
+        });
         Ok(Check {
-            authorized,
-            temporary: authorized && details.contains_key(TEMPORARY_AUTHORIZATION),
+            authorized: authorized && lasts,
+            temporary: kept.is_some() && lasts,
         })
     }
 

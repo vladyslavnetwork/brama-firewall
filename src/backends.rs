@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use brama_core::{OwnChanges, TimedRule, ZoneItem, timed};
 use brama_dbus::{
@@ -12,6 +13,7 @@ use brama_sys::Snapshot;
 use gtk::gio;
 
 use crate::journal_watch::{JournalWatch, now};
+use crate::names::Names;
 
 thread_local! {
     /// One set of backends per process, shared by the windows and the
@@ -39,6 +41,8 @@ pub struct Backends {
     pub own_changes: Rc<RefCell<OwnChanges>>,
     /// Rules Brama opened «for 1 hour» (`timed.json`).
     pub timed: Rc<RefCell<Vec<TimedRule>>>,
+    /// Names of programs, as far as looked up.
+    pub names: Rc<Names>,
 }
 
 impl Backends {
@@ -47,13 +51,14 @@ impl Backends {
         Ok(Self {
             firewall: FirewallD::new(bus.clone()),
             network: NetworkManager::new(bus.clone()),
-            authority: PolkitAuthority::new(bus.clone()),
+            authority: PolkitAuthority::new(bus.clone(), polkit_keep_time()),
             systemd: Systemd::new(bus),
             services: Rc::new(ServiceCache::default()),
             sockets: Arc::new(Mutex::new(brama_sys::Reader::new())),
             journal: JournalWatch::new(),
             own_changes: Rc::default(),
             timed: Rc::new(RefCell::new(crate::timed_store::load())),
+            names: Rc::default(),
         })
     }
 
@@ -121,6 +126,25 @@ pub fn bridge_ports() -> BridgePorts {
         eprintln!("brama-firewall: cannot read the interfaces: {err}");
         BridgePorts::new()
     })
+}
+
+/// What ufw's own switch says. Unreadable is taken for no ufw: Brama speaks
+/// only of what is known.
+pub fn ufw_conf() -> Option<String> {
+    brama_sys::read_ufw_conf().unwrap_or_else(|err| {
+        eprintln!("brama-firewall: {}: {err}", brama_core::ufw::UFW_CONF);
+        None
+    })
+}
+
+/// How long polkit keeps an authorization. Unreadable is taken for polkit's
+/// own default.
+fn polkit_keep_time() -> Duration {
+    let conf = brama_sys::read_polkitd_conf().unwrap_or_else(|err| {
+        eprintln!("brama-firewall: polkitd.conf: {err}");
+        None
+    });
+    brama_core::keep::keep_time(conf.as_deref())
 }
 
 /// Seconds since 1970, as the notes of timed rules keep them.

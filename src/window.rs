@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -39,9 +39,11 @@ mod imp {
         #[template_child]
         pub content_page: TemplateChild<adw::NavigationPage>,
         #[template_child]
-        pub stack: TemplateChild<gtk::Stack>,
+        pub content_view: TemplateChild<adw::NavigationView>,
         /// The open «What is this network?» dialog and its connection.
         pub question: RefCell<Option<(String, adw::AlertDialog)>>,
+        /// Set while the sidebar follows the page, not the user.
+        pub following: Cell<bool>,
     }
 
     #[glib::object_subclass]
@@ -67,31 +69,42 @@ mod imp {
         fn constructed(&self) {
             self.parent_constructed();
 
+            // Choosing a section starts anew: «Back» leads nowhere from it,
+            // as in GNOME Settings. Also when it is chosen already.
             self.sidebar_list.connect_row_selected(glib::clone!(
                 #[weak(rename_to = imp)]
                 self,
                 move |_, row| {
-                    if let Some(row) = row {
-                        imp.show_page(&row.widget_name());
+                    if let Some(row) = row
+                        && !imp.following.get()
+                    {
+                        imp.start_from(&row.widget_name());
                     }
                 }
             ));
-            // Pick the first section (Overview) without switching to the
-            // content view, so a narrow window opens on the sidebar.
-            if let Some(first) = self.sidebar_list.row_at_index(0) {
-                self.sidebar_list.select_row(Some(&first));
-            }
+            self.sidebar_list.connect_row_activated(glib::clone!(
+                #[weak(rename_to = imp)]
+                self,
+                move |_, row| imp.start_from(&row.widget_name())
+            ));
+            self.content_view.connect_visible_page_notify(glib::clone!(
+                #[weak(rename_to = imp)]
+                self,
+                move |_| imp.follow_page()
+            ));
+            self.follow_page();
+            // A narrow window opens on the sidebar.
             self.split_view.set_show_content(false);
 
             let obj = self.obj();
-            // Lets pages open another page, like the overview's counters.
+            // Lets pages open another page, with a way back.
             let show_page = gio::SimpleAction::new("show-page", Some(glib::VariantTy::STRING));
             show_page.connect_activate(glib::clone!(
                 #[weak(rename_to = imp)]
                 self,
                 move |_, parameter| {
                     if let Some(name) = parameter.and_then(|p| p.str()) {
-                        imp.select_page(name);
+                        imp.open_page(name);
                     }
                 }
             ));
@@ -108,10 +121,10 @@ mod imp {
                             obj.imp().journal_page.set_backends(backends.clone());
                             obj.imp().follow_journal(&backends);
                         }
-                        Err(err) => obj.add_toast(adw::Toast::new(
-                            &gettext("Could not connect to the system bus: {error}")
-                                .replace("{error}", &err.to_string()),
-                        )),
+                        Err(err) => obj.tell_failure(
+                            &gettext("Could not reach the system services: {error}"),
+                            &err,
+                        ),
                     }
                 }
             ));
@@ -131,28 +144,45 @@ mod imp {
             obj.connect_unmap(move |_| journal.stop());
         }
 
-        /// Selects the sidebar row of a page, which shows it.
-        pub(super) fn select_page(&self, name: &str) {
+        /// Shows a section with nothing to go back to.
+        pub(super) fn start_from(&self, name: &str) {
+            if self.content_view.find_page(name).is_none() {
+                return;
+            }
+            self.content_view.replace_with_tags(&[name]);
+            self.split_view.set_show_content(true);
+        }
+
+        /// Opens a section over the current page; «Back» returns to it. A
+        /// section that is already on the way here is returned to.
+        pub(super) fn open_page(&self, name: &str) {
+            let view = &self.content_view;
+            if view.visible_page_tag().as_deref() != Some(name) && !view.pop_to_tag(name) {
+                view.push_by_tag(name);
+            }
+            self.split_view.set_show_content(true);
+        }
+
+        /// The sidebar marks the section on the screen; a page of details
+        /// belongs to the section it was opened from.
+        fn follow_page(&self) {
+            let Some(page) = self.content_view.visible_page() else {
+                return;
+            };
+            self.content_page.set_title(&page.title());
+            let Some(tag) = page.tag() else {
+                return;
+            };
             let mut index = 0;
             while let Some(row) = self.sidebar_list.row_at_index(index) {
-                if row.widget_name() == name {
+                if row.widget_name() == tag {
+                    self.following.set(true);
                     self.sidebar_list.select_row(Some(&row));
+                    self.following.set(false);
                     return;
                 }
                 index += 1;
             }
-        }
-
-        /// Shows the page of the stack named like the sidebar row.
-        fn show_page(&self, name: &str) {
-            let Some(child) = self.stack.child_by_name(name) else {
-                return;
-            };
-            self.stack.set_visible_child(&child);
-            if let Some(title) = self.stack.page(&child).title() {
-                self.content_page.set_title(&title);
-            }
-            self.split_view.set_show_content(true);
         }
     }
 
@@ -178,9 +208,46 @@ impl BramaWindow {
         self.imp().toast_overlay.add_toast(toast);
     }
 
-    /// Shows a page by its sidebar name, like `win.show-page`.
+    /// Tells what did not work; the original text is behind «Details».
+    pub fn tell_failure(&self, message: &str, error: &brama_dbus::Error) {
+        self.add_toast(crate::failure::Failure::new(message, error).toast(self));
+    }
+
+    /// Shows a section by its sidebar name, as if chosen there.
     pub fn show_section(&self, name: &str) {
-        self.imp().select_page(name);
+        self.imp().start_from(name);
+    }
+
+    /// Opens a section over the current page, with a way back.
+    pub fn push_section(&self, name: &str) {
+        self.imp().open_page(name);
+    }
+
+    /// Opens a page of details over the current one.
+    pub fn push_page(&self, page: &adw::NavigationPage) {
+        self.imp().content_view.push(page);
+        self.imp().split_view.set_show_content(true);
+    }
+
+    /// Goes back from `page`, if it is on the screen.
+    pub fn leave_page(&self, page: &adw::NavigationPage) {
+        let view = &self.imp().content_view;
+        if view.visible_page().as_ref() == Some(page) {
+            view.pop();
+        }
+    }
+
+    /// Opens «Networks & Protection» with this zone, with a way back.
+    pub fn open_zone(&self, zone: &str) {
+        self.imp().zones_page.show_zone(zone);
+        self.imp().open_page("zones");
+    }
+
+    /// «Block Everything» or its end, asked from the top bar: the same
+    /// questions as on the overview, shown there.
+    pub fn ask_panic(&self, block: bool) {
+        self.show_section("overview");
+        self.imp().overview_page.ask_panic(block);
     }
 
     /// «What is this network?» for a network that just connected.
@@ -207,10 +274,10 @@ impl BramaWindow {
                     let uuid = uuid.clone();
                     glib::spawn_future_local(async move {
                         if let Err(err) = backends.set_network_zone(&uuid, choice.zone()).await {
-                            window.add_toast(adw::Toast::new(
-                                &gettext("Could not change the zone: {error}")
-                                    .replace("{error}", &err.to_string()),
-                            ));
+                            window.tell_failure(
+                                &gettext("Could not change the type of the network: {error}"),
+                                &err,
+                            );
                         }
                     });
                 }
@@ -248,7 +315,7 @@ impl BramaWindow {
     /// (docs/architecture.md).
     pub fn explain_zone(&self, network: &str, interface: &str, zone: &str, expected: &str) {
         let zone = if zone.is_empty() {
-            gettext("No zone")
+            gettext("No type")
         } else {
             labels::zone(zone)
         };
@@ -258,14 +325,14 @@ impl BramaWindow {
             labels::zone(expected)
         };
         let body = gettext(
-            "Something moved the interface {interface} of “{network}” to the zone “{zone}” directly in firewalld, not through NetworkManager. Brama does not change zones past NetworkManager.\n\nTo return the zone “{expected}”, reconnect to the network: NetworkManager applies its zone again. Restarting the firewall rules does the same, with the administrator password:",
+            "Another program changed the type of “{network}” to “{zone}” directly in the firewall ({interface}).\n\nTo return “{expected}”, disconnect from the network and connect again. An administrator can also do it with this command:",
         )
         .replace("{interface}", interface)
         .replace("{network}", network)
         .replace("{zone}", &zone)
         .replace("{expected}", &expected);
         let dialog = adw::AlertDialog::new(
-            Some(&gettext("Zone Changed Outside NetworkManager")),
+            Some(&gettext("Another Program Changed the Network Type")),
             Some(&body),
         );
         let command = gtk::Label::builder()

@@ -41,6 +41,8 @@ pub struct RawInterface {
     pub ipv6_disabled: bool,
     pub route_localnet: bool,
     pub addresses: Vec<IpAddr>,
+    /// The same addresses with the length of their network prefix.
+    pub prefixes: Vec<(IpAddr, u8)>,
     /// Broadcast addresses of the IPv4 networks (`IFA_BROADCAST`).
     pub broadcasts: Vec<Ipv4Addr>,
 }
@@ -149,6 +151,7 @@ pub(crate) fn combine(links: &[u8], addresses: &[u8]) -> Result<Vec<RawInterface
                 ipv6_disabled: false,
                 route_localnet: false,
                 addresses: Vec::new(),
+                prefixes: Vec::new(),
                 broadcasts: Vec::new(),
             },
         );
@@ -161,6 +164,10 @@ pub(crate) fn combine(links: &[u8], addresses: &[u8]) -> Result<Vec<RawInterface
             .payload
             .first()
             .ok_or(Error::Malformed("empty address message"))?;
+        let prefix = *message
+            .payload
+            .get(1)
+            .ok_or(Error::Malformed("short address message"))?;
         let index = netlink::read_u32(message.payload, 4)?;
         let attributes = message
             .payload
@@ -192,6 +199,7 @@ pub(crate) fn combine(links: &[u8], addresses: &[u8]) -> Result<Vec<RawInterface
         };
         if let Some(interface) = interfaces.get_mut(&index) {
             interface.addresses.push(address);
+            interface.prefixes.push((address, prefix));
             interface.broadcasts.extend(broadcast);
         }
     }
@@ -252,6 +260,9 @@ mod tests {
             (2, "enp5s0", false)
         );
         assert_eq!(enp.addresses.len(), 5);
+        assert!(enp.prefixes.iter().any(|(address, prefix)| {
+            *address == "10.209.73.151".parse::<IpAddr>().expect("ip") && *prefix == 24
+        }));
         assert!(lo.broadcasts.is_empty());
         assert_eq!(enp.broadcasts, [Ipv4Addr::new(10, 209, 73, 255)]);
         assert_eq!(

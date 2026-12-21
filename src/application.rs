@@ -23,9 +23,12 @@ use gtk::{gio, glib};
 use crate::agent::{self, Agent};
 use crate::backends::Backends;
 use crate::config;
+use crate::failure;
+use crate::indicator::Indicator;
+use crate::settings::{self, BACKGROUND_KEY, WELCOME_KEY};
 use crate::window::BramaWindow;
 
-const BACKGROUND_KEY: &str = "background";
+const REPOSITORY: &str = "https://github.com/vladyslavnetwork/brama-firewall";
 
 #[derive(Default)]
 struct Brama {
@@ -120,7 +123,8 @@ pub fn run() -> (glib::ExitCode, Option<Restart>) {
             // autostart is turned off (no hold).
             return;
         }
-        show_window(app);
+        let window = b.show_window(app);
+        b.welcome(&window);
     });
 
     let code = app.run();
@@ -137,11 +141,7 @@ impl Brama {
         self.add_actions(app);
         app.set_accels_for_action("app.preferences", &["<Control>comma"]);
 
-        // A missing schema would abort the process in gio::Settings::new.
-        let schema = gio::SettingsSchemaSource::default()
-            .and_then(|source| source.lookup(config::APP_ID, true));
-        if schema.is_some() {
-            let settings = gio::Settings::new(config::APP_ID);
+        if let Some(settings) = settings::open() {
             let b = Rc::downgrade(self);
             let a = app.downgrade();
             settings.connect_changed(Some(BACKGROUND_KEY), move |_, _| {
@@ -150,23 +150,23 @@ impl Brama {
                 }
             });
             self.settings.replace(Some(settings));
-        } else {
-            eprintln!(
-                "brama-firewall: settings schema {} not installed",
-                config::APP_ID
-            );
         }
         self.apply_background(app);
 
         let b = Rc::downgrade(self);
         let a = app.downgrade();
         let ask_existing = self.background_start.get();
+        let indicator = Indicator::start(app, self.settings.borrow().clone());
         glib::spawn_future_local(async move {
             match Backends::shared().await {
                 Ok(backends) => {
                     if let (Some(b), Some(app)) = (b.upgrade(), a.upgrade()) {
-                        b.agent
-                            .replace(Some(Agent::start(&app, backends, ask_existing)));
+                        b.agent.replace(Some(Agent::start(
+                            &app,
+                            backends,
+                            indicator,
+                            ask_existing,
+                        )));
                     }
                 }
                 Err(err) => eprintln!("brama-firewall: cannot connect to the system bus: {err}"),
@@ -196,7 +196,7 @@ impl Brama {
         let guard = app.hold();
         glib::spawn_future_local(async move {
             let commandline = [config::BIN_PATH, "--background"];
-            let reason = gettext("Watch for new networks and zone changes made not through Brama");
+            let reason = gettext("Watch for new networks and for changes made by other programs");
             if let Err(err) =
                 brama_dbus::request_background(config::APP_ID, background, &commandline, &reason)
                     .await
@@ -205,6 +205,26 @@ impl Brama {
             }
             drop(guard);
         });
+    }
+
+    /// The window, presented; what the indicator warned about is seen then.
+    fn show_window(&self, app: &adw::Application) -> BramaWindow {
+        let window = show_window(app);
+        if let Some(agent) = self.agent() {
+            agent.seen();
+        }
+        window
+    }
+
+    /// «How It Works» comes by itself once.
+    fn welcome(&self, window: &BramaWindow) {
+        let settings = self.settings.borrow().clone();
+        if let Some(settings) = settings
+            && !settings.boolean(WELCOME_KEY)
+        {
+            settings::set_boolean(&settings, WELCOME_KEY, true);
+            crate::welcome::present(window);
+        }
     }
 
     fn agent(&self) -> Option<Rc<Agent>> {
@@ -262,9 +282,58 @@ impl Brama {
             })
             .build();
 
+        let b = Rc::downgrade(self);
         let overview = gio::ActionEntry::builder("show-overview")
             .activate(move |app: &adw::Application, _, _| {
-                show_window(app).show_section("overview");
+                if let Some(b) = b.upgrade() {
+                    b.show_window(app).show_section("overview");
+                }
+            })
+            .build();
+
+        // From the indicator: the window as it was left.
+        let b = Rc::downgrade(self);
+        let open = gio::ActionEntry::builder("show-window")
+            .activate(move |app: &adw::Application, _, _| {
+                if let Some(b) = b.upgrade() {
+                    let window = b.show_window(app);
+                    b.welcome(&window);
+                }
+            })
+            .build();
+
+        // From the indicator too: the question is asked in the window.
+        let ask_panic = gio::ActionEntry::builder("ask-panic")
+            .parameter_type(Some(glib::VariantTy::BOOLEAN))
+            .activate(move |app: &adw::Application, _, parameter| {
+                if let Some(block) = parameter.and_then(|p| p.get::<bool>()) {
+                    show_window(app).ask_panic(block);
+                }
+            })
+            .build();
+
+        let welcome = gio::ActionEntry::builder("how-it-works")
+            .activate(move |app: &adw::Application, _, _| {
+                crate::welcome::present(&show_window(app));
+            })
+            .build();
+
+        let report = gio::ActionEntry::builder("report-problem")
+            .activate(move |app: &adw::Application, _, _| {
+                let window = show_window(app);
+                let shown = window.clone();
+                gtk::UriLauncher::new(&format!("{REPOSITORY}/issues")).launch(
+                    Some(&window),
+                    gio::Cancellable::NONE,
+                    move |result| {
+                        if let Err(err) = result
+                            && !err.matches(gtk::DialogError::Dismissed)
+                        {
+                            crate::actions::tell(&shown, &gettext("Could not open the browser"));
+                            eprintln!("brama-firewall: {err}");
+                        }
+                    },
+                );
             })
             .build();
 
@@ -330,6 +399,10 @@ impl Brama {
             preferences,
             about,
             restart,
+            open,
+            ask_panic,
+            welcome,
+            report,
         ]);
     }
 }
@@ -355,8 +428,10 @@ fn set_zone(app: &adw::Application, uuid: String, zone: String) {
             Err(err) => Err(err),
         };
         if let (Err(err), Some(app)) = (result, app.upgrade()) {
-            let notification = gio::Notification::new(&gettext("Could not change the zone"));
-            notification.set_body(Some(&err.to_string()));
+            eprintln!("brama-firewall: {err}");
+            let notification =
+                gio::Notification::new(&gettext("Could not change the type of the network"));
+            notification.set_body(Some(&failure::sentence(&failure::reason(&err))));
             app.send_notification(Some(agent::ERROR_ID), &notification);
         }
         drop(guard);
@@ -364,7 +439,6 @@ fn set_zone(app: &adw::Application, uuid: String, zone: String) {
 }
 
 fn present_about(parent: &BramaWindow) {
-    let repository = "https://github.com/vladyslavnetwork/brama-firewall";
     let about = adw::AboutDialog::builder()
         .application_name(gettext("Brama Firewall"))
         .application_icon(config::APP_ID)
@@ -373,8 +447,8 @@ fn present_about(parent: &BramaWindow) {
         .developers(["Vladyslav Verkhusha"])
         .copyright("© 2026 Vladyslav Verkhusha")
         .license_type(gtk::License::Gpl30)
-        .website(repository)
-        .issue_url(format!("{repository}/issues"))
+        .website(REPOSITORY)
+        .issue_url(format!("{REPOSITORY}/issues"))
         .build();
     // Translators: your names, one per line, or «Brama Firewall contributors».
     let translators = gettext("translator-credits");

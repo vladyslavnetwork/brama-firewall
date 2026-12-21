@@ -11,8 +11,8 @@ use std::collections::HashMap;
 use std::future::Future;
 
 use brama_core::{
-    ForwardPort, Layer, Port, SettingValue, Settings, ZoneAction, ZoneChange, ZoneItem, ZoneRules,
-    ZoneTarget,
+    ForwardPort, Layer, NewService, Port, SettingValue, Settings, ZoneAction, ZoneChange, ZoneItem,
+    ZoneRules, ZoneTarget,
 };
 use futures_util::StreamExt;
 use zbus::{OwnedVariant, Variant};
@@ -22,6 +22,7 @@ use crate::proxies::firewalld::{
 };
 use crate::proxies::firewalld_config::configProxy as ConfigProxy;
 use crate::proxies::firewalld_config_policy::policyProxy as ConfigPolicyProxy;
+use crate::proxies::firewalld_config_service::serviceProxy as ConfigServiceProxy;
 use crate::proxies::firewalld_config_zone::zoneProxy as ConfigZoneProxy;
 use crate::signals::service_signals;
 use crate::{Error, EventStream, Result};
@@ -93,6 +94,17 @@ pub trait FirewallBackend {
     fn set_log_denied(&self, value: &str) -> impl Future<Output = Result<()>>;
     /// One change of a zone's runtime or permanent configuration.
     fn apply_change(&self, zone: &str, change: &ZoneChange) -> impl Future<Output = Result<()>>;
+
+    /// Adds a service to the permanent configuration only; firewalld lets a
+    /// zone use it after a reload (docs/recon.md §14.6).
+    fn add_service(&self, service: &NewService) -> impl Future<Output = Result<()>>;
+    /// Deletes a service from the permanent configuration.
+    fn remove_service(&self, name: &str) -> impl Future<Output = Result<()>>;
+    /// Services that do not come with firewalld. Reads `config`: only at
+    /// the Unlocked level.
+    fn own_service_names(&self) -> impl Future<Output = Result<Vec<String>>>;
+    /// Loads the permanent configuration; runtime-only rules are lost.
+    fn reload(&self) -> impl Future<Output = Result<()>>;
 
     fn events(&self) -> impl Future<Output = Result<EventStream<FirewallEvent>>>;
 }
@@ -191,6 +203,7 @@ const FIREWALLD_PATH: &str = "/org/fedoraproject/FirewallD1";
 const CONFIG_PATH: &str = "/org/fedoraproject/FirewallD1/config";
 const ZONE: &str = "org.fedoraproject.FirewallD1.zone";
 const CONFIG: &str = "org.fedoraproject.FirewallD1.config";
+const CONFIG_SERVICE: &str = "org.fedoraproject.FirewallD1.config.service";
 const CONFIG_ZONE: &str = "org.fedoraproject.FirewallD1.config.zone";
 
 #[derive(Debug, Clone)]
@@ -427,6 +440,24 @@ impl FirewallBackend for FirewallD {
                         )
                         .await
                     }
+                    (ZoneItem::Rule(rule), true) => {
+                        self.call_interactive::<_, String>(
+                            FIREWALLD_PATH,
+                            ZONE,
+                            "addRichRule",
+                            &(zone, rule.to_string(), timeout),
+                        )
+                        .await
+                    }
+                    (ZoneItem::Rule(rule), false) => {
+                        self.call_interactive::<_, String>(
+                            FIREWALLD_PATH,
+                            ZONE,
+                            "removeRichRule",
+                            &(zone, rule.to_string()),
+                        )
+                        .await
+                    }
                 };
                 call.map(drop)
             }
@@ -454,6 +485,20 @@ impl FirewallBackend for FirewallD {
                             CONFIG_ZONE,
                             method,
                             &(port.port_string(), port.protocol.as_str()),
+                        )
+                        .await
+                    }
+                    (ZoneItem::Rule(rule), enable) => {
+                        let method = if enable {
+                            "addRichRule"
+                        } else {
+                            "removeRichRule"
+                        };
+                        self.call_interactive::<_, ()>(
+                            &path,
+                            CONFIG_ZONE,
+                            method,
+                            &(rule.to_string(),),
                         )
                         .await
                     }
@@ -548,6 +593,65 @@ impl FirewallBackend for FirewallD {
 
     async fn disable_panic(&self) -> Result<()> {
         self.interactive("disablePanicMode").await
+    }
+
+    async fn add_service(&self, service: &NewService) -> Result<()> {
+        let ports: Vec<(String, &str)> = service
+            .ports
+            .iter()
+            .map(|p| (p.port_string(), p.protocol.as_str()))
+            .collect();
+        let settings: HashMap<&str, Variant<'_>> = HashMap::from([
+            ("short", service.short.as_str().into()),
+            ("description", service.description.as_str().into()),
+            ("ports", ports.into()),
+        ]);
+        self.call_interactive::<_, zbus::OwnedObjectPath>(
+            CONFIG_PATH,
+            CONFIG,
+            "addService2",
+            &(service.name.as_str(), settings),
+        )
+        .await
+        .map(drop)
+    }
+
+    async fn remove_service(&self, name: &str) -> Result<()> {
+        let path: zbus::OwnedObjectPath = self
+            .call_interactive(CONFIG_PATH, CONFIG, "getServiceByName", &(name,))
+            .await?
+            .ok_or_else(|| invalid("getServiceByName returned nothing"))?;
+        self.call_interactive::<_, ()>(path.as_str(), CONFIG_SERVICE, "remove", &())
+            .await
+            .map(drop)
+    }
+
+    async fn own_service_names(&self) -> Result<Vec<String>> {
+        let paths = self
+            .config()
+            .await?
+            .list_services()
+            .await
+            .map_err(Error::from_call)?;
+        let own = futures_util::future::try_join_all(paths.into_iter().map(|path| async move {
+            let service = ConfigServiceProxy::builder(&self.connection)
+                .destination(FIREWALLD)
+                .path(path)
+                .cache_properties(zbus::proxy::CacheProperties::No)
+                .build()
+                .await?;
+            if service.builtin().await.map_err(Error::from_call)? {
+                return Ok(None);
+            }
+            let name = service.name().await.map_err(Error::from_call)?;
+            Ok::<_, Error>(Some(name))
+        }))
+        .await?;
+        Ok(own.into_iter().flatten().collect())
+    }
+
+    async fn reload(&self) -> Result<()> {
+        self.interactive("reload").await
     }
 
     async fn events(&self) -> Result<EventStream<FirewallEvent>> {

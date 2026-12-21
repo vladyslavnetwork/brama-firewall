@@ -11,5 +11,15 @@
       <summary>Run in the background</summary>
       <description>Start at login without a window, watch for new networks and keep running when the window is closed.</description>
     </key>
+    <key name="indicator" type="b">
+      <default>true</default>
+      <summary>Show the state in the top bar</summary>
+      <description>An icon with the state of the firewall and a menu, where the desktop can show such icons.</description>
+    </key>
+    <key name="welcome-shown" type="b">
+      <default>false</default>
+      <summary>The introduction was shown</summary>
+      <description>Whether “How It Works” has been shown by itself once.</description>
+    </key>
   </schema>
 </schemalist>

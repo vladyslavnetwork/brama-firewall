@@ -62,6 +62,8 @@ pub fn other_zones(all: &[String]) -> Vec<String> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ZoneUser {
     pub name: String,
+    /// A network of the user's, not one that other programs set up.
+    pub users: bool,
     pub origin: ZoneOrigin,
 }
 
@@ -79,6 +81,7 @@ pub fn zone_users(
             let (used, origin) = c.zone(default_zone)?;
             (used == zone).then(|| ZoneUser {
                 name: c.name.clone(),
+                users: c.is_users(),
                 origin,
             })
         })
@@ -127,10 +130,12 @@ mod tests {
             vec![
                 ZoneUser {
                     name: "Connection b".into(),
+                    users: true,
                     origin: ZoneOrigin::DefaultZone
                 },
                 ZoneUser {
                     name: "Connection c".into(),
+                    users: true,
                     origin: ZoneOrigin::NetworkManager
                 },
             ]
@@ -139,6 +144,7 @@ mod tests {
             zone_users(&connections, "home", Some("public")),
             vec![ZoneUser {
                 name: "Connection a".into(),
+                users: true,
                 origin: ZoneOrigin::NetworkManager
             }]
         );
@@ -169,7 +175,11 @@ mod tests {
         let users = |zone| {
             zone_users(&connections, zone, Some("public"))
                 .into_iter()
-                .map(|u| (u.name, u.origin))
+                .map(|u| {
+                    // Only the network the user joined is the user's.
+                    assert_eq!(u.users, u.name == "Connection wifi");
+                    (u.name, u.origin)
+                })
                 .collect::<Vec<_>>()
         };
         assert_eq!(

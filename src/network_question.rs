@@ -14,20 +14,6 @@ use crate::labels;
 /// The recommended choice for a network nothing is known about.
 const RECOMMENDED: ZoneChoice = ZoneChoice::Public;
 
-fn explanation(choice: ZoneChoice) -> String {
-    match choice {
-        ZoneChoice::Home => gettext(
-            "Your own network. Devices on it may find this computer and use what it shares.",
-        ),
-        ZoneChoice::Work => {
-            gettext("The network of an organization you know, such as your office.")
-        }
-        ZoneChoice::Public => {
-            gettext("A café, a hotel or any network you do not know. The least is let in from it.")
-        }
-    }
-}
-
 /// Shows the question over `parent`; `on_choice` gets the chosen zone.
 pub fn present(
     parent: &impl IsA<gtk::Widget>,
@@ -37,7 +23,7 @@ pub fn present(
     let dialog = adw::AlertDialog::new(
         Some(&gettext("You Connected to “{network}”").replace("{network}", &connection.name)),
         Some(&gettext(
-            "What is this network? Its zone decides what other devices on it may reach on this computer. Until you choose, the default zone applies.",
+            "What kind of network is it? The choice decides what other devices on it can reach on this computer.",
         )),
     );
 
@@ -61,7 +47,7 @@ pub fn present(
         group.get_or_insert_with(|| check.clone());
         let row = adw::ActionRow::builder()
             .title(title)
-            .subtitle(explanation(choice))
+            .subtitle(labels::zone_explanation(choice))
             .activatable_widget(&check)
             .build();
         row.add_prefix(&check);

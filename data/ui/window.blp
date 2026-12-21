@@ -58,6 +58,7 @@ template $BramaWindow: Adw.ApplicationWindow {
                   Label {
                     label: _("Overview");
                     xalign: 0;
+                    ellipsize: end;
                   }
                 };
               }
@@ -73,8 +74,9 @@ template $BramaWindow: Adw.ApplicationWindow {
                   }
 
                   Label {
-                    label: _("Zones");
+                    label: _("Networks & Protection");
                     xalign: 0;
+                    ellipsize: end;
                   }
                 };
               }
@@ -90,8 +92,9 @@ template $BramaWindow: Adw.ApplicationWindow {
                   }
 
                   Label {
-                    label: _("Listeners");
+                    label: _("Apps on the Network");
                     xalign: 0;
+                    ellipsize: end;
                   }
                 };
               }
@@ -107,8 +110,9 @@ template $BramaWindow: Adw.ApplicationWindow {
                   }
 
                   Label {
-                    label: _("Log");
+                    label: _("Connection Attempts");
                     xalign: 0;
+                    ellipsize: end;
                   }
                 };
               }
@@ -121,41 +125,206 @@ template $BramaWindow: Adw.ApplicationWindow {
         title: _("Overview");
         tag: "content";
 
-        child: Adw.ToolbarView {
-          [top]
-          Adw.HeaderBar {}
-
-          content: Stack stack {
-            transition-type: crossfade;
-
-            StackPage {
-              name: "overview";
+        child: Adw.NavigationView content_view {
+            Adw.NavigationPage {
               title: _("Overview");
+              tag: "overview";
 
-              child: $BramaOverviewPage overview_page {};
+              child: Adw.ToolbarView {
+                [top]
+                Adw.HeaderBar {
+                  [end]
+                  MenuButton {
+                    icon-name: "dialog-question-symbolic";
+                    tooltip-text: _("About This Page");
+
+                    popover: Popover {
+                      child: Box {
+                        orientation: vertical;
+                        spacing: 12;
+                        margin-top: 12;
+                        margin-bottom: 12;
+                        margin-start: 12;
+                        margin-end: 12;
+
+                      Label {
+                        label: _("This page tells whether the firewall protects this computer and which network you are on.");
+                        wrap: true;
+                        xalign: 0;
+                        max-width-chars: 40;
+                      }
+
+                      Label {
+                        label: _("Choose the type of the network: at home other devices may find this computer, in public places as little as possible is open.");
+                        wrap: true;
+                        xalign: 0;
+                        max-width-chars: 40;
+                      }
+
+                      Label {
+                        label: _("“Block Everything” cuts all connections at once. Use it when something looks wrong.");
+                        wrap: true;
+                        xalign: 0;
+                        max-width-chars: 40;
+                      }
+                      };
+                    };
+                  }
+                }
+
+                content: $BramaOverviewPage overview_page {};
+              };
             }
 
-            StackPage {
-              name: "zones";
-              title: _("Zones");
+            Adw.NavigationPage {
+              title: _("Networks & Protection");
+              tag: "zones";
 
-              child: $BramaZonesPage zones_page {};
+              child: Adw.ToolbarView {
+                [top]
+                Adw.HeaderBar {
+                  [end]
+                  MenuButton {
+                    icon-name: "dialog-question-symbolic";
+                    tooltip-text: _("About This Page");
+
+                    popover: Popover {
+                      child: Box {
+                        orientation: vertical;
+                        spacing: 12;
+                        margin-top: 12;
+                        margin-bottom: 12;
+                        margin-start: 12;
+                        margin-end: 12;
+
+                      Label {
+                        label: _("Every network has a type: Home, Work or Public. This page shows what each type lets in.");
+                        wrap: true;
+                        xalign: 0;
+                        max-width-chars: 40;
+                      }
+
+                      Label {
+                        label: _("Turn a service on, and other devices on such networks can connect to it. Everything that is not turned on is refused.");
+                        wrap: true;
+                        xalign: 0;
+                        max-width-chars: 40;
+                      }
+
+                      Label {
+                        label: _("You can also open something for one address only, or block an address completely.");
+                        wrap: true;
+                        xalign: 0;
+                        max-width-chars: 40;
+                      }
+                      };
+                    };
+                  }
+                }
+
+                content: $BramaZonesPage zones_page {};
+              };
             }
 
-            StackPage {
-              name: "listeners";
-              title: _("Listeners");
+            Adw.NavigationPage {
+              title: _("Apps on the Network");
+              tag: "listeners";
 
-              child: $BramaListenersPage listeners_page {};
+              child: Adw.ToolbarView {
+                [top]
+                Adw.HeaderBar {
+                  [end]
+                  MenuButton {
+                    icon-name: "dialog-question-symbolic";
+                    tooltip-text: _("About This Page");
+
+                    popover: Popover {
+                      child: Box {
+                        orientation: vertical;
+                        spacing: 12;
+                        margin-top: 12;
+                        margin-bottom: 12;
+                        margin-start: 12;
+                        margin-end: 12;
+
+                      Label {
+                        label: _("Some programs wait for other devices to connect to them. This page lists them and tells which ones can be reached.");
+                        wrap: true;
+                        xalign: 0;
+                        max-width-chars: 40;
+                      }
+
+                      Label {
+                        label: _("“Visible from the network” means that other devices can connect to the program. If you do not need that, close the access.");
+                        wrap: true;
+                        xalign: 0;
+                        max-width-chars: 40;
+                      }
+
+                      Label {
+                        label: _("The programs at the bottom cannot be reached from outside: nothing needs to be done about them.");
+                        wrap: true;
+                        xalign: 0;
+                        max-width-chars: 40;
+                      }
+                      };
+                    };
+                  }
+                }
+
+                content: $BramaListenersPage listeners_page {};
+              };
             }
 
-            StackPage {
-              name: "log";
-              title: _("Log");
+            Adw.NavigationPage {
+              title: _("Connection Attempts");
+              tag: "log";
 
-              child: $BramaJournalPage journal_page {};
+              child: Adw.ToolbarView {
+                [top]
+                Adw.HeaderBar {
+                  [end]
+                  MenuButton {
+                    icon-name: "dialog-question-symbolic";
+                    tooltip-text: _("About This Page");
+
+                    popover: Popover {
+                      child: Box {
+                        orientation: vertical;
+                        spacing: 12;
+                        margin-top: 12;
+                        margin-bottom: 12;
+                        margin-start: 12;
+                        margin-end: 12;
+
+                      Label {
+                        label: _("This page shows who tried to connect to this computer and was refused by the firewall.");
+                        wrap: true;
+                        xalign: 0;
+                        max-width-chars: 40;
+                      }
+
+                      Label {
+                        label: _("Most attempts are harmless: devices look for each other, and the Internet is full of automatic scanners.");
+                        wrap: true;
+                        xalign: 0;
+                        max-width-chars: 40;
+                      }
+
+                      Label {
+                        label: _("If one address keeps trying, you can block it completely.");
+                        wrap: true;
+                        xalign: 0;
+                        max-width-chars: 40;
+                      }
+                      };
+                    };
+                  }
+                }
+
+                content: $BramaJournalPage journal_page {};
+              };
             }
-          };
         };
       };
     };
@@ -167,6 +336,18 @@ menu primary_menu {
     item {
       label: _("_Preferences");
       action: "app.preferences";
+    }
+
+    item {
+      label: _("_How It Works");
+      action: "app.how-it-works";
+    }
+  }
+
+  section {
+    item {
+      label: _("_Report a Problem");
+      action: "app.report-problem";
     }
 
     item {

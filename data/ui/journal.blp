@@ -22,34 +22,13 @@ template $BramaJournalPage: Adw.Bin {
             margin-start: 12;
             margin-end: 12;
 
-            Label {
-              label: _("Who knocked: connections the firewall refused, grouped by sender and port.");
-              wrap: true;
-              xalign: 0;
-
-              styles [
-                "dim-label",
-              ]
-            }
-
             Adw.PreferencesGroup {
-              title: _("Logging");
+              title: _("Recording");
 
               Adw.ActionRow log_denied_row {
-                title: _("Logging of refused packets");
+                title: _("What is recorded");
                 subtitle-selectable: true;
                 use-markup: false;
-
-                [suffix]
-                Button unlock_button {
-                  label: _("Unlock");
-                  valign: center;
-                  visible: false;
-
-                  styles [
-                    "flat",
-                  ]
-                }
 
                 [suffix]
                 Button change_button {
@@ -60,7 +39,7 @@ template $BramaJournalPage: Adw.Bin {
             }
 
             Adw.PreferencesGroup {
-              title: _("Filter");
+              title: _("What to Show");
 
               Adw.ComboRow period_row {
                 title: _("Period");
@@ -76,25 +55,44 @@ template $BramaJournalPage: Adw.Bin {
               }
 
               Adw.ComboRow zone_row {
-                title: _("Zone");
+                title: _("Network type");
               }
 
               Adw.EntryRow search_row {
-                title: _("Search by IP address");
+                title: _("Search by address");
                 input-purpose: free_form;
               }
 
               Adw.SwitchRow broadcast_row {
-                title: _("Hide broadcasts");
-                subtitle: _("Packets to everyone on the network, such as device discovery");
+                title: _("Hide messages to everyone");
+                subtitle: _("Devices look for each other this way; it is harmless");
                 active: true;
               }
             }
 
             Adw.PreferencesGroup events_group {
-              title: _("Refused Packets");
+              title: _("Who Tried to Connect");
             }
           };
+        };
+      };
+    }
+
+    StackPage {
+      name: "off";
+
+      child: Adw.StatusPage off_page {
+        icon-name: "document-open-recent-symbolic";
+        vexpand: true;
+
+        child: Button turn_on_button {
+          label: _("Turn On Recording");
+          halign: center;
+
+          styles [
+            "pill",
+            "suggested-action",
+          ]
         };
       };
     }

@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use brama_core::{Port, Protocol, TimedRule, ZoneItem};
+use brama_core::{OwnRule, Port, Protocol, TimedRule, ZoneItem};
 use gtk::glib;
 use serde::{Deserialize, Serialize};
 
@@ -27,35 +27,41 @@ struct Entry {
     port: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     protocol: Option<String>,
+    /// The rich rule of «allow only from…» or of a blocked address.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rule: Option<String>,
     until: i64,
 }
 
 impl Entry {
     fn from_rule(rule: &TimedRule) -> Self {
-        let (service, port, protocol) = match &rule.item {
-            ZoneItem::Service(service) => (Some(service.clone()), None, None),
-            ZoneItem::Port(port) => (
-                None,
-                Some(port.port_string()),
-                Some(port.protocol.as_str().to_owned()),
-            ),
-        };
-        Self {
+        let mut entry = Self {
             zone: rule.zone.clone(),
-            service,
-            port,
-            protocol,
+            service: None,
+            port: None,
+            protocol: None,
+            rule: None,
             until: rule.until,
+        };
+        match &rule.item {
+            ZoneItem::Service(service) => entry.service = Some(service.clone()),
+            ZoneItem::Port(port) => {
+                entry.port = Some(port.port_string());
+                entry.protocol = Some(port.protocol.as_str().to_owned());
+            }
+            ZoneItem::Rule(rule) => entry.rule = Some(rule.to_string()),
         }
+        entry
     }
 
     /// `None` for an entry this version does not understand.
     fn to_rule(&self) -> Option<TimedRule> {
-        let item = match (&self.service, &self.port, &self.protocol) {
-            (Some(service), None, None) => ZoneItem::Service(service.clone()),
-            (None, Some(port), Some(protocol)) => {
+        let item = match (&self.service, &self.port, &self.protocol, &self.rule) {
+            (Some(service), None, None, None) => ZoneItem::Service(service.clone()),
+            (None, Some(port), Some(protocol), None) => {
                 ZoneItem::Port(Port::parse(port, Protocol::from_firewalld(protocol)?).ok()?)
             }
+            (None, None, None, Some(rule)) => ZoneItem::Rule(OwnRule::parse(rule)?),
             _ => return None,
         };
         Some(TimedRule {
@@ -138,6 +144,13 @@ mod tests {
                 }),
                 until: 1_800_000_100,
             },
+            TimedRule {
+                zone: "public".into(),
+                item: ZoneItem::Rule(OwnRule::Block {
+                    source: brama_core::Source::parse("10.0.0.5").expect("a source"),
+                }),
+                until: 1_800_000_200,
+            },
         ];
         let file = File {
             version: FORMAT,
@@ -155,6 +168,7 @@ mod tests {
             {"zone":"home","until":5},
             {"zone":"home","port":"80","protocol":"icmp","until":5},
             {"zone":"home","service":"ssh","port":"22","protocol":"tcp","until":5},
+            {"zone":"home","rule":"rule family=\"ipv4\" log","until":5},
             {"zone":"home","service":"ssh","until":5}
         ]}"#;
         let file: File = serde_json::from_str(text).expect("parses");

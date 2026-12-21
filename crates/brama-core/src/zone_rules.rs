@@ -5,6 +5,7 @@
 use std::fmt;
 
 use crate::layered::{LayerState, Layered};
+use crate::own_rules::{Access, OwnRule};
 
 /// What happens to incoming traffic that no rule of the zone allows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -188,6 +189,10 @@ impl ZoneRules {
         match item {
             ZoneItem::Service(service) => self.services.contains(service),
             ZoneItem::Port(port) => self.ports.contains(port),
+            ZoneItem::Rule(rule) => {
+                let rule = rule.to_string();
+                self.rich_rules.contains(&rule)
+            }
         }
     }
 
@@ -201,9 +206,36 @@ impl ZoneRules {
         }
     }
 
+    /// The rules made in Brama, in words the user knows.
+    pub fn own_rules(&self) -> Vec<OwnRule> {
+        self.rich_rules
+            .iter()
+            .filter_map(|rule| OwnRule::parse(rule))
+            .collect()
+    }
+
+    /// Every service a rule of the zone names, whoever it lets in.
+    pub fn named_services(&self) -> Vec<String> {
+        let limited = self.own_rules().into_iter().filter_map(|rule| match rule {
+            OwnRule::AllowFrom {
+                access: Access::Service(name),
+                ..
+            } => Some(name.as_str().to_owned()),
+            _ => None,
+        });
+        self.services.iter().cloned().chain(limited).collect()
+    }
+
+    /// Rich rules Brama does not interpret.
+    pub fn foreign_rules(&self) -> impl Iterator<Item = &String> {
+        self.rich_rules
+            .iter()
+            .filter(|rule| OwnRule::parse(rule).is_none())
+    }
+
     /// Whether anything of the read-only part is set.
     pub fn has_advanced(&self) -> bool {
-        !self.rich_rules.is_empty()
+        self.foreign_rules().next().is_some()
             || !self.forward_ports.is_empty()
             || self.masquerade
             || !self.protocols.is_empty()
@@ -262,6 +294,11 @@ impl ZoneView {
         )
     }
 
+    pub fn own_rules(&self) -> Vec<(OwnRule, Presence)> {
+        let permanent = self.permanent.as_ref().map(ZoneRules::own_rules);
+        compare(&self.runtime.own_rules(), permanent.as_deref())
+    }
+
     pub fn service(&self, name: &str) -> Option<Presence> {
         self.services()
             .into_iter()
@@ -304,6 +341,8 @@ pub enum Layer {
 pub enum ZoneItem {
     Service(String),
     Port(Port),
+    /// «Allow only from…» or a blocked address.
+    Rule(OwnRule),
 }
 
 /// One firewalld call.
