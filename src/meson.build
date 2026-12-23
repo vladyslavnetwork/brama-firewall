@@ -27,6 +27,7 @@ cargo_env.set('CARGO_HOME', meson.project_build_root() / 'cargo-home')
 cargo_env.set('BRAMA_LOCALEDIR', localedir)
 cargo_env.set('BRAMA_BIN_PATH', bindir / meson.project_name())
 cargo_env.set('BRAMA_VERSION', meson.project_version())
+cargo_env.set('BRAMA_SCHEMA_DIR', datadir / 'glib-2.0' / 'schemas')
 cargo_env.set('BRAMA_RESOURCES_FILE', pkgdatadir / 'resources.gresource')
 
 custom_target(

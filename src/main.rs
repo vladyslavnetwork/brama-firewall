@@ -24,6 +24,7 @@ mod service_dialogs;
 mod service_page;
 mod settings;
 mod timed_store;
+mod upgrade;
 mod watch;
 mod welcome;
 mod window;

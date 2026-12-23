@@ -4,6 +4,17 @@ All notable changes to Brama Firewall. Versions follow
 [Semantic Versioning](https://semver.org/); before 1.0 any minor version may
 change behaviour.
 
+## Unreleased
+
+### Fixed
+
+- After an upgrade of the package the old version no longer keeps running in
+  the background until the next login: Brama starts the new one by itself
+  within seconds, or once its window is closed. This works for upgrades from
+  the version with this fix on. To replace a running 0.1.x or 0.2.0 without
+  logging out:
+  `gapplication action io.github.vladyslavnetwork.BramaFirewall restart`.
+
 ## 0.2.0 — 2026-12-22
 
 ### Added

@@ -11,6 +11,8 @@
 //!   when no process is running (docs/recon.md §10.3).
 //! - «Restart» (after a change of language) ends `run` and gives `main` what
 //!   to start in place of this process (docs/recon.md §11.3).
+//! - After an upgrade of the package the process starts the new program the
+//!   same way, once no window is shown (`upgrade`).
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -26,6 +28,7 @@ use crate::config;
 use crate::failure;
 use crate::indicator::Indicator;
 use crate::settings::{self, BACKGROUND_KEY, WELCOME_KEY};
+use crate::upgrade::UpgradeWatch;
 use crate::window::BramaWindow;
 
 const REPOSITORY: &str = "https://github.com/vladyslavnetwork/brama-firewall";
@@ -40,6 +43,7 @@ struct Brama {
     agent: RefCell<Option<Rc<Agent>>>,
     /// The session bus connection that owns the application's name.
     connection: RefCell<Option<gio::DBusConnection>>,
+    upgrade: RefCell<Option<Rc<UpgradeWatch>>>,
     /// Set by «Restart»: the arguments of the process to start.
     restart: RefCell<Option<Vec<String>>>,
 }
@@ -154,6 +158,13 @@ impl Brama {
         self.apply_background(app);
 
         let b = Rc::downgrade(self);
+        self.upgrade.replace(UpgradeWatch::start(app, move |app| {
+            if let Some(b) = b.upgrade() {
+                b.start_again(app, vec!["--background".to_owned()]);
+            }
+        }));
+
+        let b = Rc::downgrade(self);
         let a = app.downgrade();
         let ask_existing = self.background_start.get();
         let indicator = Indicator::start(app, self.settings.borrow().clone());
@@ -225,6 +236,12 @@ impl Brama {
             settings::set_boolean(&settings, WELCOME_KEY, true);
             crate::welcome::present(window);
         }
+    }
+
+    /// Ends the main loop; `main` starts the installed program with `args`.
+    fn start_again(&self, app: &adw::Application, args: Vec<String>) {
+        self.restart.replace(Some(args));
+        app.quit();
     }
 
     fn agent(&self) -> Option<Rc<Agent>> {
@@ -379,14 +396,13 @@ impl Brama {
                 } else {
                     vec!["--background".to_owned()]
                 };
-                b.restart.replace(Some(args));
                 // Not from inside the activation: the button that triggered
                 // it (a toast's, for one) is still handling the event, and an
                 // accessibility client that pressed it still waits for the
                 // reply. Quitting here destroys the windows under them, and
                 // GTK aborts building that reply.
                 let app = app.clone();
-                glib::idle_add_local_once(move || app.quit());
+                glib::idle_add_local_once(move || b.start_again(&app, args));
             })
             .build();
 

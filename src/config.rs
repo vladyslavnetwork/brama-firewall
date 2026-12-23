@@ -26,6 +26,12 @@ pub const BIN_PATH: &str = match option_env!("BRAMA_BIN_PATH") {
     None => "/usr/bin/brama-firewall",
 };
 
+/// Where the settings schemas are installed and compiled.
+pub const SCHEMA_DIR: &str = match option_env!("BRAMA_SCHEMA_DIR") {
+    Some(dir) => dir,
+    None => "/usr/share/glib-2.0/schemas",
+};
+
 /// The version Meson builds; Cargo's for a plain `cargo build`.
 pub const VERSION: &str = match option_env!("BRAMA_VERSION") {
     Some(version) => version,
